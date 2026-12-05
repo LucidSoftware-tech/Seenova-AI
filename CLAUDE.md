@@ -86,7 +86,7 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `findings-leftovers`, not committed yet:** the review's three leftovers: a
+**The latest work (5 Dec), on the branch `findings-leftovers`, merged, pushed and deployed:** the review's three leftovers: a
 wrong fact in the reader's language, the Sources pages' "listed" said as what was checked, directories not counted as
 businesses ("Done", 5 Dec).
 
@@ -320,7 +320,7 @@ that is committed.
 ## Done (newest first; the latest of 5 December 2026)
 
 - **Built, waiting for the user's look: the three leftovers of the report's review (5 Dec), on the branch
-  `findings-leftovers`.** After the re-run below the user said "yes fix" to what was still open. (1) A wrong fact is
+  `findings-leftovers`; merged, pushed and deployed the same day (the user: "Commit, push, deploy").** After the re-run below the user said "yes fix" to what was still open. (1) A wrong fact is
   quoted in the language the report is read in: the plan's fact action carries the fact's three languages
   (`fixes.suggested`, `texts`, as the report's wrong facts already did), and every place that quotes it takes the
   reader's (`shared/helpers/facts.ts`, `factIn`: the report's risks register, summary, "what changed" and plan; the
@@ -333,8 +333,11 @@ that is committed.
   (`domains.NOT_A_BUSINESS`, `names_site`; applied when the data object and the report are made, so checks made before
   change too, and the research and the page actions read the same answers); a name that only holds it ("Catalog24
   Clinic") stays a business. Tests: `pytest` 136 pass (one new); type check and linter clean; the changed texts formatted
-  in the three languages; the Sources page looked at on this computer in English on desktop and Uzbek at 390px. Not
-  deployed. No new variable.
+  in the three languages; the Sources page looked at on this computer in English on desktop and Uzbek at 390px. Deployed
+  (the server's previous `app/` kept as `app.bak-before-findings-leftovers`) and the test project's plan brought in line
+  without a model call (`fixes.sync`): its report reads 80 other names where it read 84, the four left out all
+  directories, none of them any longer among the businesses named in section 5 or in Google's names; its wrong fact in
+  English in the risks and the plan. No new variable.
 
 - **Built, waiting for the user's look: the report's findings made true on a real website (5 Dec), on the branch
   `true-findings`; merged, pushed and deployed the same day, and the test project re-run (the user: "Deploy + re-run
