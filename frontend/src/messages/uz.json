@@ -263,7 +263,7 @@
       "lead": "AI havola beradigan saytlar va har birining turi. Sizga ochiqlariga joylashish — javoblarga kirishning eng tez yoʻli.",
       "site": "Sayt",
       "used": "Ishlatilgan",
-      "you": "Siz bormisiz?",
+      "you": "Keltirilgan sahifalarida bormisiz?",
       "listed": "Ha",
       "notListed": "Yoʻq",
       "own": "Sizning saytingiz",
@@ -291,8 +291,8 @@
       "type": "Turi",
       "rivals": "Yonidagi raqobatchilar",
       "notChecked": "Tekshirilmagan",
-      "notCheckedHint": "Bu turdagi saytga hech narsa taklif qilinmaydi, shuning uchun unda bor-yoʻqligingiz tekshirilmaydi.",
-      "dashNote": "«Siz bormisiz?» ustunidagi chiziqcha: tekshirilmagan, chunki bu turdagi saytga hech narsa taklif qilinmaydi.",
+      "notCheckedHint": "Bu turdagi saytga hech narsa taklif qilinmaydi, shuning uchun uning keltirilgan sahifalari sizni tilga olishi tekshirilmaydi.",
+      "dashNote": "«Keltirilgan sahifalarida bormisiz?» ustunidagi chiziqcha: tekshirilmagan, chunki bu turdagi saytga hech narsa taklif qilinmaydi.",
       "noSites": "Maʼlumot yoʻq: bu tekshiruvda hech bir javob saytga havola bermagan."
     },
     "accuracy": {
@@ -515,7 +515,7 @@
           "detail": "U sharhlarda oʻqiganini takrorlaydi. Sharhlarga javob bering va sababini bartaraf eting — baho oʻzgaradi."
         },
         "listings": {
-          "title": "AI tayanadigan {count} ta sayt sizga ochiq, lekin u yerda hali yoʻqsiz: {sites} (har biriga havola bergan javoblar, saytga havola bergan {answers} tadan).",
+          "title": "AI tayanadigan {count} ta sayt sizga ochiq, lekin AI u yerdan keltirgan sahifalarda siz tilga olinmagansiz: {sites} (har biriga havola bergan javoblar, saytga havola bergan {answers} tadan).",
           "detail": "Faqat joylashish yoʻli maʼlum boʻlgan kataloglar, OAV va hamjamiyatlar: u yerdagi javoblar raqobatchilaringizni tilga oladi, sizni emas. Ularga joylashish — shu javoblarga kirishning eng tez yoʻli."
         },
         "closeTopics": {
@@ -975,14 +975,14 @@
       "low": "Taʼsiri past"
     },
     "titles": {
-      "directory": "{domain} katalogiga qoʻshiling",
+      "directory": "{domain} saytining AI keltiradigan sahifalariga chiqing",
       "news": "{domain}’da tilga olinishga erishing",
       "social": "{domain}’da sahifangizni yuriting",
       "other": "{domain}’da paydo boʻling",
       "fact": "AI’dagi notoʻgʻri faktni tuzating",
       "content": "“{topic}” haqida sahifa yozing",
       "contentGoogle": "Google’dagi AI Overview uchun “{topic}” haqida sahifa yozing",
-      "googleProfile": "Google’dagi biznes profilingizni tasdiqlang va toʻldiring",
+      "googleProfile": "Google’dagi biznes profilingizni tekshiring va toʻldiring",
       "ai_bots_blocked": "AI qidiruv botlariga saytni oching",
       "prices_as_images": "Narxlarni rasm emas, matn qilib yozing",
       "no_business_markup": "Saytga biznes maʼlumotlari belgisini qoʻshing",
@@ -997,8 +997,8 @@
       "js_only": "Sayt matnini JavaScriptsiz oʻqiladigan qiling"
     },
     "why": {
-      "listing": "AI {answers} ta javobda {domain} saytiga tayangan. Bu javoblarda {competitors} tilga olingan, siz esa u yerda yoʻqsiz.",
-      "listingAlone": "AI {answers} ta javobda {domain} saytiga tayangan, siz esa u yerda yoʻqsiz.",
+      "listing": "AI {answers} ta javobda {domain} saytiga tayangan. U keltirgan sahifalarda {competitors} tilga olingan, siz esa tilga olinmagansiz.",
+      "listingAlone": "AI {answers} ta javobda {domain} saytiga tayangan. U keltirgan sahifalarda siz tilga olinmagansiz.",
       "factSaid": "AI aytmoqda",
       "factCorrect": "Toʻgʻrisi",
       "content": "{count} ta savolda AI raqobatchilarni aytdi, sizni emas.",

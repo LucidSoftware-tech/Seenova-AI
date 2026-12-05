@@ -6,7 +6,7 @@ import re
 import urllib.error
 import urllib.request
 from html.parser import HTMLParser
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlparse
 
 MAX_BYTES = 2_000_000
@@ -71,6 +71,17 @@ opener = urllib.request.build_opener(_Redirects())
 
 def fetch(url: str, timeout: int = 20) -> Optional[Tuple[str, List[Tuple[str, str]], str]]:
     """The page's text, its links (address, label) and the address it was finally served from. None when it can't be read."""
+    got = fetch_pieces(url, timeout)
+    if got is None:
+        return None
+    pieces, links, final = got
+    return " ".join(pieces), links, final
+
+
+def fetch_pieces(url: str, timeout: int = 20) -> Optional[Tuple[List[str], List[Tuple[str, str]], str]]:
+    """As `fetch`, the page's text as its pieces: each run of words between two tags, in the page's order, its spaces
+    made single (a menu item, a heading, a paragraph's sentence), so a site's repeated pieces can be found
+    (`common_text`)."""
     if "//" not in url:
         url = f"https://{url}"
     if urlparse(url).scheme not in ("http", "https"):
@@ -90,9 +101,86 @@ def fetch(url: str, timeout: int = 20) -> Optional[Tuple[str, List[Tuple[str, st
         parser.feed(raw.decode(charset, "replace"))
     except Exception:  # a page broken enough to stop the parser counts as unreadable
         return None
-    text = re.sub(r"\s+", " ", " ".join(parser.chunks)).strip()
+    pieces = [" ".join(chunk.split()) for chunk in parser.chunks if chunk.strip()]
     links = [(urljoin(final, href), label) for href, label in parser.links if href and not href.startswith(("#", "mailto:", "tel:", "javascript:"))]
-    return text, links, final
+    return pieces, links, final
+
+
+# A site's menu, header and footer stand on every page (5 Dec 2026: on a clinic's website each page began with the same
+# 4,500 characters of menu, the clinic's own words further down, so a model given each page's beginning read the menu 38
+# times and found none of them). Taken out of each page and kept once (`common_text`, `site_wide`)
+COMMON_LEAST = 3
+COMMON_RUN_PIECES = 3
+COMMON_RUN_CHARS = 60
+COMMON_CHARS = 4_000
+COMMON_HEAD = 1_500
+
+
+def _repeated(pages: List[List[str]]) -> set:
+    """The pieces that stand on at least half these pages, and on 3 at least."""
+    if len(pages) < COMMON_LEAST:
+        return set()
+    on: Dict[str, int] = {}
+    for page in pages:
+        for piece in set(page):
+            on[piece] = on.get(piece, 0) + 1
+    least = max(COMMON_LEAST, (len(pages) + 1) // 2)
+    return {piece for piece, count in on.items() if count >= least}
+
+
+def common_text(pages: List[List[str]], groups: Optional[List[str]] = None) -> Tuple[List[str], List[List[str]]]:
+    """A site's repeated text taken out of its pages: the first page's repeated text (its menu, header and footer), once,
+    and each page's own pieces. A piece repeats when it stands on at least half the pages, and on 3 at least, or on half
+    the pages of its own group (`groups`, each page's language: a site in Russian, Uzbek and English has a menu in each,
+    every one on a third of the pages). It goes from a page only in a run of repeated pieces (3 pieces, or 60
+    characters), so a word that is also a menu item stays in the page's own text. Under 3 pages nothing is taken out."""
+    everywhere = _repeated(pages)
+    in_group: Dict[str, set] = {}
+    for group in set(groups or []):
+        in_group[group] = _repeated([page for page, its in zip(pages, groups or []) if its == group])
+    first: List[str] = []
+    own_pages: List[List[str]] = []
+    for index, page in enumerate(pages):
+        repeated = everywhere | in_group.get((groups or [""] * len(pages))[index], set())
+        own: List[str] = []
+        removed: List[str] = []
+        run: List[str] = []
+        for piece in page + [""]:
+            if piece and piece in repeated:
+                run.append(piece)
+                continue
+            if len(run) >= COMMON_RUN_PIECES or sum(len(item) for item in run) >= COMMON_RUN_CHARS:
+                removed.extend(run)
+            else:
+                own.extend(run)
+            run = []
+            if piece:
+                own.append(piece)
+        own_pages.append(own)
+        # The repeated text as the first page carries it (the home page, in its language), else the first that has any
+        if not first and removed:
+            first = list(dict.fromkeys(removed))
+    return first, own_pages
+
+
+def language_of(url: str, pieces: List[str]) -> str:
+    """A page's language for `common_text`: its address's ("/ru/…"), else its script (Cyrillic or Latin)."""
+    first = urlparse(url).path.strip("/").split("/")[0].lower()
+    if re.fullmatch(r"[a-z]{2}", first):
+        return first
+    letters = [letter for letter in "".join(pieces)[:4000] if letter.isalpha()]
+    return "cyrillic" if letters and sum("Ѐ" <= letter <= "ӿ" for letter in letters) / len(letters) > 0.4 else "latin"
+
+
+def site_wide(pieces: List[str], limit: int = COMMON_CHARS) -> str:
+    """The repeated text as one passage. When long, its beginning (the menu) and its end (the footer, where an address
+    and phones stand) are kept."""
+    text = " ".join(pieces)
+    if len(text) <= limit:
+        return text
+    head = text[:COMMON_HEAD].rsplit(" ", 1)[0]
+    tail = text[len(text) - (limit - COMMON_HEAD) :].split(" ", 1)[-1]
+    return f"{head} … {tail}"
 
 
 def names(text: str, spellings: List[str]) -> bool:
@@ -122,20 +210,21 @@ def read_site(domain: str, language: str = "ru", pages: int = 8, limit: int = 60
 
     Follows the site to where it really lives (an address that redirects to another domain), opens its version
     in the report's language when the home page links to one ("/ru"), and reads the pages whose address or
-    label speaks of prices, the programme, branches, admission or contacts.
+    label speaks of prices, the programme, branches, admission or contacts. The text the pages repeat (menu, header,
+    footer) stands once, at the head of the home page's text (`common_text`, 5 Dec 2026).
     """
-    home = fetch(domain)
+    home = fetch_pieces(domain)
     if home is None:
         return []
-    text, links, address = home
+    pieces, links, address = home
     site = domain_of(address)
     path = lambda url: urlparse(url).path.rstrip("/")  # noqa: E731
     if path(address) != f"/{language}":
         translated = next((href for href, _ in links if domain_of(href) == site and path(href) == f"/{language}"), None)
-        version = fetch(translated) if translated else None
+        version = fetch_pieces(translated) if translated else None
         if version:
-            text, links, address = version
-    read = [{"url": address, "text": text[: limit // 4]}]
+            pieces, links, address = version
+    read = [(address, pieces)]
     seen = {path(address)}
     for href, label in links:
         if len(read) > pages:
@@ -143,7 +232,12 @@ def read_site(domain: str, language: str = "ru", pages: int = 8, limit: int = 60
         if domain_of(href) != site or path(href) in seen or not FACT_PAGES.search(f"{path(href)} {label}"):
             continue
         seen.add(path(href))
-        page = fetch(href.split("#")[0])
+        page = fetch_pieces(href.split("#")[0])
         if page and page[0]:
-            read.append({"url": page[2], "text": page[0][: limit // pages]})
-    return read
+            read.append((page[2], page[0]))
+    # The menu and footer every page repeats, once, at the head of the home page's text: the address and phones stay
+    common, own = common_text([found for _, found in read], [language_of(url, found) for url, found in read])
+    shared = site_wide(common)
+    texts = [" ".join(found) for found in own]
+    texts[0] = f"{shared} {texts[0]}".strip()
+    return [{"url": url, "text": text[: limit // 4 if index == 0 else limit // pages]} for index, ((url, _), text) in enumerate(zip(read, texts))]

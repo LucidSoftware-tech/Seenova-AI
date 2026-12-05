@@ -28,6 +28,10 @@ The website's audit and the actions (23 Nov 2026: the SEO audit's checks came af
                                                              DataForSEO, about $0.004 a question), then the actions
     python -m app.admin briefs <project id>                  every page to write given its brief, not five as a check
                                                              does (24 Nov 2026; the writing model, about a cent a page)
+    python -m app.admin brandview <project id>               the first check's brand answers checked again against the
+                                                             website read now (5 Dec 2026: a reading that cut the
+                                                             site's footer read its address as missing; the writing
+                                                             model, about half a cent an answer), then the wrong facts
 
 The admin page (25 Nov 2026, `app/superadmin.py`):
 
@@ -49,7 +53,7 @@ from typing import Any, Optional
 from sqlalchemy import delete, select
 
 from . import cache, domains, firstrun, fixes, overview, projects, research, superadmin, website
-from .db import Action, Brand, LimitHit, Project, Run, SessionLocal, User, create_tables
+from .db import Action, Brand, FirstRun, LimitHit, Project, Run, SessionLocal, User, create_tables
 from .projects import PLAN_LIMITS
 
 
@@ -190,6 +194,32 @@ def main(arguments: list) -> None:
             if kept is None:
                 sys.exit("The website wasn't read: see the lines above")
             print(f"{project_id}: {len(kept['pages'])} pages, {len(kept['criteria'])} criteria ({kept['criteriaStatus']}), {len(kept['changes'])} changes, ${kept['cost']:.4f}")
+        elif arguments[:1] == ["brandview"] and len(arguments) == 2:
+            project = db.get(Project, arguments[1])
+            run = _latest(db, project) if project else None
+            first = db.get(FirstRun, project.first_run_id) if project and project.first_run_id else None
+            # Only a first check keeps its brand answers' words (`first_runs.raw`); a weekly one keeps what was read
+            if run is None or run.kind != "first" or first is None:
+                sys.exit("No such project, or its latest check isn't its first: only a first check keeps its brand answers")
+            client = next(brand for brand in projects.brands_of(db, project.id) if brand.own)
+            asked = [answer for answer in (first.raw or {}).get("brandAnswers") or [] if any(projects._same(answer["asked"], question["text"]) for question in project.brand_questions or [])]
+            country = project.country or projects.DEFAULT_COUNTRY
+            pages = firstrun.web.read_site(client.domain, "en" if firstrun.languages_for(country) == ["en"] else "ru") if client.domain else []
+            site = "\n\n".join(f"[{page['url']}]\n{page['text']}" for page in pages)[:40_000]
+            if not asked or not site:
+                sys.exit("No brand answer kept, or the website gave nothing now")
+            who = {"name": client.name, "category": project.category, "city": project.city, "country": country}
+            views, usd = firstrun.brand_views_of(who, site, asked)
+            if not views:
+                sys.exit("No brand answer was read: see the lines above")
+            run.brand_view = views
+            run.cost_usd = round((run.cost_usd or 0.0) + usd, 4)
+            # The wrong facts follow (`fixes.brand_facts`, inside `sync`)
+            fixes.sync(db, project)
+            db.commit()
+            cache.touch(project.id)
+            checks = [statement["check"] for view in views for statement in view.get("statements") or []]
+            print(f"{project.id}: {len(views)} brand answers read again; " + ", ".join(f"{check} {checks.count(check)}" for check in dict.fromkeys(checks)) + f"; ${usd:.4f}")
         elif arguments[:1] == ["briefs"] and len(arguments) == 2:
             project = db.get(Project, arguments[1])
             if project is None:

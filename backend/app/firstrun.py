@@ -362,7 +362,9 @@ def _views(about_it: List[Dict[str, Any]], viewed: List[Tuple[Optional[Dict[str,
 
 def brand_view(who: Dict[str, Any], site: str, answer: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], float]:
     """One brand answer as statements checked against the website. None when the model failed."""
-    about = f"Business: {who['name']} ({who['category']}, {who['city'] or who['country']})\n\nIts website:\n{site[:15_000]}\n\nQuestion: {answer['asked']}\n\nThe assistant's answer:\n{answer['text'][:8000]}"
+    # The website's first 24,000 characters (15,000 until 5 Dec 2026): its menu and footer stand once at its head now
+    # (`web.read_site`), its address and phones among them, so more of its pages' own words fit
+    about = f"Business: {who['name']} ({who['category']}, {who['city'] or who['country']})\n\nIts website:\n{site[:24_000]}\n\nQuestion: {answer['asked']}\n\nThe assistant's answer:\n{answer['text'][:8000]}"
     try:
         read, usd = engines.write(BRAND_RULES, about, "brand_view", BRAND_SCHEMA)
     except engines.EngineError as error:

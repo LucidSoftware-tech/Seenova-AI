@@ -263,7 +263,7 @@
       "lead": "The sites AI cites, each with its type. Getting onto the ones open to you is the quickest way into its answers.",
       "site": "Site",
       "used": "Used",
-      "you": "Are you there?",
+      "you": "On its cited pages?",
       "listed": "Yes",
       "notListed": "No",
       "own": "Your site",
@@ -291,8 +291,8 @@
       "type": "Type",
       "rivals": "Competitors beside it",
       "notChecked": "Not checked",
-      "notCheckedHint": "Nothing is suggested for a site of this type, so whether you are on it isn’t checked.",
-      "dashNote": "A dash under “Are you there?”: not checked, since nothing is suggested for a site of that type.",
+      "notCheckedHint": "Nothing is suggested for a site of this type, so whether its cited pages name you isn’t checked.",
+      "dashNote": "A dash under “On its cited pages?”: not checked, since nothing is suggested for a site of that type.",
       "noSites": "No data: no answer in this check cited a site."
     },
     "accuracy": {
@@ -515,7 +515,7 @@
           "detail": "It repeats what it reads in reviews. Answering them and fixing their cause moves it."
         },
         "listings": {
-          "title": "{count, plural, one {# site AI relies on is} other {# sites AI relies on are}} open to you and {count, plural, one {doesn’t} other {don’t}} list you yet: {sites} (the answers citing each, of the {answers} that cite a site).",
+          "title": "{count, plural, one {# site AI relies on is} other {# sites AI relies on are}} open to you, and the pages AI cited there don’t name you: {sites} (the answers citing each, of the {answers} that cite a site).",
           "detail": "Only directories, media and community sites with a known way onto them, where the answers name your competitors and not you. Getting listed is the quickest way into those answers."
         },
         "closeTopics": {
@@ -975,14 +975,14 @@
       "low": "Low impact"
     },
     "titles": {
-      "directory": "Get listed in the {domain} directory",
+      "directory": "Appear on the {domain} pages AI cites",
       "news": "Get covered on {domain}",
       "social": "Keep up a page on {domain}",
       "other": "Appear on {domain}",
       "fact": "Correct a wrong fact in AI’s answers",
       "content": "Write a page about “{topic}”",
       "contentGoogle": "Write a page about “{topic}” for Google’s AI Overview",
-      "googleProfile": "Claim and complete your Google Business Profile",
+      "googleProfile": "Check and complete your Google Business Profile",
       "ai_bots_blocked": "Open your site to AI search bots",
       "prices_as_images": "Write prices as text, not images",
       "no_business_markup": "Add business markup to your site",
@@ -997,8 +997,8 @@
       "js_only": "Make your site’s text readable without JavaScript"
     },
     "why": {
-      "listing": "AI relied on {domain} in {answers} answers. They name {competitors}, and you aren’t there.",
-      "listingAlone": "AI relied on {domain} in {answers} answers, and you aren’t there.",
+      "listing": "AI relied on {domain} in {answers, plural, one {# answer} other {# answers}}. The pages it cited there name {competitors}, not you.",
+      "listingAlone": "AI relied on {domain} in {answers, plural, one {# answer} other {# answers}}. The pages it cited there don’t name you.",
       "factSaid": "AI says",
       "factCorrect": "Correct",
       "content": "{count, plural, one {In # question} other {In # questions}} AI named competitors and not you.",
