@@ -20,13 +20,13 @@ import datetime
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as Db
 
-from . import domains, engines, metrics, overview, projects, research, website
+from . import cache, domains, engines, metrics, overview, projects, research, website
 from .db import Action, Answer, Brand, Mention, Project, Prompt, Run, SessionLocal, WrongFact, now
 from .engines import web
 from .firstrun import STR, arr, obj
@@ -578,32 +578,48 @@ def google_suggested(db: Db, project: Project, report: Dict[str, Any], found: Li
     return added
 
 
-def after_creation(project_id: str, run_id: str) -> None:
-    """A new project, outside the request that made it: the sites nothing else types typed by the AI (Phase 0 item
-    0.4), the cited pages read, then the actions brought in line, and the pages to write given their briefs (23 Nov
-    2026: a new project waited for a weekly check for them, which a trial never has). Every page gets its brief here,
-    not five as in a weekly check (24 Nov 2026, the user's live test: 5 of 7, and a free project has no next check)."""
-    try:
+def after_check(project_id: str, run_id: str, briefs: Optional[int] = 5) -> None:
+    """What follows a check once its answers are saved: the sites nothing else types typed by the AI (Phase 0 item 0.4),
+    the cited pages read, why AI names others and not the client (`research`, before the actions, which take their
+    missing facts from it), the website read as AI's crawlers read it (`website`; its model asked only in a live check),
+    then the actions brought in line and the pages to write given briefs (`briefs` of them; None: all). Each step on
+    its own, so one that fails leaves the next ones to run (5 Dec 2026: a cited page that broke off stopped a weekly
+    check's research, website reading and plan). Never raises: a background step."""
+    from .config import settings
+
+    def step(name: str, work: Callable[[], None]) -> None:
+        try:
+            work()
+        except Exception as error:  # printed, and the next step runs
+            print(f"fixes: project {project_id}, {name} failed: {error!r}")
+
+    def types() -> None:
         with SessionLocal() as db:
             project, run = db.get(Project, project_id), db.get(Run, run_id)
             if project and run:
                 run.cost_usd = round((run.cost_usd or 0.0) + domains.classify(db, project, run), 4)
                 db.commit()
-        read_pages(project_id, run_id)
-        # Why AI names others and not the client: before the actions, which take their missing facts from it
-        from .config import settings
 
-        if not settings.first_run_replay:
-            research.research(project_id, run_id)
-        # The website as AI's crawlers read it, what AI looks for and what to change (2 Dec 2026); its pages are read in a
-        # replay too, its model asked only in a live check
-        website.analyse(project_id, run_id)
+    def plan() -> None:
         with SessionLocal() as db:
             project = db.get(Project, project_id)
             if project:
                 sync(db, project)
                 db.commit()
-                write_briefs(db, project, limit=None)
+                write_briefs(db, project, limit=briefs)
                 db.commit()
-    except Exception as error:  # a background step: it must not die silently
-        print(f"fixes: project {project_id} after creation: {error!r}")
+        cache.touch(project_id)
+
+    step("the sites' types", types)
+    step("the cited pages", lambda: read_pages(project_id, run_id))
+    if not settings.first_run_replay:
+        step("the research", lambda: research.research(project_id, run_id))
+    step("the website", lambda: website.analyse(project_id, run_id))
+    step("the plan", plan)
+
+
+def after_creation(project_id: str, run_id: str) -> None:
+    """A new project, outside the request that made it: the steps after a check (`after_check`), every page to write
+    given its brief here, not five as in a weekly check (23 Nov 2026: a new project waited for a weekly check for them,
+    which a trial never has; 24 Nov, the user's live test: 5 of 7, and a free project has no next check)."""
+    after_check(project_id, run_id, briefs=None)
