@@ -86,7 +86,11 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `findings-leftovers`, merged, pushed and deployed:** the review's three leftovers: a
+**The latest work (5 Dec), on the branch `after-check-steps`, merged, pushed and deployed:** a page that breaks off read
+as far as it came, and each step after a check run on its own, found on a new check of the user's own IELTS platform
+("Done", 5 Dec).
+
+**The work before it (5 Dec), on the branch `findings-leftovers`, merged, pushed and deployed:** the review's three leftovers: a
 wrong fact in the reader's language, the Sources pages' "listed" said as what was checked, directories not counted as
 businesses ("Done", 5 Dec).
 
@@ -318,6 +322,22 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 5 December 2026)
+
+- **Built, waiting for the user's look: a page that breaks off read as far as it came, and each step after a check on
+  its own (5 Dec), on the branch `after-check-steps`; merged, pushed and deployed the same day (the user: "Fix, deploy,
+  finish").** The user asked for a LinkedIn post on what Seenova AI gives owners and marketers, from the report of their
+  own IELTS platform; its only check (24 Nov) predated Google's assistants, and asked, they chose a new one: `python -m
+  app.weekly --project` on the server, the four assistants on its 10 questions and 6 brand questions, 40 of 40 answers
+  in 589 s, $1.47 (no report address set, so nothing was emailed). The steps after it stopped: a page AI cited broke
+  off at 747 KB (`http.client.IncompleteRead`), the page reader didn't catch it, and the one try around the steps
+  skipped the research, the website reading and the plan. Built: `web.read_body` keeps what came, in both page readers
+  (other `http.client` errors read as a page that can't be read); `fixes.after_check` runs each step on its own, for the
+  weekly check and a new project's first check (`after_creation`); `python -m app.admin after <project>` runs them again
+  on the latest check. Tests: `pytest` 138 pass (2 new). Deployed (the server's previous `app/` kept as
+  `app.bak-before-after-check`, `pilot/web.py` as `web.py.bak-before-after-check`) and the steps run on that check: the
+  research of all 9 questions it lost ($0.20), the website ($0.04), 16 actions, the new "Improve your page" on two of
+  them; three briefs refused by Gemini's 429 (`python -m app.admin briefs` writes them, about a cent each); $1.71 the
+  check in all. The post (a private page, not in the repository) uses its numbers. No new variable.
 
 - **Built, waiting for the user's look: the three leftovers of the report's review (5 Dec), on the branch
   `findings-leftovers`; merged, pushed and deployed the same day (the user: "Commit, push, deploy").** After the re-run below the user said "yes fix" to what was still open. (1) A wrong fact is
