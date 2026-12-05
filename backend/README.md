@@ -386,6 +386,14 @@ object's mentions (`wave.build`, so every count of names) and of the report's `o
 actions). Applied when they are made, so checks made before change too. A name that only holds a site's ("Catalog24
 Clinic"), a competitor's own site and a site nothing typed stay as they are.
 
+**The steps after a check** (5 Dec 2026, `fixes.after_check`). Once a check's answers are saved: the sites nothing else
+types typed by the AI, the cited pages read, the research, the website reading, then the actions brought in line and
+the pages to write given briefs (five after a weekly check, all after a new project's first check, `after_creation`).
+Each step runs on its own, so one that fails is printed and the next ones still run: on 5 Dec a page AI cited broke off
+at 747 KB (`http.client.IncompleteRead`) and stopped a weekly check's research, website reading and plan. A page that
+breaks off is now read as far as it came (`web.read_body`, used by both page readers). `python -m app.admin after
+<project>` runs the steps again on the latest check.
+
 **The website as AI's crawlers read it** (2–3 Dec 2026, the user's point 9: "what AI models in search are seeing in
 websites, how it is actually recommending their website, what is the important criteria for recommending, what pages are
 important"; they chose "Criteria + every page"; `app/website.py`, `runs.website`, served as the report's `website`). Up to

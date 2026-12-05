@@ -34,7 +34,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import select
 
-from . import alerts, billing, delivery, domains, engines, firstrun, fixes, places, projects, research, slots, website
+from . import alerts, billing, delivery, engines, firstrun, fixes, places, projects, slots
 from .config import settings
 from .db import Answer, Brand, Citation, Mention, Project, Prompt, Run, SessionLocal, create_tables, now
 from .engines import web
@@ -149,26 +149,10 @@ def check(project_id: str, runs: Optional[int] = None) -> Optional[str]:
             # The client gets no report this time: the team is told (24 Nov 2026)
             alerts.weekly_failed(project_id, run.error)
         if run.status == "done":
-            # The sites nothing else types typed by the AI (a live check only), the cited pages read, the actions
-            # brought in line, and in a live check the briefs written
-            try:
-                run.cost_usd = round((run.cost_usd or 0.0) + domains.classify(db, project, run), 4)
-                db.commit()
-                fixes.read_pages(project_id, run_id)
-                # Why AI names others and not the client, before the actions, which take their missing facts from it
-                if not settings.first_run_replay:
-                    research.research(project_id, run_id)
-                # The website read again and checked against what AI looks for (2 Dec 2026)
-                website.analyse(project_id, run_id)
-                db.expire_all()
-                project = db.get(Project, project_id)
-                fixes.sync(db, project)
-                if not settings.first_run_replay:
-                    fixes.write_briefs(db, project)
-                db.commit()
-            except Exception as error:  # the check itself is saved; its fixes can be made again
-                db.rollback()
-                print(f"weekly: project {project_id}: fixes failed: {error!r}")
+            # The sites' types, the cited pages, the research, the website, the actions and five briefs, each step on its
+            # own (`fixes.after_check`); the check itself is saved whatever they do
+            fixes.after_check(project_id, run_id)
+            db.expire_all()
             run = db.get(Run, run_id)
         delivered = delivery.deliver(project_id, run_id) if run.status == "done" else "no_report"
         print(f"weekly: project {project_id}: report {delivered}")

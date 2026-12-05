@@ -28,6 +28,10 @@ The website's audit and the actions (23 Nov 2026: the SEO audit's checks came af
                                                              DataForSEO, about $0.004 a question), then the actions
     python -m app.admin briefs <project id>                  every page to write given its brief, not five as a check
                                                              does (24 Nov 2026; the writing model, about a cent a page)
+    python -m app.admin after <project id>                   the steps after a check run again on the latest one: the
+                                                             sites' types, the cited pages, the research, the website,
+                                                             the actions and five briefs (5 Dec 2026: a step that broke
+                                                             stopped the rest; the reading and writing models, cents)
     python -m app.admin brandview <project id>               the first check's brand answers checked again against the
                                                              website read now (5 Dec 2026: a reading that cut the
                                                              site's footer read its address as missing; the writing
@@ -194,6 +198,17 @@ def main(arguments: list) -> None:
             if kept is None:
                 sys.exit("The website wasn't read: see the lines above")
             print(f"{project_id}: {len(kept['pages'])} pages, {len(kept['criteria'])} criteria ({kept['criteriaStatus']}), {len(kept['changes'])} changes, ${kept['cost']:.4f}")
+        elif arguments[:1] == ["after"] and len(arguments) == 2:
+            project = db.get(Project, arguments[1])
+            run = _latest(db, project) if project else None
+            if run is None:
+                sys.exit("No such project, or no check yet")
+            project_id, run_id = project.id, run.id
+            db.commit()
+            fixes.after_check(project_id, run_id)
+            db.expire_all()
+            run = db.get(Run, run_id)
+            print(f"{project_id}: research {'kept' if run.research else 'none'}, website {'kept' if run.website else 'none'}, {len(fixes.listed(db, db.get(Project, project_id)))} actions, ${run.cost_usd or 0:.4f} the check in all")
         elif arguments[:1] == ["brandview"] and len(arguments) == 2:
             project = db.get(Project, arguments[1])
             run = _latest(db, project) if project else None

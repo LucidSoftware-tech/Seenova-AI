@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import re
 import urllib.error
 import urllib.request
@@ -78,6 +79,15 @@ def fetch(url: str, timeout: int = 20) -> Optional[Tuple[str, List[Tuple[str, st
     return " ".join(pieces), links, final
 
 
+def read_body(reply, limit: int) -> bytes:  # type: ignore[no-untyped-def]
+    """A reply's body, at most `limit` bytes. A page the site breaks off before its end is read as far as it came
+    (5 Dec 2026: 747 KB of a page cited by AI, which stopped a check's research, website reading and plan)."""
+    try:
+        return reply.read(limit)
+    except http.client.IncompleteRead as error:
+        return error.partial[:limit]
+
+
 def fetch_pieces(url: str, timeout: int = 20) -> Optional[Tuple[List[str], List[Tuple[str, str]], str]]:
     """As `fetch`, the page's text as its pieces: each run of words between two tags, in the page's order, its spaces
     made single (a menu item, a heading, a paragraph's sentence), so a site's repeated pieces can be found
@@ -91,10 +101,10 @@ def fetch_pieces(url: str, timeout: int = 20) -> Optional[Tuple[List[str], List[
         with opener.open(request, timeout=timeout) as reply:
             if "html" not in reply.headers.get("Content-Type", "html"):
                 return None
-            raw = reply.read(MAX_BYTES)
+            raw = read_body(reply, MAX_BYTES)
             charset = reply.headers.get_content_charset() or "utf-8"
             final = reply.geturl()
-    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError, http.client.HTTPException):
         return None
     parser = _Text()
     try:

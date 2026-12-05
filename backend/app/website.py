@@ -27,6 +27,7 @@ without Google Search). In replay (`FIRST_RUN_REPLAY`) the pages are read and th
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import threading
@@ -173,11 +174,11 @@ def _get(url: str) -> Optional[Tuple[int, str, str, str]]:
     try:
         request = urllib.request.Request(url, headers={"User-Agent": web.USER_AGENT, "Accept-Language": "ru,uz;q=0.9,en;q=0.8"})
         with web.opener.open(request, timeout=15) as reply:
-            body = reply.read(MAX_BYTES).decode(reply.headers.get_content_charset() or "utf-8", "replace")
+            body = web.read_body(reply, MAX_BYTES).decode(reply.headers.get_content_charset() or "utf-8", "replace")
             return reply.status, reply.geturl(), reply.headers.get("Content-Type", ""), body
     except urllib.error.HTTPError as error:
         return error.code, url, error.headers.get("Content-Type", "") if error.headers else "", ""
-    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError, http.client.HTTPException):
         return None
 
 

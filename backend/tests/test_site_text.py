@@ -197,3 +197,47 @@ def test_a_directory_an_answer_names_is_no_business() -> None:
     sites = projects.not_businesses(typed)
     assert sites == ["catalog24.example", "news.example"]
     assert domains.site_named("CATALOG24", sites) and not domains.site_named("Rival", sites) and not domains.site_named("Odd", sites)
+
+
+class _CutReply:
+    """A reply whose site closes the connection before the page's end."""
+
+    status = 200
+    headers = type("Headers", (), {"get": lambda self, name, default=None: "text/html; charset=utf-8", "get_content_charset": lambda self: "utf-8"})()
+
+    def __enter__(self) -> "_CutReply":
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        return None
+
+    def read(self, limit: int) -> bytes:
+        import http.client
+
+        raise http.client.IncompleteRead(b"<html><body><h1>Rival Clinic</h1><p>Palaty dvukh kategoriy.</p><p>Half a pa", 9000)
+
+    def geturl(self) -> str:
+        return "https://rival.example/inpatient"
+
+
+def test_a_page_that_breaks_off_is_read_as_far_as_it_came(monkeypatch: Any) -> None:
+    """5 Dec 2026: a cited page broke off at 747 KB and stopped a weekly check's research, website reading and plan."""
+    monkeypatch.setattr(web.opener, "open", lambda request, timeout=0: _CutReply())
+    pieces, _, final = web.fetch_pieces("https://rival.example/inpatient")
+    assert pieces[:2] == ["Rival Clinic", "Palaty dvukh kategoriy."] and final == "https://rival.example/inpatient"
+    status, _, _, body = website._get("https://rival.example/inpatient")
+    assert status == 200 and "Palaty dvukh kategoriy." in body
+
+
+def test_one_step_after_a_check_failing_leaves_the_others_to_run(monkeypatch: Any) -> None:
+    ran: List[str] = []
+
+    def broken(project_id: str, run_id: str) -> None:
+        raise OSError("the page broke off")
+
+    monkeypatch.setattr(fixes, "read_pages", broken)
+    monkeypatch.setattr(fixes.research, "research", lambda project_id, run_id: ran.append("research"))
+    monkeypatch.setattr(fixes.website, "analyse", lambda project_id, run_id: ran.append("website"))
+    monkeypatch.setattr(fixes.cache, "touch", lambda project_id: ran.append("plan"))
+    fixes.after_check("no-such-project", "no-such-check")
+    assert ran == ["research", "website", "plan"]
