@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ActionTitle } from "@/shared/components/actions/action-title";
 import { ImpactBadge } from "@/shared/components/actions/impact-badge";
 import type { Action, Report, ReportArea, WaveResponse } from "@/shared/types/api";
@@ -11,6 +11,7 @@ import { researchShown } from "@/shared/components/research";
 import { ShelfStatus } from "./shelf-status";
 import { TopFinding } from "./top-finding";
 import { WeekEventLine } from "./week-event";
+import { factIn } from "@/shared/helpers/facts";
 
 /** The summary tells this many of the week's events, and this many of the plan's first actions. */
 const HIGHLIGHTS = 4;
@@ -42,6 +43,7 @@ export function ExecutiveSummary({
   moreHref?: string;
 }) {
   const t = useTranslations("Report");
+  const locale = useLocale();
   const { metrics } = wave;
   const seen = metrics.visibility;
   const first = openActions(actions).slice(0, FIRST_ACTIONS);
@@ -136,7 +138,7 @@ export function ExecutiveSummary({
                           <ActionTitle action={action} />
                         </span>
                         {/* Two wrong facts would otherwise read the same */}
-                        {action.kind === "fact" && <span className="text-pretty text-muted-foreground">“{action.claim}”</span>}
+                        {action.kind === "fact" && <span className="text-pretty text-muted-foreground">“{factIn(action, locale).claim}”</span>}
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                           {t(`areas.${ACTION_AREAS[action.kind]}`)}
                           <span aria-hidden>·</span>

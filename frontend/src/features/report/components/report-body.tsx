@@ -26,6 +26,7 @@ import { Risks } from "./risks";
 import { Scorecard } from "./scorecard";
 import { Sources } from "./sources";
 import { Topics } from "./topics";
+import { factIn } from "@/shared/helpers/facts";
 
 /** The sections with a line under their title on what they show and how to read them. */
 const WITH_LEAD = ["scorecard", "changes", "assistants", "competitors", "research", "website", "google", "topics", "sources", "accuracy", "risks", "actions", "method", "appendix", "evidence"] as const;
@@ -131,7 +132,7 @@ export function ReportBody({
                   next ? (
                     <NextStep>
                       <ActionTitle action={next.action} />
-                      {next.action.kind === "fact" && ` (“${next.action.claim}”)`}.{" "}
+                      {next.action.kind === "fact" && ` (“${factIn(next.action, locale).claim}”)`}.{" "}
                       <a href="#actions" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                         {t("condition.inPlan", { number: next.number, section: sectionNumber("actions") })}
                       </a>

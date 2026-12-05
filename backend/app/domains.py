@@ -39,6 +39,10 @@ CONTROL = {
 }
 # The types a "get listed" action may target (§7, third-party placement); every other type is "monitor" only
 PLACEABLE = ("directory", "media", "ugc", "telegram")
+# The kinds of site that are no business of the client's field. A name an answer wrote that is such a site's own name
+# ("Catalog24" for catalog24.uz, "Clinicsdir.uz") is the site it sends customers to, not a business it recommends: it isn't counted
+# among the businesses named (5 Dec 2026: two medical directories stood among a clinic's competitors)
+NOT_A_BUSINESS = frozenset({"directory", "media", "ugc", "telegram", "reference", "platform_docs"})
 # What the AI may answer: the project's own types are the project's to say
 AI_TYPES = ["competitor_site", "directory", "media", "ugc", "telegram", "reference", "platform_docs", "unclassified"]
 # How a route gets a business onto a site
@@ -155,6 +159,23 @@ def host(domain: str) -> str:
     """The domain as the report compares it: lower case, without "www."."""
     domain = (domain or "").strip().lower()
     return domain[4:] if domain.startswith("www.") else domain
+
+
+def _letters(text: str) -> str:
+    return re.sub(r"[\W_]", "", (text or "").casefold())
+
+
+def names_site(name: str, domain: str) -> bool:
+    """Whether a name is this site's own: its whole address or the address's first part, letters and digits alike
+    ("Catalog24" and catalog24.uz, "Clinicsdir.uz" and clinicsdir.uz). A name that only contains it ("Catalog24 Clinic") is
+    a business's."""
+    word, site = _letters(name), host(domain)
+    return len(word) >= 4 and word in {_letters(site), _letters(site.split(".")[0])}
+
+
+def site_named(name: str, sites: Iterable[str]) -> bool:
+    """Whether a name an answer wrote is one of these sites' (`NOT_A_BUSINESS` sites the check cited)."""
+    return any(names_site(name, site) for site in sites)
 
 
 def _within(domain: str, site: str) -> bool:

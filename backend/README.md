@@ -378,6 +378,14 @@ check's reading (`read_site`: the repeated text at the head of the home page's t
 again against the site read now (only a first check keeps the answers' words, in `first_runs.raw`) and brings the wrong
 facts in line.
 
+**Names that are sites** (5 Dec 2026, `domains.NOT_A_BUSINESS`, `names_site`, `site_named`, `projects.not_businesses`).
+An answer that sends customers to a directory names it like a business ("look on Catalog24"). A name an answer wrote that
+is exactly the address, or the address's first part, of a site the check cited and typed as a directory, medium,
+community, Telegram, reference or platform help isn't counted among the businesses named: it is left out of the data
+object's mentions (`wave.build`, so every count of names) and of the report's `others` (so the research and the page
+actions). Applied when they are made, so checks made before change too. A name that only holds a site's ("Catalog24
+Clinic"), a competitor's own site and a site nothing typed stay as they are.
+
 **The website as AI's crawlers read it** (2–3 Dec 2026, the user's point 9: "what AI models in search are seeing in
 websites, how it is actually recommending their website, what is the important criteria for recommending, what pages are
 important"; they chose "Criteria + every page"; `app/website.py`, `runs.website`, served as the report's `website`). Up to

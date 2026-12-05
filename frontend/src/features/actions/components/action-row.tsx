@@ -14,6 +14,7 @@ import { formatShortDate } from "@/shared/helpers/dates";
 import { cn } from "@/shared/helpers/utils";
 import type { Action, ActionStatus } from "@/shared/types/api";
 import { ownerOf } from "../helpers/grouping";
+import { factIn } from "@/shared/helpers/facts";
 
 /** The one step a row offers, by its status: take it on, finish it, open it again, bring it back. */
 const NEXT: Record<ActionStatus, { status: ActionStatus; label: "start" | "markDone" | "reopen" | "restore" }> = {
@@ -70,7 +71,7 @@ export function ActionRow({
       <button type="button" data-open aria-haspopup="dialog" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-0.5 text-left outline-none focus-visible:underline">
         <span className="text-sm text-pretty">{title(action)}</span>
         {/* Two wrong facts would otherwise read the same */}
-        {action.kind === "fact" && <span className="truncate text-xs text-muted-foreground">“{action.claim}”</span>}
+        {action.kind === "fact" && <span className="truncate text-xs text-muted-foreground">“{factIn(action, locale).claim}”</span>}
       </button>
 
       {/* Where the work is done, on a wide list */}

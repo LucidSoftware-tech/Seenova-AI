@@ -1,8 +1,9 @@
 import { ArrowRightIcon as ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { LightbulbIcon as Lightbulb } from "@phosphor-icons/react/dist/ssr/Lightbulb";
 import { WarningIcon as TriangleAlert } from "@phosphor-icons/react/dist/ssr/Warning";
-import { useMessages, useTranslations } from "next-intl";
+import { useLocale, useMessages, useTranslations } from "next-intl";
 import { labelFor } from "@/shared/helpers/labels";
+import { factIn } from "@/shared/helpers/facts";
 import { useCountWords } from "@/shared/hooks/use-count-words";
 import { cn } from "@/shared/helpers/utils";
 import type { Action, Report, WaveResponse } from "@/shared/types/api";
@@ -36,6 +37,7 @@ interface Line {
  */
 export function Risks({ report, actions, wave }: { report: Report; actions: Action[]; wave: WaveResponse }) {
   const t = useTranslations("Report.risks");
+  const locale = useLocale();
   const messages = useMessages();
   const { risks, opportunities } = outlook(report, actions, wave);
   const numbers = answerNumbers(wave.wave);
@@ -46,7 +48,7 @@ export function Risks({ report, actions, wave }: { report: Report; actions: Acti
   const risk = (entry: Risk): Pick<Line, "title" | "detail"> => {
     switch (entry.kind) {
       case "facts":
-        return { title: t("items.facts.title", { count: entry.count }), detail: t("items.facts.detail", { claim: entry.claim }) };
+        return { title: t("items.facts.title", { count: entry.count }), detail: t("items.facts.detail", { claim: factIn(entry.fact, locale).claim }) };
       case "lostTopics":
         return { title: t("items.lostTopics.title", { count: entry.topics.length, topics: topics(entry.topics) }), detail: t("items.lostTopics.detail", { leader: words.names(entry.leaders) }) };
       case "leaderGap":

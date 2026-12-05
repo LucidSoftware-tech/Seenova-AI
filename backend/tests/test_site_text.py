@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
 
-from app import engines, fixes, research, website
+from app import domains, engines, fixes, projects, research, website
 from app.engines import web
 
 MENU_RU = ["О клинике", "Филиалы", "Услуги", "Диагностика", "Стационарное лечение", "Врачи", "Цены", "Контакты"]
@@ -184,3 +184,16 @@ def test_a_reading_is_kept_a_quarter_of_an_hour(monkeypatch: Any) -> None:
     assert website.kept_page("https://clinic.example/ru/statsionar") is None
     website.crawl_kept("other.example")
     assert calls == ["clinic.example", "other.example"] and list(website._kept) == ["other.example"]
+
+
+def test_a_directory_an_answer_names_is_no_business() -> None:
+    """An answer that sends customers to a directory names it like a business ("look on Catalog24"): the directory isn't
+    counted among the businesses AI named (5 Dec 2026: two medical directories stood among a clinic's competitors)."""
+    assert domains.names_site("Catalog24", "catalog24.example") and domains.names_site("Clinicsdir.example", "www.clinicsdir.example")
+    # A business whose name holds a site's name is a business; a short name proves nothing
+    assert not domains.names_site("Catalog24 Clinic", "catalog24.example") and not domains.names_site("Cat", "cat.example")
+    typed = [{"domain": "catalog24.example", "domainType": "directory"}, {"domain": "rival.example", "domainType": "competitor_site"}, {"domain": "news.example", "domainType": "media"}, {"domain": "odd.example", "domainType": "unclassified"}]
+    # A competitor's own site and a site nothing typed stay businesses' sites
+    sites = projects.not_businesses(typed)
+    assert sites == ["catalog24.example", "news.example"]
+    assert domains.site_named("CATALOG24", sites) and not domains.site_named("Rival", sites) and not domains.site_named("Odd", sites)

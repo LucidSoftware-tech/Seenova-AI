@@ -1,8 +1,9 @@
 import { CheckCircleIcon as CircleCheck } from "@phosphor-icons/react/dist/ssr/CheckCircle";
 import { XCircleIcon as CircleX } from "@phosphor-icons/react/dist/ssr/XCircle";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/shared/helpers/utils";
 import type { Action } from "@/shared/types/api";
+import { factIn } from "@/shared/helpers/facts";
 
 /**
  * Why this fix: the evidence from the answers. Shown in an opened action and in the report's
@@ -11,6 +12,7 @@ import type { Action } from "@/shared/types/api";
  */
 export function ActionWhy({ action, competitors, prominent = false }: { action: Action; competitors: Map<string, string>; prominent?: boolean }) {
   const t = useTranslations("Actions.why");
+  const locale = useLocale();
   const text = prominent ? "text-[0.9375rem] leading-[1.45] text-pretty text-foreground" : "text-sm text-pretty text-muted-foreground";
   const label = prominent ? "text-sm text-muted-foreground" : "text-xs text-muted-foreground";
   const icon = cn("mt-0.5 shrink-0", prominent ? "size-[1.125rem]" : "size-4");
@@ -38,14 +40,14 @@ export function ActionWhy({ action, competitors, prominent = false }: { action: 
             <CircleX aria-hidden className={cn(icon, "text-negative")} />
             <div>
               <dt className={label}>{t("factSaid")}</dt>
-              <dd className="text-pretty">{action.claim}</dd>
+              <dd className="text-pretty">{factIn(action, locale).claim}</dd>
             </div>
           </div>
           <div className={cn("flex items-start", prominent ? "gap-2.5" : "gap-2")}>
             <CircleCheck aria-hidden className={cn(icon, "text-positive")} />
             <div>
               <dt className={label}>{t("factCorrect")}</dt>
-              <dd className="text-pretty">{action.correct}</dd>
+              <dd className="text-pretty">{factIn(action, locale).correct}</dd>
             </div>
           </div>
         </dl>

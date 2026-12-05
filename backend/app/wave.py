@@ -415,6 +415,11 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
     found.sort(key=lambda slot: (slot.group != "discovery", _engine_order(slot.engine), prompts[slot.prompt_id].position if slot.prompt_id in prompts else 0, slot.run_index))
 
     slot_of = {slot.answer_id: slot for slot in found if slot.answer_id}
+    # Each cited site's type (0.4); a name an answer wrote that is a directory's, a medium's or a platform's own is that
+    # site, not a business it named (`domains.NOT_A_BUSINESS`, 5 Dec 2026)
+    check = projects._Check(run, [row for row in rows if row.prompt_id in prompts], mentions, citations)
+    typed = check.sources(brands, domains.stored_for(db, check.domains(), project.id))
+    sites = projects.not_businesses(typed)
     runs: Dict[Tuple[str, str], int] = defaultdict(int)
     answers: List[AnswerRecord] = []
     for row in sorted(rows, key=lambda row: (row.prompt_id, row.engine, row.sample)):
@@ -436,7 +441,7 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
                 text=row.text,
                 searches=list(row.searches or []),
                 searched=bool(row.searches or citations[row.id]),
-                mentions=[MentionRecord(brand_id=mention.brand_id, name=mention.name, tracked=mention.brand_id in tracked, position=mention.position, tone=mention.tone, recommended=bool(mention.recommended)) for mention in mentions[row.id]],
+                mentions=[MentionRecord(brand_id=mention.brand_id, name=mention.name, tracked=mention.brand_id in tracked, position=mention.position, tone=mention.tone, recommended=bool(mention.recommended)) for mention in mentions[row.id] if mention.brand_id in tracked or not domains.site_named(mention.name, sites)],
                 citations=[CitationRecord(url=citation.url, title=citation.title, domain=citation.domain) for citation in citations[row.id]],
             )
         )
@@ -471,11 +476,7 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
         slots=found,
         answers=answers,
         # Each cited site's type by the spec (0.4)
-        domains=[
-            DomainRecord(domain=site["domain"], type=site["domainType"], control=site["control"], route=site["route"], review=site["review"], listed=bool(site["brandListed"]), rivals=site["rivals"])
-            for check in [projects._Check(run, [row for row in rows if row.prompt_id in prompts], mentions, citations)]
-            for site in check.sources(brands, domains.stored_for(db, check.domains(), project.id))
-        ],
+        domains=[DomainRecord(domain=site["domain"], type=site["domainType"], control=site["control"], route=site["route"], review=site["review"], listed=bool(site["brandListed"]), rivals=site["rivals"]) for site in typed],
         branded=[BrandedView(engine=str(view.get("engine") or ""), lang=str(view.get("language") or ""), question=str(view.get("question") or ""), known=str(view.get("known") or "unknown"), statements=list(view.get("statements") or [])) for view in run.brand_view or []],
         google=_google(run.google, asked_prompts, [brand.domain for brand in brands if brand.domain]) if run.google else None,
     )

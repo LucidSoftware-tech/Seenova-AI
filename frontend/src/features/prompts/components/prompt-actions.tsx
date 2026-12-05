@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ActionTitle } from "@/shared/components/actions/action-title";
 import { ImpactBadge } from "@/shared/components/actions/impact-badge";
 import { StatusBadge } from "@/shared/components/actions/status-badge";
@@ -7,6 +7,7 @@ import { Hint } from "@/shared/components/hint";
 import { Panel } from "@/shared/components/panel";
 import { Link } from "@/i18n/navigation";
 import type { Action, ActionStatus } from "@/shared/types/api";
+import { factIn } from "@/shared/helpers/facts";
 
 /** Taken on first, then the new ones, then what is done; the backend's order (impact) inside each. */
 const ORDER: ActionStatus[] = ["in_progress", "new", "done"];
@@ -18,6 +19,7 @@ const ORDER: ActionStatus[] = ["in_progress", "new", "done"];
  */
 export function PromptActions({ actions, href }: { actions: Action[]; href: (actionId?: string) => string }) {
   const t = useTranslations("PromptPage.actions");
+  const locale = useLocale();
   const hints = useTranslations("PromptPage.hints");
   const sidebar = useTranslations("Sidebar");
   const shown = ORDER.flatMap((status) => actions.filter((action) => action.status === status));
@@ -35,7 +37,7 @@ export function PromptActions({ actions, href }: { actions: Action[]; href: (act
                   <ActionTitle action={action} />
                 </Link>
                 {/* Two wrong facts would otherwise read the same */}
-                {action.kind === "fact" && <p className="text-sm text-pretty text-muted-foreground">“{action.claim}”</p>}
+                {action.kind === "fact" && <p className="text-sm text-pretty text-muted-foreground">“{factIn(action, locale).claim}”</p>}
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <Hint text={hints("impact")}>
