@@ -21,7 +21,7 @@ export function useSlotWords() {
     return location.city ? t("cityCountry", { city: location.city, country }) : t("noCity", { country });
   };
   return {
-    surface: (surface: string | null | undefined) => (surface ? t(`surfaces.${surface === "api_grounded" || surface === "serp_api" ? surface : "api_web_search"}`) : null),
+    surface: (surface: string | null | undefined) => (surface ? t(`surfaces.${surface === "api_grounded" || surface === "serp_api" || surface === "serp_ai_mode" ? surface : "api_web_search"}`) : null),
     located: (location: WaveLocation | null | undefined) =>
       !location || !location.how ? t("notLocated") : location.how === "instruction" ? t("toldInInstructions", { place: where(location) }) : t("located", { place: where(location) }),
   };

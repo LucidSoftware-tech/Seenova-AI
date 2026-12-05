@@ -32,7 +32,7 @@ sys.path.insert(0, str(BACKEND / "pilot"))
 import llm  # noqa: E402
 import web  # noqa: E402
 
-ENGINE_NAMES = {"chatgpt": "ChatGPT", "gemini": "Gemini", "google_aio": "Google AI Overview"}
+ENGINE_NAMES = {"chatgpt": "ChatGPT", "gemini": "Gemini", "google_aio": "Google AI Overview", "google_ai_mode": "Google AI Mode"}
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 # One Google search the model runs, in US dollars (after the free monthly allowance)
 GEMINI_SEARCH_USD = 0.014
@@ -72,11 +72,12 @@ def ask(engine: str, question: str, country: str, city: str, timezone: str, lang
         return _chatgpt(question, country, city, timezone)
     if engine == "gemini":
         return _gemini(question, country, city)
-    if engine == "google_aio":
+    if engine in ("google_aio", "google_ai_mode"):
         from . import serp
 
         try:
-            return serp.ask(question, language or _language_of(question, country), country, city)
+            search = serp.ask if engine == "google_aio" else serp.ask_ai_mode
+            return search(question, language or _language_of(question, country), country, city)
         except serp.SerpError as error:
             raise EngineError(str(error)) from error
     raise EngineError(f"Unknown assistant: {engine}")
@@ -90,8 +91,13 @@ def _language_of(question: str, country: str) -> str:
 
 
 def no_overview(answer: Dict[str, Any]) -> bool:
-    """Google showed no AI Overview for this search: an outcome, never asked again."""
+    """Google showed no AI Overview for this search (or its AI Mode gave no answer): an outcome, never asked again."""
     return answer.get("shown") is False
+
+
+def nothing_shown(engine: str) -> str:
+    """The slot's reason when Google gave no AI answer: the AI Overview not shown, or AI Mode with no answer."""
+    return "no_ai_answer" if engine == "google_ai_mode" else "no_ai_overview"
 
 
 def _chatgpt(question: str, country: str, city: str, timezone: str) -> Dict[str, Any]:

@@ -3,7 +3,7 @@ import type { Wave } from "@/shared/types/api";
 /** One buyer answer of the check's data object. */
 export type WaveAnswer = Wave["answers"][number];
 
-const ENGINE_ORDER = ["chatgpt", "gemini", "google_aio"];
+const ENGINE_ORDER = ["chatgpt", "gemini", "google_aio", "google_ai_mode"];
 const engineIndex = (engine: string) => {
   const index = ENGINE_ORDER.indexOf(engine);
   return index < 0 ? ENGINE_ORDER.length : index;

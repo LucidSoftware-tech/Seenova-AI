@@ -31,9 +31,11 @@ REASONS = (
     "not_logged",  # failed before the slot log existed (21 Nov 2026): why, nobody wrote down
     "not_planned",  # left out of an older check, for a reason it didn't write down
     "no_ai_overview",  # asked, and Google showed no AI Overview for the search: an outcome, not a failure (spec §9.1)
+    "no_ai_answer",  # asked, and Google's AI Mode gave no answer (5 Dec 2026): the same kind of outcome
 )
 # Where an answer comes from (report spec §10: `surface`)
-SURFACES = {"chatgpt": "api_web_search", "gemini": "api_grounded", "google_aio": "serp_api"}
+# AI Mode is a tab of its own, not the results page (5 Dec 2026)
+SURFACES = {"chatgpt": "api_web_search", "gemini": "api_grounded", "google_aio": "serp_api", "google_ai_mode": "serp_ai_mode"}
 BATCH = 5
 # Every row of one insert carries the same columns: what a slot doesn't say is empty
 OPTIONAL = ("prompt_id", "question_index", "reason", "detail", "model", "location", "searched", "answer_id", "cost_usd", "finished_at")
@@ -48,7 +50,7 @@ def location(engine: str, country: str, city: str, timezone: str, vertex: Option
     before then had the sentence only (`instruction`, not set). Gemini by a key is told nothing. `vertex` says
     which Gemini it was, for a check rebuilt later."""
     country, city, timezone = country or None, city or None, timezone or None
-    if engine == "google_aio":
+    if engine in ("google_aio", "google_ai_mode"):
         # Google's results page is asked for from the city in DataForSEO's list, else from the country (`serp`)
         return {"country": country, "city": city, "timezone": None, "set": bool(country or city), "how": "serp_location"}
     if engine == "chatgpt":

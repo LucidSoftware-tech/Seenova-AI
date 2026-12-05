@@ -132,7 +132,7 @@ class Settings:
     @property
     def engines(self) -> List[str]:
         """The assistants that are asked customers' questions now: those with a key, of `ANSWER_ENGINES`."""
-        keys = (("chatgpt", self.openai_key), ("gemini", self.gemini_key or self.google_cloud_project), ("google_aio", self.dataforseo_login and self.dataforseo_password))
+        keys = (("chatgpt", self.openai_key), ("gemini", self.gemini_key or self.google_cloud_project), ("google_aio", self.dataforseo_login and self.dataforseo_password), ("google_ai_mode", self.dataforseo_login and self.dataforseo_password))
         return [name for name, key in keys if key and name in self.answer_engines]
 
 

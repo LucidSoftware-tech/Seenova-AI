@@ -418,6 +418,14 @@ slots' surface is `serp_api`, their location `serp_location`; its answers are co
 scope card leaves it out of "not checked yet". The first check asks fifteen at a time so its searches run beside the
 others. Tests: `tests/test_serp.py`.
 
+**Google's AI Mode, the fourth assistant** (5 Dec 2026, `serp.ask_ai_mode`; the user's "Add it" after the test of 50
+questions, `backend/pilot/README.md`). With `google_ai_mode` in `ANSWER_ENGINES` and DataForSEO's login set, every buyer
+and brand question is also asked in Google's AI Mode (`/serp/google/ai_mode/live/advanced`, $0.004, about 9 s), from the
+same place and in the question's language as the overview, its answer read as an overview's (an `ai_overview` item: the
+same cleaning, cited pages followed). A search with no answer is `excluded` with the reason `no_ai_answer`. Its slots'
+surface is `serp_ai_mode` (Google's AI Mode tab), their location `serp_location`; its answers count like the others'.
+About $0.07 a free check more (15 questions and 2 brand questions). Test: `tests/test_serp.py`.
+
 **Google's AI Overview as advice** (5 Dec 2026, `app/overview.py`; the user's 30 Nov "SEO recommendations for AI
 Overview", built as "Numbers, then actions" in the report and its actions). The same search returns Google's whole
 results page; since 5 Dec each check keeps, per buyer question searched, Google's results in their order (the first 50)
