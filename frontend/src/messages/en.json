@@ -805,7 +805,7 @@
         "notYou": "you’re not in it"
       },
       "notInFirst": "not in the first {count}",
-      "rankNote": "A place is among Google’s regular results on the same page. A site we don’t track is looked for in the first {top} results, yours and your competitors’ in the first {kept}."
+      "rankNote": "A place is among Google’s regular results on the first page of the same search, about {depth} of them; Google’s next pages aren’t read."
     },
     "versus": {
       "ahead": "You lead · {rival} {count}",

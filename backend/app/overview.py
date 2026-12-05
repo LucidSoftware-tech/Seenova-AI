@@ -83,13 +83,23 @@ def reask(project_id: str, run_id: str) -> Optional[Dict[str, Any]]:
         prompts = [prompt for prompt in projects.prompts_of(db, project_id) if prompt.id in searched]
         country = project.country or DEFAULT_COUNTRY
         jobs = [(prompt.id, prompt.text, prompt.language, places.place(country, prompt.location or project.city)) for prompt in prompts]
-    pages: Dict[str, Dict[str, Any]] = {}
-    cost = 0.0
-    for prompt_id, text, language, place in jobs:
+    def search(job: Any) -> Any:
+        prompt_id, text, language, place = job
         try:
-            answer = engines.ask(serp.ENGINE, text, *place, language=language)
+            return prompt_id, engines.ask(serp.ENGINE, text, *place, language=language)
         except engines.EngineError as error:
             print(f"google: {prompt_id} not searched: {error}")
+            return prompt_id, None
+
+    # Five at a time, as a check asks them: a search with its overview takes 40 to 60 seconds
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        searched = list(pool.map(search, jobs))
+    pages: Dict[str, Dict[str, Any]] = {}
+    cost = 0.0
+    for prompt_id, answer in searched:
+        if answer is None:
             continue
         cost += answer.get("usd") or 0.0
         if answer.get("page") is not None:

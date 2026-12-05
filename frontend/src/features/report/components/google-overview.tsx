@@ -220,7 +220,7 @@ export function GoogleOverview({ report, metrics, wave, actions }: { report: Rep
                       </>
                     )}
                   </td>
-                  <td className="text-right whitespace-nowrap tabular-nums">{results ? rank(row.rank, results.kept) : "—"}</td>
+                  <td className="text-right whitespace-nowrap tabular-nums">{results ? rank(row.rank, results.depth) : "—"}</td>
                   <td className="min-w-36 text-xs break-words">
                     {row.cited.length > 0 ? (
                       <ul>
@@ -243,7 +243,7 @@ export function GoogleOverview({ report, metrics, wave, actions }: { report: Rep
             })}
           </ReportTable>
         </ReportCard>
-        {results && <p className="mt-2 text-xs text-pretty text-muted-foreground">{t("rankNote", { top: results.top, kept: results.kept })}</p>}
+        {results && <p className="mt-2 text-xs text-pretty text-muted-foreground">{t("rankNote", { depth: results.depth })}</p>}
         </div>
       </Fold>
     </div>

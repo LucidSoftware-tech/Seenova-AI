@@ -539,9 +539,9 @@ def google_aio(wave: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             {
                 "collected_at": google["collected_at"],
                 "reasked": google["reasked"],
-                # A rank past `top` reads "not in the first 20" for a site we don't track, past `kept` for one we do
-                "top": overview.TOP,
-                "kept": overview.KEPT,
+                # How many of Google's results a page holds: the search reads Google's first page (about ten), so a
+                # site not among them reads "not in the first {depth}" (5 Dec 2026)
+                "depth": max((len(page["organic"]) for page in pages.values()), default=0),
                 "page_one_from": GOOGLE_PAGE_ONE,
                 "questions": len(with_page),
                 "page_one": sum(1 for row in with_page if row["rank"] is not None and row["rank"] <= GOOGLE_PAGE_ONE),

@@ -86,7 +86,7 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `aio-advice`, not committed:** advice for Google's AI Overview, the last unbuilt
+**The latest work (5 Dec), on the branch `aio-advice`, merged, pushed and deployed, filled in on the test project:** advice for Google's AI Overview, the last unbuilt
 point of the user's list of 30 Nov: a report section (8) and its actions, from the results page each search returns
 ("Done", 5 Dec).
 
@@ -308,7 +308,7 @@ that is committed.
 
 ## Done (newest first; the latest of 5 December 2026)
 
-- **Built, waiting for the user's look: advice for Google's AI Overview (5 Dec), on the branch `aio-advice`.** After "what
+- **Built, waiting for the user's look: advice for Google's AI Overview (5 Dec), on the branch `aio-advice`; merged, pushed and deployed the same day.** After "what
   is next" the user chose "Advice for AI Overview" (their 30 Nov point 5, "SEO recommendations for AI Overview"), then
   "Numbers, then actions", "Keep, and re-ask the test" and "Report + Actions". Found first: the search a check makes for
   each overview returns Google's whole results page and we kept only the overview. Now each check keeps, per buyer
@@ -329,8 +329,21 @@ that is committed.
   at on this computer with stand-in data on a local project (7 answers copied as overviews, made-up results pages;
   removed after, the actions brought back): the section in English on desktop, Russian and Uzbek at 390px, the fold,
   the Business Profile action from the Maps blocks; two faults found and fixed (the Business Profile's reason when the
-  answers cite Google Maps; a site's count from every assistant). Not yet: the backend deployed, the test project's
-  searches asked again ($0.06, chosen) and its research run again (about $0.10) to see the section on real data. No new
+  answers cite Google Maps; a site's count from every assistant). Then the user chose "Commit, push, deploy + fill the
+  test": merged and pushed (`aio-advice`), the backend deployed (its previous `app/` kept as `app.bak-before-aio-advice`,
+  `pilot/web.py` as `web.py.bak-before-maps`; `runs.google` made at start), the re-ask made five at a time (a search
+  takes 40 to 60 s). On the test project the live data showed two faults, fixed and deployed the same day: DataForSEO
+  gives Google's results and Maps block as Google's redirects (`google.com/goto`, all 128 kept), so every result's site
+  read "google.com" and the client's site was never found; the site is now read from what Google shows under the title
+  (`breadcrumb`, `serp.site_of`); and the overview's `google.com/searchviewer` citations, Google's panel about a
+  business (a Knowledge Graph id), read as "google.com, reference": they and `google.com/maps` are now Google Maps
+  (`web.domain_of`; the test project's 43, the only ones anywhere, relabelled). A search reads Google's first page only
+  (9 or 10 results), so a rank past it reads "not in the first 10" (`depth`), not 50. On the test project, searched
+  again twice ($0.050 and $0.056; one search failed on Google's side the first time) and researched again ($0.084):
+  the overview shown for 10 of 15 questions, naming the clinic in 2 of 10 and a business not tracked in 8; its site on
+  Google's first page for none of the 15 (directories hold it: clinics.uz, docme.uz, med24.uz); Google Maps cited by 9
+  of 10 overviews; 8 lost questions researched, 6 compared, 18 missing facts; new actions: Google Business Profile
+  (high) and 6 pages for the overview. One page's brief wasn't written (Gemini's 429). `pytest` 125 pass. No new
   variable.
 
 - **Docs, 5 Dec: Peec's facts checked again.** The user sent a summary of Peec AI ("some assumptions") and chose "Update

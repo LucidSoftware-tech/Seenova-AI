@@ -805,7 +805,7 @@
         "notYou": "siz unda yoʻqsiz"
       },
       "notInFirst": "birinchi {count} tada yoʻq",
-      "rankNote": "Oʻrin — oʻsha sahifadagi Google’ning oddiy natijalari orasida. Biz kuzatmaydigan sayt birinchi {top} ta natijadan, sizniki va raqobatchilaringizniki birinchi {kept} tadan qidiriladi."
+      "rankNote": "Oʻrin — oʻsha qidiruvning birinchi sahifasidagi Google’ning oddiy natijalari orasida, ular {depth} tacha; Google’ning keyingi sahifalari oʻqilmaydi."
     },
     "versus": {
       "ahead": "Siz oldindasiz · {rival} {count}",

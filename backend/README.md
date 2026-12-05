@@ -434,7 +434,12 @@ Profile (a listing on maps.google.com, the seed list's route) when the Maps bloc
 client, merged into that listing when the answers cite Google Maps too; a page about a topic for the overview when its
 questions name others and not the client, the client isn't on Google's first page and the research found missing facts
 (judged on the overview's answers alone). The website reading flags a page that tells Google not to quote it
-(`nosnippet`, `max-snippet:0`, in `robots` or `googlebot`). Tests: `tests/test_overview.py`.
+(`nosnippet`, `max-snippet:0`, in `robots` or `googlebot`). DataForSEO gives Google's results and its Maps block as
+Google's redirects (`google.com/goto`, domain google.com): a result's site is read from what Google shows under its
+title (`breadcrumb`, `serp.site_of`), and google.com is never a business's site. The overview cites Google's panel about
+a business (`google.com/searchviewer`, a Knowledge Graph id): it and `google.com/maps` count as Google Maps
+(`web.domain_of`), whose route is the Google Business Profile. A search reads Google's first page (9 or 10 results), so
+a rank past it reads "not in the first 10" (`depth`). Tests: `tests/test_overview.py`.
 
 **The rerun** (30 Nov 2026, `app/rerun.py`; the user: "make it available for pro users daily one rerun"; asked, they
 chose one a day of up to 10 questions, about $1.30 each, since a full Pro check is about $6-7). A project on Pro or

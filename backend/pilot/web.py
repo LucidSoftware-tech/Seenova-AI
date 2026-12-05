@@ -47,8 +47,15 @@ class _Text(HTMLParser):
 
 
 def domain_of(url: str) -> str:
-    host = urlparse(url if "//" in url else f"https://{url}").netloc.lower()
-    return host[4:] if host.startswith("www.") else host
+    parsed = urlparse(url if "//" in url else f"https://{url}")
+    host = parsed.netloc.lower()
+    host = host[4:] if host.startswith("www.") else host
+    # Google's own pages about a business: its panel (`/searchviewer`, a Google Knowledge Graph id, which Google's AI
+    # Overview cites; seen 5 Dec 2026) and Google Maps (`/maps`) are its Google Business Profile, a listing on Google
+    # Maps, not Google's search
+    if host == "google.com" and parsed.path.startswith(("/searchviewer", "/maps")):
+        return "maps.google.com"
+    return host
 
 
 class _Redirects(urllib.request.HTTPRedirectHandler):

@@ -30,6 +30,32 @@ def test_the_results_page_keeps_ranks_and_the_maps_block() -> None:
     assert page["maps"] == [{"name": "Rival Clinic", "domain": "rival.example", "url": "https://rival.example/", "rating": 4.6, "votes": 120}]
 
 
+def test_a_result_s_site_is_what_google_shows_under_its_title() -> None:
+    """As DataForSEO answered on 5 Dec 2026: every result's address Google's redirect and its domain google.com, the
+    site in its breadcrumb; the Maps block's businesses with google.com too."""
+    goto = "https://google.com/goto?url=CAESVAHE"
+    page = serp.page_of(
+        reply(
+            [
+                {"type": "organic", "rank_group": 1, "domain": "google.com", "url": goto, "breadcrumb": "https://clinic.example › Главная", "title": "Clinic"},
+                {"type": "organic", "rank_group": 2, "domain": "google.com", "url": goto, "breadcrumb": "https://www.clinics.uz › catalog › medical-centers", "title": "Clinics"},
+                {"type": "organic", "rank_group": 3, "domain": "google.com", "url": goto, "title": "No breadcrumb"},
+                {"type": "local_pack", "title": "Prime Medical Center", "domain": "google.com", "url": goto},
+            ]
+        )
+    )
+    assert [item["domain"] for item in page["organic"]] == ["clinic.example", "clinics.uz", ""]
+    assert page["maps"][0]["domain"] == ""
+
+
+def test_google_s_business_panels_are_google_maps() -> None:
+    from app.engines import web
+
+    assert web.domain_of("https://www.google.com/searchviewer/10?svid=CCYSESoPCg0vZy8xMXlsYnRudHc2GAo") == "maps.google.com"
+    assert web.domain_of("https://www.google.com/maps/place/Clinic") == "maps.google.com"
+    assert web.domain_of("https://www.google.com/search?q=clinic") == "google.com"
+
+
 def test_a_business_is_found_among_the_results_and_on_the_map() -> None:
     page = {"organic": [{"rank": 1, "domain": "other.example"}, {"rank": 3, "domain": "blog.client.example"}, {"rank": 7, "domain": "client.example"}], "maps": []}
     # A subdomain is the site's; the best place counts
@@ -104,7 +130,7 @@ def test_the_overview_s_counts_from_the_object() -> None:
     assert [(row["name"], row["answers"]) for row in found["named"]] == [("Client Clinic", 1), ("Rival", 1)]
     assert [(site["domain"], site["answers"], site["own"], site["route"]) for site in found["sites"]] == [("client.example", 1, True, False), ("listing.example", 1, False, True), ("rival.example", 1, False, False)]
     results = found["results"]
-    assert (results["questions"], results["page_one"], results["maps_shown"], results["maps_you"]) == (3, 2, 2, 1)
+    assert (results["questions"], results["page_one"], results["maps_shown"], results["maps_you"], results["depth"]) == (3, 2, 2, 1, 3)
     first, second, third = found["questions"]
     assert (first["overview"], first["names_you"], first["named"], first["rank"], first["maps_you"], first["maps_rivals"]) == (True, False, ["Rival"], 14, False, ["r"])
     assert first["cited"] == [{"domain": "rival.example", "rank": 2}, {"domain": "listing.example", "rank": 1}]

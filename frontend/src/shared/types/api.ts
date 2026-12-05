@@ -1009,9 +1009,8 @@ export interface WaveGoogleAio {
   results: {
     collected_at: string;
     reasked: boolean;
-    /** A rank past `top` reads "not in the first 20" for a site we don't track, past `kept` for a tracked one. */
-    top: number;
-    kept: number;
+    /** How many of Google's results a page holds (its first page, about ten): a site not among them reads "not in the first {depth}". */
+    depth: number;
     page_one_from: number;
     questions: number;
     page_one: number;

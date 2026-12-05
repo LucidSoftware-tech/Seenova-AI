@@ -27,6 +27,7 @@ import time
 import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse
 
 from .config import settings
 
@@ -181,11 +182,25 @@ def page_of(answer: Dict[str, Any]) -> Dict[str, Any]:
     for item in result.get("items") or []:
         kind = item.get("type")
         if kind == "organic" and len(organic) < ORGANIC_KEPT and item.get("url"):
-            organic.append({"rank": item.get("rank_group"), "domain": (item.get("domain") or "").removeprefix("www."), "url": item["url"], "title": (item.get("title") or "")[:160]})
+            organic.append({"rank": item.get("rank_group"), "domain": site_of(item), "url": item["url"], "title": (item.get("title") or "")[:160]})
         elif kind == "local_pack" and len(maps) < MAPS_KEPT and item.get("title"):
             rating = item.get("rating") or {}
-            maps.append({"name": item["title"][:120], "domain": (item.get("domain") or "").removeprefix("www."), "url": item.get("url") or "", "rating": rating.get("value"), "votes": rating.get("votes_count")})
+            maps.append({"name": item["title"][:120], "domain": site_of(item), "url": item.get("url") or "", "rating": rating.get("value"), "votes": rating.get("votes_count")})
     return {"organic": organic, "maps": maps}
+
+
+def site_of(item: Dict[str, Any]) -> str:
+    """A result's own site. On these searches DataForSEO gives Google's redirect (`google.com/goto`) as a result's
+    address and google.com as its domain (every one of the 128 kept on 5 Dec 2026), and the address Google shows under
+    its title as its `breadcrumb` ("https://clinic.example › Главная"): the site is read from that, else the domain;
+    google.com, Google's own redirect, is never a business's site."""
+    crumb = (item.get("breadcrumb") or "").strip().split(" ")[0]
+    if crumb:
+        host = urlparse(crumb if "//" in crumb else f"https://{crumb}").hostname or ""
+        if "." in host and host.removeprefix("www.") != "google.com":
+            return host.removeprefix("www.")
+    domain = (item.get("domain") or "").lower().removeprefix("www.")
+    return "" if domain == "google.com" else domain
 
 
 def ask(question: str, language: str, country: str, city: str) -> Dict[str, Any]:
