@@ -478,12 +478,13 @@ def criteria_of(answers: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], fl
         if answer["id"] not in ids:
             ids.insert(0, answer["id"])
         texts = " ".join(by_id[one]["text"] for one in ids)
-        # Each business once, however the model spelt it (a name in capitals and as a word: 5 Dec 2026), as the answers name it
+        # Each business once, however the model spelt it (in capitals or not, with brackets or without: 5 Dec 2026), as the
+        # answers name it
         named: Dict[str, str] = {}
         for value in item.get("businesses") or []:
             name_ = " ".join(str(value).split())[:80]
             if name_ and name_.casefold() in texts.casefold():
-                named.setdefault(name_.casefold(), name_)
+                named.setdefault(re.sub(r"[\W_]", "", name_.casefold()), name_)
         businesses = list(named.values())[:6]
         criteria.append(
             {
