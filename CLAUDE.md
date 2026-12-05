@@ -179,9 +179,9 @@ waits for their look. The open work, in the order the user picks (ask as a short
   5 Dec. Not checked: Web Analytics switched on in it. The old project, stopped by Vercel on 4 Dec, can be removed when
   the user is sure. `FRONTEND_ORIGIN` on the server stays as it is while the domain is the same.
 
-- (3 Dec) DataForSEO: its API password reset (it passed through the chat) and money added ($0.74 left on 5 Dec, about 12
-  free checks with AI Overview at $0.06 each; nothing warns when it runs out); the new password into
-  `backend/.env.server`, then copied to the server.
+- (3 Dec) DataForSEO: its API password reset (it passed through the chat) and money added ($0.43 left on 5 Dec after the
+  AI Overview advice's searches and the AI Mode test, about 7 free checks with AI Overview at $0.06 each; nothing warns
+  when it runs out); the new password into `backend/.env.server`, then copied to the server.
 
 - (30 Nov) For the list of 30 Nov: a top-up of the OpenAI balance before the 15 + 15 first check goes live (about $0.66
   of each free check is ChatGPT's; the balance was about $2 on 22 Nov); a DataForSEO account for Google's AI Overview
@@ -307,6 +307,14 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 5 December 2026)
+
+- **Tried, waiting for the user's decision: Google's AI Mode on our 50 buyer questions (5 Dec), on the branch
+  `ai-mode-test`, not committed.** After "what is next" the user chose "Test Google AI Mode" (Peec offers it). DataForSEO
+  has an AI Mode SERP API ($0.004 a live search) whose languages include Uzbek and Russian; `backend/pilot/aio.py --mode
+  ai_mode` asked the questions of the 30 Nov AI Overview test from Tashkent ($0.20; `backend/pilot/README.md`): AI Mode
+  answered all 50 in their own language (the overview showed for 34 of 49), about 250 words and 4 cited pages each, 9 s
+  a search; a tracked brand named in 20 (the overview 19), the client in 14 (the overview 9). Unknown: how many people
+  here open AI Mode, a tab of its own. As a fourth assistant it would cost about $0.07 a free check more on DataForSEO.
 
 - **Built, waiting for the user's look: advice for Google's AI Overview (5 Dec), on the branch `aio-advice`; merged, pushed and deployed the same day.** After "what
   is next" the user chose "Advice for AI Overview" (their 30 Nov point 5, "SEO recommendations for AI Overview"), then

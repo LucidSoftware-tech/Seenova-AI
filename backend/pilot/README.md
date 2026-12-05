@@ -90,3 +90,17 @@ codes (free); `python aio.py` asks them all (live mode, at most $0.004 a questio
 Russian 15/25), about 280 words and 10 cited pages each, most of them `google.com/goto` links; a tracked brand named in 19,
 the client in 9. A call refused as unverified (40104) or failed on Google's side (40101) is asked again: neither is
 charged. The product's version is `backend/app/serp.py`.
+
+## Google's AI Mode: the same 50 questions (5 Dec 2026)
+
+`python aio.py --mode ai_mode` asks the same questions on DataForSEO's Google AI Mode SERP API
+(`/serp/google/ai_mode/live/advanced`, $0.004 a live search, $0.0012 in its standard queue; its own language list, Uzbek
+and Russian among its 98), from Tashkent, and puts beside each what the AI Overview showed for it on 30 Nov
+(`out/aimode-summary.json`). Asked after the user compared us with Peec, which offers AI Mode, and chose "Test Google AI
+Mode". Run on 5 Dec 2026 ($0.20): AI Mode answered all 50 (Uzbek 25/25, Russian 25/25, each in its question's
+language), the 16 questions with no overview on 30 Nov among them; about 250 words and 4 cited pages an answer, 9 s a
+search (an overview takes 40 to 60); a tracked brand named in 20 of 50 (the overview: 19 of its 34), the client itself
+in 14 (the overview: 9), more in two of the five projects and fewer in three. The language reader (`written_in`) counts
+an answer as Russian from a fifth of its letters Cyrillic: Russian answers full of Latin brand names and Google's marks
+are about a third. Not known: how many people in Uzbekistan open AI Mode, a tab of its own, where the AI Overview stands
+above every result.
