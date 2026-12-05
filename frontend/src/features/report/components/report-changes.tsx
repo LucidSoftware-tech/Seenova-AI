@@ -4,13 +4,14 @@ import { CheckCircleIcon as CircleCheck } from "@phosphor-icons/react/dist/ssr/C
 import { MinusIcon as Minus } from "@phosphor-icons/react/dist/ssr/Minus";
 import { PlusIcon as Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { WarningIcon as TriangleAlert } from "@phosphor-icons/react/dist/ssr/Warning";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ActionTitle } from "@/shared/components/actions/action-title";
 import { siteMovers } from "@/shared/helpers/source-movers";
 import { cn } from "@/shared/helpers/utils";
 import type { Action, HistoryPoint, Report } from "@/shared/types/api";
 import { ReportCard } from "./report-parts";
 import type { AppIcon } from "@/shared/types/icon";
+import { factIn } from "@/shared/helpers/facts";
 
 /** Each kind of change names at most this many sites. */
 const SITES = 3;
@@ -41,6 +42,7 @@ const ranking = (point: HistoryPoint) => [...point.scores].sort((a, b) => b.visi
  */
 export function ReportChanges({ report, actions }: { report: Report; actions: Action[] }) {
   const t = useTranslations("Report.changes");
+  const locale = useLocale();
   const now = report.history.at(-1);
   const before = report.history.at(-2);
   if (!now || !before) return <p className="text-sm text-pretty text-muted-foreground">{t("first")}</p>;
@@ -98,7 +100,7 @@ export function ReportChanges({ report, actions }: { report: Report; actions: Ac
   const until = Date.parse(now.collectedAt);
   const facts: Item[] = report.wrongFacts
     .filter((fact) => Date.parse(fact.foundAt) > since)
-    .map((fact): Item => ({ key: `fact-${fact.claim}`, icon: TriangleAlert, tone: "bad", text: t("factNew", { claim: fact.claim }) }));
+    .map((fact): Item => ({ key: `fact-${fact.claim}`, icon: TriangleAlert, tone: "bad", text: t("factNew", { claim: factIn(fact, locale).claim }) }));
   const done: Item[] = actions
     .filter((action) => action.doneAt && Date.parse(action.doneAt) > since && Date.parse(action.doneAt) <= until)
     .map((action): Item => ({ key: `done-${action.id}`, icon: CircleCheck, tone: "good", text: <ActionTitle action={action} /> }));

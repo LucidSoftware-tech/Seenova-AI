@@ -1,6 +1,6 @@
 import { rankedBrands, scoreOf } from "@/shared/helpers/scores";
 import { shareOf } from "@/shared/hooks/use-count-words";
-import type { Action, Report, WaveResponse } from "@/shared/types/api";
+import type { Action, Report, WaveResponse, WrongFact } from "@/shared/types/api";
 import { orderedAnswers, type WaveAnswer } from "./evidence";
 import { openActions } from "./report";
 
@@ -18,7 +18,7 @@ interface Entry {
 /** What may cost the client customers, each with the counts its sentence needs (no percentage: Phase 0 item 0.3). */
 export type Risk = Entry &
   (
-    | { kind: "facts"; count: number; claim: string }
+    | { kind: "facts"; count: number; fact: WrongFact }
     | { kind: "lostTopics"; topics: string[]; leaders: string[] }
     | { kind: "leaderGap"; leader: string; leaderNamed: number; you: number; answers: number }
     | { kind: "rivalRising"; name: string; points: number; named: number; answers: number }
@@ -94,7 +94,7 @@ export function outlook(report: Report, actions: Action[], wave: WaveResponse): 
 
   const risks: Risk[] = [];
   const [firstFact] = report.wrongFacts;
-  if (firstFact) risks.push({ kind: "facts", level: "high", count: report.wrongFacts.length, claim: firstFact.claim, action: numberOf((action) => action.kind === "fact"), evidence: [] });
+  if (firstFact) risks.push({ kind: "facts", level: "high", count: report.wrongFacts.length, fact: firstFact, action: numberOf((action) => action.kind === "fact"), evidence: [] });
 
   // Only a topic with enough answers to judge (spec §6.3, Phase 0 item 0.9): one answer is never a lost topic
   const judged = metrics.topics.filter((topic) => metrics.topic_ranking.eligible.includes(topic.key));

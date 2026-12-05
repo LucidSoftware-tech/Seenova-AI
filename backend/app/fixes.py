@@ -156,7 +156,11 @@ def suggested(db: Db, project: Project, report: Dict[str, Any]) -> List[Dict[str
     for fact in db.scalars(select(WrongFact).where(WrongFact.project_id == project.id)):
         if any(wrong["claim"] == fact.claim for wrong in report["wrongFacts"]):
             # A wrong price or opening hour costs customers directly
-            found.append({"key": f"fact:{fact.id}", "kind": "fact", "details": {"claim": fact.claim, "correct": fact.correct}, "impact": "high", "promptIds": [fact.prompt_id] if fact.prompt_id else []})
+            # A brand answer's wrong fact carries its three languages, so a report read in another language than the
+            # project's quotes it in that one (5 Dec 2026: an English report quoted it in Uzbek)
+            said = fact.details or {}
+            texts = {"claim": said["claim"], "correct": said["correct"]} if isinstance(said.get("claim"), dict) and isinstance(said.get("correct"), dict) else None
+            found.append({"key": f"fact:{fact.id}", "kind": "fact", "details": {"claim": fact.claim, "correct": fact.correct, **({"texts": texts} if texts else {})}, "impact": "high", "promptIds": [fact.prompt_id] if fact.prompt_id else []})
 
     # Spec §7, third-party placement: a directory, listing, media, UGC or Telegram site with a known route onto it,
     # citing competitors and not the client (Phase 0 item 0.4). Platform docs, competitor sites, search engines and

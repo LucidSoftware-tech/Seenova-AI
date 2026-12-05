@@ -86,7 +86,11 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `true-findings`, merged, pushed and deployed, the test project re-run:** the report's findings made true on a real
+**The latest work (5 Dec), on the branch `findings-leftovers`, not committed yet:** the review's three leftovers: a
+wrong fact in the reader's language, the Sources pages' "listed" said as what was checked, directories not counted as
+businesses ("Done", 5 Dec).
+
+**The work before it (5 Dec), on the branch `true-findings`, merged, pushed and deployed, the test project re-run:** the report's findings made true on a real
 website (a menu read as the page, a footer cut off, a page asked for that exists, absences claimed that weren't checked),
 after a review of the test clinic's live report ("Done", 5 Dec).
 
@@ -314,6 +318,23 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 5 December 2026)
+
+- **Built, waiting for the user's look: the three leftovers of the report's review (5 Dec), on the branch
+  `findings-leftovers`.** After the re-run below the user said "yes fix" to what was still open. (1) A wrong fact is
+  quoted in the language the report is read in: the plan's fact action carries the fact's three languages
+  (`fixes.suggested`, `texts`, as the report's wrong facts already did), and every place that quotes it takes the
+  reader's (`shared/helpers/facts.ts`, `factIn`: the report's risks register, summary, "what changed" and plan; the
+  Actions page, an action's panel and its AI task; the Overview; a question's page); before, an English report quoted it
+  in Uzbek, the project's report language. (2) The app's Sources pages, a site's page and the first check's results no
+  longer say "you're listed", "not listed" or "sites you're missing from" where only the pages AI cited were read: 32
+  texts in each language ("On its cited pages?", "Named" and "Not named", "Sites that leave you out", "86% of what AI
+  cites is sites whose cited pages leave you out"). (3) A name an answer wrote that is a cited directory's, medium's,
+  platform's or reference's own name ("Catalog24" for catalog24.uz) isn't counted among the businesses named
+  (`domains.NOT_A_BUSINESS`, `names_site`; applied when the data object and the report are made, so checks made before
+  change too, and the research and the page actions read the same answers); a name that only holds it ("Catalog24
+  Clinic") stays a business. Tests: `pytest` 136 pass (one new); type check and linter clean; the changed texts formatted
+  in the three languages; the Sources page looked at on this computer in English on desktop and Uzbek at 390px. Not
+  deployed. No new variable.
 
 - **Built, waiting for the user's look: the report's findings made true on a real website (5 Dec), on the branch
   `true-findings`; merged, pushed and deployed the same day, and the test project re-run (the user: "Deploy + re-run

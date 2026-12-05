@@ -3,6 +3,7 @@ import { listingKind } from "@/shared/components/actions/action-title";
 import { labelFor, placeLabel } from "@/shared/helpers/labels";
 import type { Action, Project, PromptLanguage } from "@/shared/types/api";
 import type { SitePages } from "../components/action-panel";
+import { factIn } from "@/shared/helpers/facts";
 
 /** What the business is, for the prompt: the profile as the project keeps it. */
 export type PromptProfile = Pick<Project, "category" | "city" | "country" | "description" | "services" | "languages">;
@@ -104,7 +105,7 @@ export function useAiPrompt({
           target: "fact",
           text: [
             // Quoted inside a sentence: their own closing stop would double the sentence's
-            t("fact.said", { brand: brand.name, domain: brand.domain, claim: action.claim.replace(/[.!]\s*$/, ""), correct: action.correct.replace(/[.!]\s*$/, "") }),
+            t("fact.said", { brand: brand.name, domain: brand.domain, claim: factIn(action, locale).claim.replace(/[.!]\s*$/, ""), correct: factIn(action, locale).correct.replace(/[.!]\s*$/, "") }),
             about,
             "",
             ...[1, 2, 3].map((step) => `${step}. ${t(`fact.s${step}` as "fact.s1", { languages: inLanguages })}`),

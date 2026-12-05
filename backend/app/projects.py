@@ -15,7 +15,7 @@ import datetime
 import math
 import re
 from collections import Counter, defaultdict
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import select
@@ -50,6 +50,12 @@ class ProjectError(RuntimeError):
     def __init__(self, status: int, code: str) -> None:
         super().__init__(code)
         self.status, self.code = status, code
+
+
+def not_businesses(sources: List[Dict[str, Any]]) -> List[str]:
+    """A check's cited sites that are no business of the field (`domains.NOT_A_BUSINESS`), from its typed sites
+    (`_Check.sources`): their names in the answers aren't counted among the businesses named."""
+    return [source["domain"] for source in sources if source.get("domainType") in domains.NOT_A_BUSINESS]
 
 
 def iso(moment: datetime.datetime) -> str:
@@ -444,9 +450,11 @@ class _Check:
             )
         return found
 
-    def results(self, prompts: List[Prompt], brands: List[Brand]) -> List[Dict[str, Any]]:
-        """The questions this run asked, each with its answers; mentions of the tracked brands only."""
+    def results(self, prompts: List[Prompt], brands: List[Brand], sites: Iterable[str] = ()) -> List[Dict[str, Any]]:
+        """The questions this run asked, each with its answers; mentions of the tracked brands only. `sites`: the cited
+        sites that are no business (`not_businesses`), whose names aren't among the businesses an answer names."""
         ids = {brand.id for brand in brands}
+        sites = list(sites)
         by_prompt: Dict[str, List[Answer]] = defaultdict(list)
         for answer in self.answers:
             by_prompt[answer.prompt_id].append(answer)
@@ -464,7 +472,7 @@ class _Check:
                             if mention.brand_id in ids
                         ],
                         # The businesses it names that aren't tracked, in its order: what a page action's evidence names
-                        "others": [mention.name for mention in sorted(self.mentions[answer.id], key=lambda mention: mention.position) if mention.brand_id not in ids],
+                        "others": [mention.name for mention in sorted(self.mentions[answer.id], key=lambda mention: mention.position) if mention.brand_id not in ids and not domains.site_named(mention.name, sites)],
                         "citations": [{"url": citation.url, "domain": citation.domain, "title": citation.title} for citation in self.citations[answer.id]],
                         "searches": answer.searches or [],
                     }
@@ -573,13 +581,14 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
     earlier = {score["brandId"]: score["visibility"] for score in before.scores(brands)} if before else {}
     wrong = _wrong_facts(db, project, checks, {prompt.id for prompt in prompts})
     method = dict(latest.run.method or {}) if latest else {"engine": "ChatGPT", "model": "", "webSearch": True, "samples": 1}
+    top = latest.sources(brands, stored) if latest else []
     return {
         "project": project_json(db, project),
         "period": "week",
         "method": {**method, "collectedAt": iso(latest.run.collected_at if latest else now())},
         "scores": [{**score, "trend": round(score["visibility"] - earlier.get(score["brandId"], score["visibility"]), 4)} for score in scores],
-        "prompts": latest.results(prompts, brands) if latest else [],
-        "topSources": latest.sources(brands, stored) if latest else [],
+        "prompts": latest.results(prompts, brands, not_businesses(top)) if latest else [],
+        "topSources": top,
         "wrongFacts": wrong,
         # False: nobody checked this run's answers against the client's facts, so an empty list is not "none found"
         "factsChecked": bool(full and full.run.facts_checked),

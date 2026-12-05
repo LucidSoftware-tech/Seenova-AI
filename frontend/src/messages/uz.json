@@ -919,14 +919,14 @@
     "mentionedNo": "Yoʻq",
     "mentionedUnknown": "Oʻqilmadi",
     "hint": "Javoblarning necha foizida shu sayt yoki sahifaga havola berilgan. Nuqta saytning turini koʻrsatadi.",
-    "listed": "Brendingiz shu saytda",
+    "listed": "Keltirilgan sahifalarida",
     "shown": "Jami: {count}",
     "takeawayTop": "AI eng koʻp tayanadigan sayt: {domain} — javoblarning {share} qismida.",
-    "takeawayMissing": "AI tayanadigan saytlardan {count} tasida brendingiz hali yoʻq. Eng muhimlari: {sites}.",
-    "takeawayListed": "Roʻyxatdagi katalog, yangilik va boshqa saytlarning barchasida brendingiz bor.",
+    "takeawayMissing": "AI tayanadigan saytlardan {count} tasining keltirilgan sahifalarida brendingiz hali tilga olinmagan. Eng muhimlari: {sites}.",
+    "takeawayListed": "Roʻyxatdagi katalog, yangilik va boshqa saytlarning barchasida AI keltirgan sahifalar brendingizni tilga oladi.",
     "guide": "Foiz — javoblarning qancha qismida shu manbaga havola berilgani. Ustun qancha uzun boʻlsa, AI shu manbaga shuncha koʻp tayanadi.",
-    "legendYes": "brendingiz bor",
-    "legendNo": "brendingiz yoʻq",
+    "legendYes": "keltirilgan sahifalari sizni tilga oladi",
+    "legendNo": "keltirilgan sahifalari sizni tilga olmaydi",
     "legendUnknown": "sahifa oʻqilmadi"
   },
   "SourceTypes": {
@@ -1534,8 +1534,8 @@
       "own": "Sizning saytingiz",
       "other": "Boshqa"
     },
-    "isListed": "Siz bor",
-    "notListed": "Siz yoʻq",
+    "isListed": "Tilga oladi",
+    "notListed": "Tilga olmaydi",
     "outreachProfile": "Raqobatchi sahifasi",
     "csv": "CSV yuklab olish",
     "csvHint": "Shu jadvalni CSV faylda yuklab olish",
@@ -1547,7 +1547,7 @@
       "share": "Javoblar ulushi, %",
       "named": "Tilga olingan brendlar",
       "citations": "Oʻrtacha havola",
-      "listed": "Siz bormisiz",
+      "listed": "Keltirilgan sahifalarida",
       "you": "Sizni aytadimi",
       "title": "Sarlavha"
     },
@@ -1562,7 +1562,7 @@
       "named": "Tilga olinganlar",
       "used": "Ishlatilgan",
       "citations": "Oʻrt. havola",
-      "listed": "Siz bormisiz?",
+      "listed": "Keltirilgan sahifalarida bormisiz?",
       "you": "Sizni aytadimi"
     },
     "emptyFiltered": "Bu filtrga mos manba yoʻq.",
@@ -1578,7 +1578,7 @@
       "named": "Shu sayt yoki sahifada nomi uchraydigan kuzatilayotgan brendlar. Belgi ustiga kursorni olib borsangiz, brend nomi koʻrinadi.",
       "used": "Javoblarning necha foizida shu manbaga havola berilgan.",
       "citations": "Shu manbaga tayangan bitta javobda unga oʻrtacha necha marta havola berilgan.",
-      "listed": "Shu saytda sizning kartochka yoki sahifangiz bormi. “Siz yoʻq” boʻlsa, saytga qoʻshilish — eng tez yoʻl.",
+      "listed": "AI shu saytdan keltirgan sahifalar sizni tilga oladimi. “Tilga olmaydi” boʻlsa, shu sahifalarga chiqish — eng tez yoʻl.",
       "you": "Shu sahifada brendingiz nomi uchraydimi. Sahifani oʻqib boʻlmagan boʻlsa — nomaʼlum.",
       "profile": "Sahifada faqat bitta raqobatchi tilga olingan: bu uning oʻz kartochkasi boʻlishi mumkin. Shu saytda oʻz kartochkangizni oching yoki toʻldiring."
     },
@@ -1624,7 +1624,7 @@
       "sites": "Saytlar",
       "pages": "Sahifalar",
       "hints": {
-        "sites": "AI havola bergan saytlar: qaysilari koʻp ishlatiladi, nima oʻzgardi va ularda siz bormisiz.",
+        "sites": "AI havola bergan saytlar: qaysilari koʻp ishlatiladi, nima oʻzgardi va AI keltirgan sahifalar sizni tilga oladimi.",
         "pages": "Shu saytlardagi aniq sahifalar: AI aynan qaysi sahifaga tayangani va ular sizni tilga oladimi."
       }
     },
@@ -1647,7 +1647,7 @@
       },
       "sites": {
         "title": "Saytlar",
-        "description": "AI havola bergan har bir sayt: turi, unda kim tilga olingani, javoblarning necha foizida ishlatilgani va u yerda siz bormisiz. Qatorni bossangiz, saytning oʻz sahifasi ochiladi."
+        "description": "AI havola bergan har bir sayt: turi, unda kim tilga olingani, javoblarning necha foizida ishlatilgani va keltirilgan sahifalari sizni tilga oladimi. Qatorni bossangiz, saytning oʻz sahifasi ochiladi."
       },
       "pages": {
         "title": "Sahifalar",
@@ -1662,7 +1662,7 @@
         "pages": "Faqat raqobatchilarni tilga olgan, sizni esa yoʻq sahifalarni koʻrsatish. Maqola va reytinglar mualliflariga yozib, sizni ham qoʻshishni soʻrang; raqobatchining kartochkasi boʻlsa, oʻzingiznikini undan yaxshiroq toʻldiring."
       },
       "empty": {
-        "sites": "Raqobatchilar tilga olingan har bir saytda siz ham borsiz.",
+        "sites": "AI keltirgan sahifalar raqobatchilarni tilga olgan har bir joyda sizni ham tilga oladi.",
         "pages": "Raqobatchilarni tilga olgan har bir sahifa sizni ham tilga oladi."
       }
     },
@@ -1689,8 +1689,8 @@
     "presence": {
       "groups": {
         "own": "Sizning saytingiz",
-        "listed": "Siz bor saytlar",
-        "missing": "Siz yoʻq saytlar",
+        "listed": "Sizni tilga olgan saytlar",
+        "missing": "Sizni tilga olmagan saytlar",
         "competitor": "Raqobatchilar saytlari",
         "you": "Sizni tilga oladi",
         "rivals": "Faqat raqobatchilarni",
@@ -1699,8 +1699,8 @@
       },
       "about": {
         "own": "AI sizning rasmiy saytingizga bergan havolalar.",
-        "listed": "Sizning kartochka yoki sahifangiz bor saytlarga havolalar: u yerda AI sizni topa oladi.",
-        "missing": "Sizning kartochkangiz yoʻq saytlarga havolalar: qoʻshilsangiz, AI u yerda sizni ham topadi.",
+        "listed": "Keltirilgan sahifalari sizni tilga olgan saytlarga havolalar: u yerda AI sizni topadi.",
+        "missing": "Keltirilgan sahifalari sizni tilga olmagan saytlarga havolalar: shu sahifalarga chiqsangiz, AI u yerda sizni ham topadi.",
         "competitor": "Siz kuzatayotgan raqobatchilarning oʻz saytlariga havolalar.",
         "you": "Sizni nomi bilan tilga olgan sahifalarga havolalar.",
         "rivals": "Raqobatchilarni tilga olgan, sizni esa yoʻq sahifalarga havolalar: shu sahifalarga qoʻshilish kerak.",
@@ -1710,19 +1710,19 @@
     },
     "summary": {
       "title": {
-        "sites": "Siz qayerda yoʻqsiz",
+        "sites": "Sizni qayerda tilga olmaydi",
         "pages": "Sahifalar sizni aytadimi"
       },
       "description": {
-        "sites": "AI javob yozishda tayangan saytlar kimga ishlaydi: siz bor saytlar, siz yoʻq saytlar, raqobatchilar saytlari va sizning saytingiz. Siz yoʻq saytlar — qoʻshilishingiz mumkin boʻlgan joylar.",
+        "sites": "AI javob yozishda tayangan saytlar kimga ishlaydi: keltirilgan sahifalari sizni tilga olgan va olmagan saytlar, raqobatchilar saytlari va sizning saytingiz. Sizni tilga olmagan saytlar — qoʻshilishingiz mumkin boʻlgan joylar.",
         "pages": "AI tayangan sahifalar kimni aytadi: sizni, faqat raqobatchilarni yoki hech kimni."
       },
       "headline": {
-        "sites": "AI keltirgan havolalarning {percent} qismi — siz yoʻq saytlar",
+        "sites": "AI keltirgan havolalarning {percent} qismi sizni tilga olmagan saytlarga tegishli",
         "pages": "AI keltirgan havolalarning {percent} qismi — faqat raqobatchilarni aytadigan sahifalar"
       },
       "headlineNone": {
-        "sites": "AI keltirgan, biznes qoʻshilishi mumkin boʻlgan barcha saytlarda siz borsiz",
+        "sites": "AI keltirgan, biznes qoʻshilishi mumkin boʻlgan barcha saytlarda keltirilgan sahifalar sizni tilga oladi",
         "pages": "AI keltirgan sahifalarning hech biri faqat raqobatchilarni aytmaydi"
       },
       "text": {
@@ -1748,8 +1748,8 @@
     "status": {
       "own": "Sizning saytingiz",
       "competitor": "Raqobatchi sayti",
-      "listed": "Siz borsiz",
-      "missing": "Siz yoʻqsiz"
+      "listed": "Sizni tilga oladi",
+      "missing": "Sizni tilga olmaydi"
     }
   },
   "Prompts": {
@@ -3354,9 +3354,9 @@
       }
     },
     "directory": {
-      "ok": "{domain} katalogida borsiz",
-      "bad": "{domain} katalogida yoʻqsiz",
-      "fix": "U yerda kartochka oching: ChatGPT bu katalogga {count} ta javobda tayandi."
+      "ok": "AI keltirgan {domain} sahifalari sizni tilga oladi",
+      "bad": "AI keltirgan {domain} sahifalari sizni tilga olmaydi",
+      "fix": "U yerdagi kartochkangizni tekshiring yoki oching: AI bu katalogga {count} ta javobda tayandi."
     }
   },
   "Login": {
@@ -3784,7 +3784,7 @@
     "facts": {
       "type": "Turi",
       "used": "Ishlatilgan",
-      "listed": "Siz bormisiz?",
+      "listed": "Keltirilgan sahifalarida bormisiz?",
       "citations": "Javobdagi havolalar",
       "lastCited": "Oxirgi marta",
       "owner": "Kimning sayti",
@@ -3793,7 +3793,7 @@
     "hints": {
       "type": "Saytning turi: xarita va kataloglar, yangiliklar, ijtimoiy tarmoq, raqobatchi sayti yoki sizning saytingiz.",
       "used": "Oxirgi tekshiruvdagi javoblarning necha foizida shu saytga havola berilgan; yonida — oldingi tekshiruvdan buyon oʻzgarishi.",
-      "listed": "Shu saytda sizning kartochka yoki sahifangiz bormi. Boʻlmasa, saytga qoʻshilish — eng tez yoʻl.",
+      "listed": "AI shu saytdan keltirgan sahifalar sizni tilga oladimi. Olmasa, shu sahifalarga chiqish — eng tez yoʻl.",
       "citations": "Shu saytga tayangan bitta javob uning oʻrtacha nechta sahifasiga havola bergan.",
       "lastCited": "Javoblarda shu saytga havola berilgan oxirgi tekshiruv.",
       "owner": "Bu kimning sayti: sizniki yoki siz kuzatayotgan raqobatchiniki. Raqobatchining oʻz saytiga qoʻshilib boʻlmaydi.",
@@ -3803,10 +3803,10 @@
     "ownSite": "Sizniki",
     "competitorSite": "{name} (raqobatchi)",
     "verdict": {
-      "missing": "AI javoblarining {share} qismida {domain} saytiga tayanadi, siz esa u yerda yoʻqsiz.",
+      "missing": "AI javoblarining {share} qismida {domain} saytiga tayanadi, lekin u keltirgan sahifalarda siz tilga olinmagansiz.",
       "rivals": "U yerda bor: {rivals}.",
       "action": "Qanday qoʻshilish",
-      "listed": "Siz {domain} saytida borsiz. Unga havola bergan {citing} ta javobdan {named} tasida AI sizni tilga oldi.",
+      "listed": "AI keltirgan {domain} sahifalari sizni tilga oladi. Unga havola bergan {citing} ta javobdan {named} tasida AI sizni tilga oldi.",
       "own": "Bu sizning saytingiz. AI unga {citing} ta javobda havola berdi.",
       "ownUnnamed": "Shulardan {unnamed} tasida sizni tilga olmadi: saytingizdan maʼlumot oldi, sizni esa tavsiya qilmadi.",
       "ownNamed": "Ularning hammasida sizni tilga oldi.",
@@ -4791,8 +4791,8 @@
     "citedIn": "{count} ta javobda",
     "siteOwn": "Sizning saytingiz",
     "siteRival": "Raqobatchi sayti",
-    "siteListed": "Siz bu saytda borsiz",
-    "siteMissing": "Siz bu saytda yoʻqsiz",
+    "siteListed": "Keltirilgan sahifalari sizni tilga oladi",
+    "siteMissing": "Keltirilgan sahifalari sizni tilga olmaydi",
     "answerNamed": "Sizni tilga oldi",
     "answerNotNamed": "Sizni tilga olmadi",
     "live": {

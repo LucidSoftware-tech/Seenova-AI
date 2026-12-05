@@ -919,14 +919,14 @@
     "mentionedNo": "No",
     "mentionedUnknown": "Not read",
     "hint": "The share of answers that link to this site or page. The dot shows the kind of site.",
-    "listed": "Your brand on this site",
+    "listed": "Named on its cited pages",
     "shown": "{count} in all",
     "takeawayTop": "The site AI cites most is {domain}, in {share} of answers.",
-    "takeawayMissing": "{count, plural, one {# site AI relies on doesn’t} other {# sites AI relies on don’t}} list your brand yet. The most cited: {sites}.",
-    "takeawayListed": "Your brand is on every directory, news and other site in the list.",
+    "takeawayMissing": "{count, plural, one {On # site AI relies on, the pages it cited don’t} other {On # sites AI relies on, the pages it cited don’t}} name your brand yet. The most cited: {sites}.",
+    "takeawayListed": "On every directory, news and other site in the list, the pages AI cited name your brand.",
     "guide": "The percentage is the part of answers that link to the source. The longer the bar, the more AI relies on it.",
-    "legendYes": "lists your brand",
-    "legendNo": "doesn’t list your brand",
+    "legendYes": "its cited pages name you",
+    "legendNo": "its cited pages don’t name you",
     "legendUnknown": "page couldn’t be read"
   },
   "SourceTypes": {
@@ -1534,8 +1534,8 @@
       "own": "Your site",
       "other": "Other"
     },
-    "isListed": "Listed",
-    "notListed": "Not listed",
+    "isListed": "Named",
+    "notListed": "Not named",
     "outreachProfile": "Competitor’s page",
     "csv": "Download CSV",
     "csvHint": "Download this table as a CSV file",
@@ -1547,7 +1547,7 @@
       "share": "Share of answers, %",
       "named": "Brands named",
       "citations": "Citations on average",
-      "listed": "Listed",
+      "listed": "Named on its cited pages",
       "you": "Names you",
       "title": "Title"
     },
@@ -1562,7 +1562,7 @@
       "named": "Brands named",
       "used": "Used",
       "citations": "Citations",
-      "listed": "Are you listed?",
+      "listed": "On its cited pages?",
       "you": "Names you"
     },
     "emptyFiltered": "No sources match this filter.",
@@ -1578,7 +1578,7 @@
       "named": "The tracked brands named on this site or page. Hover a mark to see the brand’s name.",
       "used": "The share of answers that cite this source.",
       "citations": "How many times, on average, one answer that uses this source cites it.",
-      "listed": "Whether you have a listing or a page on this site. If not, getting onto the site is the quickest win.",
+      "listed": "Whether the pages AI cited from this site name you. If not, getting onto those pages is the quickest win.",
       "you": "Whether this page names your brand. Unknown when the page couldn’t be read.",
       "profile": "The page names a single competitor: it may be that competitor’s own listing. Open or complete your own listing on this site."
     },
@@ -1624,7 +1624,7 @@
       "sites": "Sites",
       "pages": "Pages",
       "hints": {
-        "sites": "The sites AI cites: which it uses most, what changed and whether you’re on them.",
+        "sites": "The sites AI cites: which it uses most, what changed and whether the pages it cites there name you.",
         "pages": "The exact pages on those sites: what AI relied on and whether they name you."
       }
     },
@@ -1647,7 +1647,7 @@
       },
       "sites": {
         "title": "Sites",
-        "description": "Every site AI cites: its kind, who is named on it, the share of answers that use it and whether you’re on it. Click a row to open the site’s own page."
+        "description": "Every site AI cites: its kind, who is named on it, the share of answers that use it and whether the pages it cites there name you. Click a row to open the site’s own page."
       },
       "pages": {
         "title": "Pages",
@@ -1662,7 +1662,7 @@
         "pages": "Show only the pages that name competitors and not you. Write to the authors of articles and rankings and ask to be added; where it’s a competitor’s listing, make yours better."
       },
       "empty": {
-        "sites": "You’re on every site where competitors are named.",
+        "sites": "Wherever the pages AI cites name competitors, they name you too.",
         "pages": "Every page that names competitors names you too."
       }
     },
@@ -1689,8 +1689,8 @@
     "presence": {
       "groups": {
         "own": "Your site",
-        "listed": "Sites you’re on",
-        "missing": "Sites you’re missing from",
+        "listed": "Sites that name you",
+        "missing": "Sites that leave you out",
         "competitor": "Competitors’ sites",
         "you": "Name you",
         "rivals": "Only competitors",
@@ -1699,8 +1699,8 @@
       },
       "about": {
         "own": "AI’s citations of your own website.",
-        "listed": "Citations of sites where you have a listing or a page: AI can find you there.",
-        "missing": "Citations of sites where you aren’t listed: get onto them and AI can find you there too.",
+        "listed": "Citations of sites whose pages AI cited name you: AI finds you there.",
+        "missing": "Citations of sites whose pages AI cited leave you out: get onto those pages and AI can find you there too.",
         "competitor": "Citations of the tracked competitors’ own websites.",
         "you": "Citations of pages that name you.",
         "rivals": "Citations of pages that name competitors and not you: the pages to get onto.",
@@ -1710,19 +1710,19 @@
     },
     "summary": {
       "title": {
-        "sites": "Where you're missing",
+        "sites": "Where you’re left out",
         "pages": "Do the pages name you"
       },
       "description": {
-        "sites": "Whom the sites AI relies on work for: sites you're on, sites you're missing from, competitors' sites and your own. The sites you're missing from are where you can get listed.",
+        "sites": "Whom the sites AI relies on work for: sites whose cited pages name you, sites whose cited pages leave you out, competitors’ sites and your own. The ones that leave you out are where you can get listed.",
         "pages": "Whom the pages AI relies on name: you, only your competitors, or nobody."
       },
       "headline": {
-        "sites": "{percent} of what AI cites is sites you're missing from",
+        "sites": "{percent} of what AI cites is sites whose cited pages leave you out",
         "pages": "{percent} of what AI cites is pages that name only your competitors"
       },
       "headlineNone": {
-        "sites": "You're on every site AI cites where a business can be listed",
+        "sites": "Every site AI cites where a business can be listed names you on the pages it cited",
         "pages": "No page AI cites names only your competitors"
       },
       "text": {
@@ -1748,8 +1748,8 @@
     "status": {
       "own": "Your site",
       "competitor": "A competitor's site",
-      "listed": "You're listed",
-      "missing": "You're missing"
+      "listed": "Named on its cited pages",
+      "missing": "Left out of its cited pages"
     }
   },
   "Prompts": {
@@ -3354,9 +3354,9 @@
       }
     },
     "directory": {
-      "ok": "You’re listed on {domain}",
-      "bad": "You’re not listed on {domain}",
-      "fix": "Create a listing there: ChatGPT relied on this directory {count, plural, one {in # answer} other {in # answers}}."
+      "ok": "The pages AI cited on {domain} name you",
+      "bad": "The pages AI cited on {domain} leave you out",
+      "fix": "Check your listing there, or create one: AI relied on this directory {count, plural, one {in # answer} other {in # answers}}."
     }
   },
   "Login": {
@@ -3784,7 +3784,7 @@
     "facts": {
       "type": "Kind",
       "used": "Used",
-      "listed": "Are you listed?",
+      "listed": "On its cited pages?",
       "citations": "Citations per answer",
       "lastCited": "Last cited",
       "owner": "Whose site",
@@ -3793,7 +3793,7 @@
     "hints": {
       "type": "The kind of site: maps and directories, news, social, a competitor’s site or your own.",
       "used": "The share of the latest check’s answers that cite this site; beside it, the change since the previous check.",
-      "listed": "Whether you have a listing or a page on this site. If not, getting onto it is the quickest win.",
+      "listed": "Whether the pages AI cited from this site name you. If not, getting onto them is the quickest win.",
       "citations": "How many of this site’s pages one answer cites on average, among the answers that use the site.",
       "lastCited": "The latest check in which an answer cited this site.",
       "owner": "Whose website this is: yours, or a competitor’s you track. There is no listing to get on a competitor’s own site.",
@@ -3803,10 +3803,10 @@
     "ownSite": "Yours",
     "competitorSite": "{name}, a competitor",
     "verdict": {
-      "missing": "AI relies on {domain} in {share} of its answers, and you aren’t on it.",
+      "missing": "AI relies on {domain} in {share} of its answers, and the pages it cited there leave you out.",
       "rivals": "Named there: {rivals}.",
       "action": "How to get listed",
-      "listed": "You’re on {domain}. Of the {citing, plural, one {# answer} other {# answers}} that cite it, AI names you in {named}.",
+      "listed": "The pages AI cited on {domain} name you. Of the {citing, plural, one {# answer that cites it} other {# answers that cite it}}, AI names you in {named}.",
       "own": "This is your own site. AI cites it in {citing, plural, one {# answer} other {# answers}}.",
       "ownUnnamed": "In {unnamed} of them it doesn’t name you: it took facts from your site and didn’t recommend you.",
       "ownNamed": "It names you in every one of them.",
@@ -4791,8 +4791,8 @@
     "citedIn": "{count, plural, one {in # answer} other {in # answers}}",
     "siteOwn": "Your website",
     "siteRival": "A competitor's site",
-    "siteListed": "You are on this site",
-    "siteMissing": "You are not on this site",
+    "siteListed": "Its cited pages name you",
+    "siteMissing": "Its cited pages leave you out",
     "answerNamed": "Named you",
     "answerNotNamed": "Did not name you",
     "live": {

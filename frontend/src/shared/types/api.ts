@@ -505,7 +505,13 @@ export type Action = ActionBase &
         /** Google Business Profile (5 Dec 2026): the searches whose Google Maps block shows businesses, and those without the client. */
         maps?: { shown: number; missing: number };
       }
-    | { kind: "fact"; claim: string; correct: string }
+    | {
+        kind: "fact";
+        claim: string;
+        correct: string;
+        /** From a brand answer: the claim and what the website says in the three languages (`factIn`). */
+        texts?: { claim: ThreeLanguages; correct: ThreeLanguages };
+      }
     | {
         kind: "content";
         topic: string;
