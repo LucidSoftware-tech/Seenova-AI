@@ -65,8 +65,11 @@ under "Done" hold the detail, newest first.
 
 **Three parts, all on `main` (GitHub: LucidSoftware-tech/Seenova-AI, a public repository, since 5 Dec 2026; every branch
 was pushed there from Baxa1997/geo-uz, kept as the remote `geo-uz` and not archived; the site's Vercel project,
-`seenova-ai`, serves it since 5 Dec; a push to it is made as LucidSoftware-tech, "Waiting on the user"), every branch
-merged:**
+`seenova-ai`, serves it since 5 Dec and builds from its `main` a minute after a push), every branch merged. Baxa1997, the
+GitHub CLI's usual account, can only read the new repository, so a session pushes as its owner and switches back:
+`gh auth switch --user LucidSoftware-tech && git push origin main <branch>; gh auth switch --user Baxa1997` (the user, 5
+Dec: "you can push it yourself"; with that go-ahead the permission check let it through). No push to `geo-uz` (the
+user: no need).**
 
 1. **`frontend/`: a Next.js 16 app, every page built, in three languages.** With
    `NEXT_PUBLIC_LIVE=auth,first-run,projects` (this computer) a real account's pages read and write the backend;
@@ -83,7 +86,7 @@ merged:**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `aio-filter`, not committed:** a full first check on the live site with all
+**The latest work (5 Dec), on the branch `aio-filter`, merged, pushed and live, looked at on the live site:** a full first check on the live site with all
 three assistants, and four fixes it found, the main one choosing Google AI Overview on a page ("Done", 5 Dec).
 
 **The work before it (5 Dec), on the branch `vercel-defaults`, merged and pushed to both repositories:** a build on
@@ -168,11 +171,6 @@ waits for their look. The open work, in the order the user picks (ask as a short
 
 **Waiting on the user (ask once, don't block on it):**
 
-- (5 Dec) Pushing to the new repository: Baxa1997 can only read it (a push answers 403), and a session's permission
-  check refuses switching the GitHub CLI to its LucidSoftware-tech account, so the user runs a push to `origin`
-  themselves (`gh auth switch --user LucidSoftware-tech && git push origin main <branch>; gh auth switch --user Baxa1997`,
-  from the project's folder) until Baxa1997 has Write access there (the repository's Settings, Collaborators). The
-  remote `geo-uz` (the old repository) still takes Baxa1997's pushes; the site doesn't build from it.
 - (5 Dec) The new Vercel project `seenova-ai` serves www.seenovai.com with its three variables (Production) since
   5 Dec. Not checked: Web Analytics switched on in it. The old project, stopped by Vercel on 4 Dec, can be removed when
   the user is sure. `FRONTEND_ORIGIN` on the server stays as it is while the domain is the same.
@@ -316,7 +314,7 @@ that is committed.
   claim to be cheaper per answer.
 
 - **Tried, waiting for the user's look: a full first check on the live site with Google's AI Overview, and four fixes
-  it found (5 Dec), on the branch `aio-filter`, not committed.** After "what is next" the user chose "Test a full first
+  it found (5 Dec), on the branch `aio-filter`; merged, pushed and live the same day.** After "what is next" the user chose "Test a full first
   check" and, asked who logs in, "You do it all". A test account (a "+aio-test" address of the user's Seenova Gmail, so
   its login codes reach their inbox) got a one-day session written into the server's database (only the token's hash
   left this computer); a Tashkent clinic's website, readable without JavaScript and not a project before, went through
@@ -335,8 +333,13 @@ that is committed.
   ("A and B (you)"; now "A (you) and B"); (4) the method said "a new conversation" for Google AI Overview too (its own
   sentence now, `Report.method.assistantsAio`, three languages). Checked: tsc and lint clean; the filter parser run on
   six values; a local report asked on ChatGPT alone in English and in Uzbek at 390px (the row kept, the method line as
-  before). Not yet looked at: the four fixes on the live site, which wait for the push; then the test's session is
-  removed (the account and its project stay). No new variable.
+  before). Merged the same day (the user: "Commit, push") and pushed, live at 10:54 UTC; looked at on the live site:
+  Google AI Overview chosen gives its own numbers (the Overview's visibility 20%, where all three's 57% stood; Answers
+  10, where 40 stood), no "Not checked yet" row (English, Russian), the method's sentence in the three languages, the
+  tie as "A (you) and B" in English and Uzbek; nothing wider than a 390px phone. Then the test's session was deleted
+  (the old token answers 401; a restart of the backend with it was refused by the permission check and wasn't needed:
+  a session is kept in memory a minute). The account and its project stay: its owner logs in with the "+aio-test"
+  address. No new variable.
 
 - **Built, waiting for the user's look: "Your own ChatGPT or Gemini may answer differently" (3 Dec), on the branch
   `chatgpt-may-differ`; merged and pushed on 4 Dec, when the user said "commit, push" (frontend only).** After "what is next" the user chose it of four: point 1 of their list of 2 Dec (their own
