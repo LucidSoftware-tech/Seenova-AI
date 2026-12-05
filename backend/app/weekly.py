@@ -34,7 +34,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import select
 
-from . import alerts, billing, delivery, domains, engines, firstrun, fixes, places, research, slots, website
+from . import alerts, billing, delivery, domains, engines, firstrun, fixes, places, projects, research, slots, website
 from .config import settings
 from .db import Answer, Brand, Citation, Mention, Project, Prompt, Run, SessionLocal, create_tables, now
 from .engines import web
@@ -228,6 +228,9 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
     # The slot log: every call written before anything is asked, and kept whatever happens to the check after
     planned = log.plan([{"prompt_id": prompt.id, "question": prompt.text, "language": prompt.language, "prompt_group": "discovery", "engine": engine, "run_index": sample, "location": slots.location(engine, *_place(country, prompt.location), live=True)} for prompt, engine, sample in jobs]) if log else [None] * len(jobs)
     slot_of = {(prompt.id, engine, sample): slot for (prompt, engine, sample), slot in zip(jobs, planned)}
+    # Google's results page around each question searched for its AI Overview, overview or not, its first run's
+    # (5 Dec 2026, the AI Overview advice): kept on the check
+    google_pages: Dict[str, Dict[str, Any]] = {}
     db.commit()
     with ThreadPoolExecutor(max_workers=5) as pool:
         futures = {pool.submit(_ask, engine, prompt, country): (prompt, engine, sample) for prompt, engine, sample in jobs}
@@ -235,6 +238,8 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
             prompt, engine, sample = futures[future]
             answer, attempts, reason, detail = future.result()
             slot = slot_of[(prompt.id, engine, sample)]
+            if answer and answer.get("page") is not None and (prompt.id not in google_pages or sample == 1):
+                google_pages[prompt.id] = {"overview": not engines.no_overview(answer) and bool(answer["text"].strip()), **answer["page"]}
             if answer and engines.no_overview(answer):
                 # Google showed no AI Overview for this search: an outcome, paid for, not a failure
                 cost += answer["usd"] or 0.0
@@ -254,6 +259,8 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
                 db.commit()
     if log:
         log.flush()
+    if google_pages:
+        run.google = {"collected_at": projects.iso(run.collected_at or now()), "reasked": False, "questions": google_pages}
     if not answers:
         return cost
 

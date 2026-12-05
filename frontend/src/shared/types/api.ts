@@ -502,6 +502,8 @@ export type Action = ActionBase &
         answers: number;
         /** Tracked competitors named in those answers, most named first. */
         competitorIds: string[];
+        /** Google Business Profile (5 Dec 2026): the searches whose Google Maps block shows businesses, and those without the client. */
+        maps?: { shown: number; missing: number };
       }
     | { kind: "fact"; claim: string; correct: string }
     | {
@@ -513,6 +515,8 @@ export type Action = ActionBase &
         brief: ContentBrief | null;
         /** What the rivals' cited pages state for its questions and the client's site doesn't (the research). */
         missing?: (MissingFact & { rival: string; url: string | null })[];
+        /** "google_aio": a page for Google's AI Overview, whose questions name others and not the client (5 Dec 2026). */
+        engine?: string;
       }
     | { kind: "technical"; check: SiteCheck }
   );
@@ -558,12 +562,14 @@ export interface Report {
   nextRunAt: string | null;
   /** Why AI names others and not the client, per lost question of the check shown (report spec §4.5); null until researched. */
   research?: ResearchFinding[] | null;
+  /** The same research for Google's AI Overview alone: its questions that name others and not the client (5 Dec 2026); null until researched. */
+  googleResearch?: ResearchFinding[] | null;
   /** The client's website as AI's crawlers read it, what AI looks for and what to change (2 Dec 2026); null until read. */
   website?: WebsiteAudit | null;
 }
 
 /** A read page's problems (`backend/app/website.py` ISSUES), worded by messages/Website.issues. */
-export type WebsiteIssue = "unreachable" | "noindex" | "thin" | "no_title" | "weak_title" | "no_description" | "short_description" | "no_h1" | "duplicate_title" | "no_schema";
+export type WebsiteIssue = "unreachable" | "noindex" | "nosnippet" | "thin" | "no_title" | "weak_title" | "no_description" | "short_description" | "no_h1" | "duplicate_title" | "no_schema";
 
 /** One of the client's pages as a crawler that runs no JavaScript reads it. */
 export interface WebsitePage {
@@ -581,6 +587,8 @@ export interface WebsitePage {
   prices?: boolean;
   phones?: boolean;
   noindex?: boolean;
+  /** Tells Google not to quote it (`nosnippet`, `max-snippet:0`): its AI Overview can't use its words (5 Dec 2026). */
+  nosnippet?: boolean;
   issues: WebsiteIssue[];
   /** Buyer answers of the check that cite the page. */
   cited?: number;
@@ -606,6 +614,7 @@ export type WebsiteChangeCode =
   | "js_only"
   | "unreachable"
   | "noindex"
+  | "nosnippet"
   | "thin"
   | "criterion"
   | "no_prices"
@@ -986,6 +995,45 @@ export interface WaveProviders {
   rows: { key: string; name: string; tracked: boolean; own: boolean; answers: number }[];
 }
 
+/** Google's AI Overview read as advice (5 Dec 2026): computed in code from the data object (`metrics.google_aio`). */
+export interface WaveGoogleAio {
+  /** Questions searched on Google, and the overviews Google showed (completed answers). */
+  searches: number;
+  overviews: number;
+  names_you: { k: number; n: number; answers: string[] };
+  cites_you: { k: number; n: number; answers: string[]; pages: { url: string; answers: number }[] };
+  named: WaveProviders["rows"];
+  /** The sites the overviews cite, once an overview, with their spec type and whether a route onto them is known. */
+  sites: { domain: string; answers: number; type: string; control: string | null; route: boolean; own: boolean }[];
+  /** From Google's results page around each search; null when the check's pages weren't kept. */
+  results: {
+    collected_at: string;
+    reasked: boolean;
+    /** A rank past `top` reads "not in the first 20" for a site we don't track, past `kept` for a tracked one. */
+    top: number;
+    kept: number;
+    page_one_from: number;
+    questions: number;
+    page_one: number;
+    maps_shown: number;
+    maps_you: number;
+  } | null;
+  questions: {
+    prompt_id: string;
+    overview: boolean;
+    answers: string[];
+    names_you: boolean;
+    named: string[];
+    cited: { domain: string; rank: number | null }[];
+    rank: number | null;
+    rivals: { id: string; rank: number | null }[];
+    /** The businesses of Google's Maps block; null when the page wasn't kept. */
+    maps: string[] | null;
+    maps_you: boolean;
+    maps_rivals: string[];
+  }[];
+}
+
 export interface WaveMetrics {
   scope: WaveScope;
   visibility: WaveVisibility;
@@ -1000,6 +1048,8 @@ export interface WaveMetrics {
   providers: WaveProviders;
   /** Spec §6.3's topic ranking (0.9): which topics have enough answers to judge, and whether they may be ranked. */
   topic_ranking: { ranked: boolean; eligible: string[]; topics: number; largest: number; minimum_topics: number; minimum_answers: number };
+  /** Google's AI Overview as advice (5 Dec 2026); null when the check didn't search Google. */
+  google_aio: WaveGoogleAio | null;
 }
 
 /** GET /snapshots/{firstRunId}: the free first check's one page (0.8), with its Telegram digest. */

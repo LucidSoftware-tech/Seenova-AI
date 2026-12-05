@@ -371,6 +371,8 @@ export function mockWave(report: Report, runId: string, number: number): WaveRes
       shelf: shelfOf(wave),
       providers: providersOf(wave),
       topic_ranking: rankingOf(groupsOf(wave, "topic")),
+      // The sample check didn't search Google: its report says Google's AI Overview wasn't asked
+      google_aio: null,
       scope: {
         wave: { number, is_baseline: number === 1, kind: wave.wave.kind, collected_at: method.collectedAt, settings_hash: "sample", reconstructed: true },
         engines: engines.map((engine) => {

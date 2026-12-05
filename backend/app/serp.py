@@ -39,6 +39,10 @@ SECONDS = 120
 # Asked again: refused as unverified, or failed on Google's side
 RETRY_CODES = {40104, 40101, 50000}
 TRIES = 4
+# Of the results page around an overview: Google's own results kept (a rank past them reads "not in the first 50") and
+# the businesses of its Google Maps block
+ORGANIC_KEPT = 50
+MAPS_KEPT = 10
 # Google's marks around a highlighted passage, in the languages the questions are asked in
 HIGHLIGHTS = re.compile(r"`?\s*\[(?:Начало выделения|Конец выделения|Ajratish boshi|Ajratish oxiri|Start of highlight|End of highlight|Highlight start|Highlight end)\]\s*`?", re.IGNORECASE)
 CITATION = re.compile(r"\[\[\d+\]\]\([^)]*\)")
@@ -167,9 +171,26 @@ def citations_of(overview: Dict[str, Any]) -> List[Dict[str, Any]]:
     return kept
 
 
+def page_of(answer: Dict[str, Any]) -> Dict[str, Any]:
+    """The rest of the results page the same search returns (5 Dec 2026, the user's "Keep" for the AI Overview advice):
+    Google's own results in their order, the first `ORGANIC_KEPT`, and the businesses of its Google Maps block. An
+    overview mostly cites pages that rank, so a client's rank says what an overview can draw on."""
+    result = (_task(answer).get("result") or [{}])[0] or {}
+    organic: List[Dict[str, Any]] = []
+    maps: List[Dict[str, Any]] = []
+    for item in result.get("items") or []:
+        kind = item.get("type")
+        if kind == "organic" and len(organic) < ORGANIC_KEPT and item.get("url"):
+            organic.append({"rank": item.get("rank_group"), "domain": (item.get("domain") or "").removeprefix("www."), "url": item["url"], "title": (item.get("title") or "")[:160]})
+        elif kind == "local_pack" and len(maps) < MAPS_KEPT and item.get("title"):
+            rating = item.get("rating") or {}
+            maps.append({"name": item["title"][:120], "domain": (item.get("domain") or "").removeprefix("www."), "url": item.get("url") or "", "rating": rating.get("value"), "votes": rating.get("votes_count")})
+    return {"organic": organic, "maps": maps}
+
+
 def ask(question: str, language: str, country: str, city: str) -> Dict[str, Any]:
     """One question searched on Google from the customer's place: the overview's words and cited pages, `shown` False
-    with no words when Google showed none, the cost."""
+    with no words when Google showed none, the results page around it (`page`), the cost."""
     if not ready():
         raise SerpError("No DataForSEO login")
     body = [{"keyword": question, "location_code": location_code(country, city), "language_code": language or "ru", "device": DEVICE, "load_async_ai_overview": True}]
@@ -182,11 +203,12 @@ def ask(question: str, language: str, country: str, city: str) -> Dict[str, Any]
     if _code(answer) != 20000:
         raise SerpError(f"{_code(answer)} {_task(answer).get('status_message') or answer.get('status_message')}")
     usd = float(_task(answer).get("cost") or answer.get("cost") or 0.0)
+    page = page_of(answer)
     overview = overview_of(answer)
     if overview is None:
-        return {"engine": ENGINE, "model": MODEL, "text": "", "citations": [], "searches": [question], "usd": usd, "shown": False}
+        return {"engine": ENGINE, "model": MODEL, "text": "", "citations": [], "searches": [question], "usd": usd, "shown": False, "page": page}
     parts = [overview.get("markdown") or overview.get("text") or ""]
     if not parts[0]:
         parts += [element.get("markdown") or element.get("text") or "" for element in overview.get("items") or []]
     text = clean("\n".join(part for part in parts if part))
-    return {"engine": ENGINE, "model": MODEL, "text": text, "citations": citations_of(overview), "searches": [question], "usd": usd, "shown": bool(text)}
+    return {"engine": ENGINE, "model": MODEL, "text": text, "citations": citations_of(overview), "searches": [question], "usd": usd, "shown": bool(text), "page": page}

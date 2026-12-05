@@ -351,6 +351,10 @@ def _save_first_run(db: Db, project: Project, client: Brand, competitors: List[B
             db.add_all(mentions)
             db.add_all(Citation(answer_id=answer.id, url=citation["url"], domain=citation.get("domain") or web.domain_of(citation["url"]), title=citation.get("title")) for citation in given.get("citations", []))
     run.answered = run.total = saved
+    # Google's results page around each question kept (5 Dec 2026, the AI Overview advice)
+    pages = {kept[int(q)].id: page for q, page in (raw.get("googlePages") or {}).items() if str(q).isdigit() and int(q) in kept}
+    if pages:
+        run.google = {"collected_at": iso(collected), "reasked": False, "questions": pages}
     # The first run's slot log becomes this check's: the slots of the questions kept, with their answers, and
     # of the brand questions kept. A first run replayed (development) logged none: `wave` rebuilds them.
     if project.first_run_id:
@@ -600,6 +604,9 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
         "nextRunAt": next_check(project.plan) if settings.weekly_runs and project.paid and prompts and run_id is None else None,
         # Why AI names others and not the client, per lost question of the check shown (`research`); null until researched
         "research": (full.run.research or {}).get("items") if full and full.run.research else None,
+        # The same research for Google's AI Overview alone: its questions that name others and not the client (5 Dec
+        # 2026); null until researched
+        "googleResearch": (full.run.research or {}).get("google") if full and full.run.research else None,
         # The client's website as AI's crawlers read it and what to change (`website`, 2 Dec 2026); null until read
         "website": full.run.website if full and full.run.website else None,
     }

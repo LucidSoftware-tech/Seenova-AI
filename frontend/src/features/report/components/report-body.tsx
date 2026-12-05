@@ -10,6 +10,7 @@ import { ACTIONS_SHOWN } from "../helpers/risks";
 import { useAreaFindings } from "../hooks/use-area-findings";
 import { Accuracy } from "./accuracy";
 import { Assistants } from "./assistants";
+import { GoogleOverview } from "./google-overview";
 import { CompetitivePosition } from "./competitive-position";
 import { Evidence } from "./evidence";
 import { ExecutiveSummary } from "./executive-summary";
@@ -27,7 +28,7 @@ import { Sources } from "./sources";
 import { Topics } from "./topics";
 
 /** The sections with a line under their title on what they show and how to read them. */
-const WITH_LEAD = ["scorecard", "changes", "assistants", "competitors", "research", "website", "topics", "sources", "accuracy", "risks", "actions", "method", "appendix", "evidence"] as const;
+const WITH_LEAD = ["scorecard", "changes", "assistants", "competitors", "research", "website", "google", "topics", "sources", "accuracy", "risks", "actions", "method", "appendix", "evidence"] as const;
 
 /** The part after which the report proper ends and is signed off; the reference follows. */
 const SIGNED_AFTER = "decisions";
@@ -91,6 +92,7 @@ export function ReportBody({
     competitors: <CompetitivePosition report={report} metrics={metrics} wave={wave} />,
     research: <Research report={report} />,
     website: <WebsiteAudit report={report} />,
+    google: <GoogleOverview report={report} metrics={metrics} wave={wave} actions={actions} />,
     topics: <Topics report={report} metrics={metrics} />,
     sources: <Sources metrics={metrics} />,
     accuracy: <Accuracy report={report} metrics={metrics} />,

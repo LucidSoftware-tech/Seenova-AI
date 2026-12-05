@@ -10,14 +10,15 @@ import type { ActionKind, ReportArea } from "@/shared/types/api";
 // "assistants" opens the analysis: each assistant apart, and what each knows of the business (17 Nov 2026).
 // "evidence" closes the report: every answer in full, which the findings link to (Phase 0 item 0.5, spec §4.13)
 // "research" follows the competitors: why AI names them and not the client, from their cited pages (spec §4.5, 23 Nov 2026)
-export const REPORT_SECTIONS = ["summary", "scorecard", "changes", "assistants", "competitors", "research", "website", "topics", "appendix", "sources", "accuracy", "risks", "actions", "method", "glossary", "evidence"] as const;
+// "google" follows the website: Google's AI Overview, where your site ranks and Google's Maps block, what to change (5 Dec 2026)
+export const REPORT_SECTIONS = ["summary", "scorecard", "changes", "assistants", "competitors", "research", "website", "google", "topics", "appendix", "sources", "accuracy", "risks", "actions", "method", "glossary", "evidence"] as const;
 
 export type ReportSectionKey = (typeof REPORT_SECTIONS)[number];
 
 /** The report's four parts, each a run of sections. Titles in messages/Report.parts. */
 export const REPORT_PARTS = [
   { key: "condition", sections: ["summary", "scorecard", "changes"] },
-  { key: "analysis", sections: ["assistants", "competitors", "research", "website", "topics", "appendix", "sources", "accuracy"] },
+  { key: "analysis", sections: ["assistants", "competitors", "research", "website", "google", "topics", "appendix", "sources", "accuracy"] },
   { key: "decisions", sections: ["risks", "actions"] },
   { key: "reference", sections: ["method", "glossary", "evidence"] },
 ] as const satisfies readonly { key: string; sections: readonly ReportSectionKey[] }[];
@@ -41,3 +42,5 @@ export const sectionNumber = (key: ReportSectionKey) => REPORT_SECTIONS.indexOf(
 
 /** A table row folded on the screen until the reader opens the rest (`Fold`); on paper every row prints. */
 export const FOLDED_ROW = "hidden group-data-[open=true]/fold:table-row print:table-row";
+/** A whole block folded the same way: hidden on the screen until the line under it is pressed, always on paper. */
+export const FOLDED_BLOCK = "hidden group-data-[open=true]/fold:block print:block";

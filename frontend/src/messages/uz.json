@@ -157,7 +157,8 @@
       "appendix": "Barcha savollar va javoblar",
       "evidence": "Dalillar: barcha javoblar toʻliq",
       "research": "Nega AI sizni emas, ularni tilga oladi",
-      "website": "Saytingiz AI koʻzi bilan"
+      "website": "Saytingiz AI koʻzi bilan",
+      "google": "Google’dagi AI Overview: unga qanday kirish mumkin"
     },
     "summary": {
       "highlights": "Hafta yangiliklari",
@@ -720,7 +721,9 @@
       "lead": "AI sizni emas, boshqa bizneslarni tilga olgan har bir savol uchun u ularga havola qilgan sahifani saytingiz bilan yonma-yon oʻqidik: ular nima deydi-yu, siz demaysiz — ularning oʻz soʻzlari bilan.",
       "notYet": "Hali tadqiq qilinmagan: bu har bir tekshiruvdan keyin bir necha daqiqada bajariladi.",
       "none": "AI sizni emas, boshqa bizneslarni tilga olgan savol yoʻq.",
+      "noneGoogle": "Google’dagi AI Overview sizni emas, boshqa bizneslarni tilga olgan savol yoʻq.",
       "summary": "AI sizni emas, boshqalarni tilga olgan {lost} ta savoldan {compared} tasi solishtirildi. Ularning sahifalarida bor, sizda yoʻq {facts} ta fakt topildi.",
+      "summaryGoogle": "Google’dagi AI Overview sizni emas, boshqalarni tilga olgan {lost} ta savoldan {compared} tasi solishtirildi. Ularning sahifalarida bor, sizda yoʻq {facts} ta fakt topildi.",
       "automated": "Avtomatik topildi (automated): har bir iqtibos oʻz sahifasi bilan soʻzma-soʻz solishtirilgan, lekin faktlarni hali odam tekshirmagan. Harakat qilishdan oldin ularni tekshiring.",
       "named": "AI tilga olgan: {rival}",
       "noSentence": "Javob uni alohida gapsiz tilga oldi.",
@@ -738,6 +741,71 @@
         "site_unreadable": "Saytingizni oʻqib boʻlmadi (matni faqat JavaScript orqali chiqadi), shuning uchun bu sahifa u bilan solishtirilmadi."
       },
       "siteUnreadable": "Saytingizdan deyarli hech narsani oʻqib boʻlmadi: matni faqat JavaScript orqali chiqadi, koʻpchilik AI kraulerlari esa uni ishga tushirmaydi. Shuning uchun quyida har bir savol boʻyicha AI kimni tilga olgani va qaysi sahifani keltirgani solishtirmasdan berilgan. Buni qanday tuzatish — harakatlar rejasida."
+    },
+    "google": {
+      "lead": "Google natijalari tepasidagi javob. Google uni qayerda koʻrsatadi, kimni tilga oladi va qaysi saytlardan iqtibos keltiradi, saytingiz Google natijalarida nechanchi oʻrinda va Google Xaritalar bloki sizni koʻrsatadimi, soʻng nimani oʻzgartirish kerak. Har bir AI Overview bir marta hisoblanadi.",
+      "notAsked": "Bu tekshiruvda Google’dagi AI Overview soʻralmagan: u 2026-yil 3-dekabrdan boshlab soʻraladi.",
+      "figuresTitle": "Raqamlarda",
+      "columns": {
+        "figure": "Nima",
+        "count": "Soni",
+        "answers": "Javoblar",
+        "business": "Kompaniya",
+        "overviews": "AI Overview’lar",
+        "site": "Sayt",
+        "type": "Turi",
+        "onIt": "U yerga kirish mumkinmi?",
+        "question": "Savol",
+        "overview": "AI Overview",
+        "rank": "Saytingiz Google’da",
+        "cites": "Iqtibos keltiradi (Google’dagi oʻrni)",
+        "maps": "Google Xaritalar bloki"
+      },
+      "figures": {
+        "shown": "Google AI Overview koʻrsatgan qidiruvlar",
+        "namesYou": "Sizni tilga olgan AI Overview’lar",
+        "citesYou": "Saytingizdan iqtibos keltirgan AI Overview’lar",
+        "pageOne": "Saytingiz Google’ning birinchi sahifasida boʻlgan savollar",
+        "mapsYou": "Google Xaritalar bloki sizni koʻrsatgan qidiruvlar"
+      },
+      "resultsSame": "Oʻrinlar va Xaritalar bloki AI Overview’lar bilan bir xil Google qidiruvlaridan olingan ({date}).",
+      "resultsReasked": "Oʻrinlar va Xaritalar bloki tekshiruvdan keyin, {date} kuni qayta qilingan Google qidiruvlaridan olingan; AI Overview’lar tekshiruvning oʻzidan.",
+      "noResults": "Bu tekshiruv uchun Google’dagi oʻrinlar va Xaritalar bloki saqlanmagan; ular keyingi tekshiruv bilan keladi.",
+      "namedTitle": "Kimni tilga oladi",
+      "namedNone": "Hech bir AI Overview kompaniyani tilga olmadi.",
+      "you": "siz",
+      "unverified": "kuzatilmaydi",
+      "citesTitle": "Nimadan iqtibos keltiradi",
+      "citesNone": "AI Overview’lar hech bir sahifadan iqtibos keltirmadi.",
+      "onIt": {
+        "own": "Sizning saytingiz",
+        "route": "Ha: yoʻli maʼlum (rejaga qarang)",
+        "none": "Yoʻli hali nomaʼlum: kuzatib boring"
+      },
+      "yourPages": "U iqtibos keltirgan sahifalaringiz:",
+      "changesTitle": "Avval nimani oʻzgartirish kerak",
+      "changesNone": "Bu tekshiruvda Google’dagi AI Overview uchun oʻzgartirishni talab qiladigan narsa yoʻq.",
+      "nosnippet": "Google’ga sahifalaringizdan iqtibos olishga ruxsat bering: {count} ta sahifa buni taqiqlaydi (nosnippet).",
+      "inSection": "{number}-boʻlim",
+      "mapsWhy": "Google Xaritalar bloki u chiqadigan {shown} ta qidiruvdan {missing} tasida sizni emas, boshqa kompaniyalarni koʻrsatadi.",
+      "siteWhy": "{n} ta AI Overview’dan {k} tasi undan iqtibos keltiradi.",
+      "pageWhy": "AI Overview sizni emas, boshqalarni tilga olgan va saytingiz Google’ning birinchi sahifasida boʻlmagan {count} ta savol uchun.",
+      "researchTitle": "Nega AI Overview sizni emas, ularni tilga oladi",
+      "questionsShow": "Barcha savollar ({count})",
+      "questionsHide": "Savollarni yashirish",
+      "overview": {
+        "none": "AI Overview yoʻq",
+        "namesYou": "Sizni tilga oladi",
+        "names": "Tilga oladi: {names}",
+        "nobody": "Hech bir kompaniyani tilga olmaydi"
+      },
+      "maps": {
+        "none": "Xaritalar bloki yoʻq",
+        "you": "siz unda borsiz",
+        "notYou": "siz unda yoʻqsiz"
+      },
+      "notInFirst": "birinchi {count} tada yoʻq",
+      "rankNote": "Oʻrin — oʻsha sahifadagi Google’ning oddiy natijalari orasida. Biz kuzatmaydigan sayt birinchi {top} ta natijadan, sizniki va raqobatchilaringizniki birinchi {kept} tadan qidiriladi."
     },
     "versus": {
       "ahead": "Siz oldindasiz · {rival} {count}",
@@ -911,6 +979,8 @@
       "other": "{domain}’da paydo boʻling",
       "fact": "AI’dagi notoʻgʻri faktni tuzating",
       "content": "“{topic}” haqida sahifa yozing",
+      "contentGoogle": "Google’dagi AI Overview uchun “{topic}” haqida sahifa yozing",
+      "googleProfile": "Google’dagi biznes profilingizni tasdiqlang va toʻldiring",
       "ai_bots_blocked": "AI qidiruv botlariga saytni oching",
       "prices_as_images": "Narxlarni rasm emas, matn qilib yozing",
       "no_business_markup": "Saytga biznes maʼlumotlari belgisini qoʻshing",
@@ -5169,6 +5239,10 @@
           "title": "Muhim sahifalarni indekslashga ruxsat bering",
           "text": "Bu sahifalar qidiruv tizimlaridan ularni indekslamaslikni soʻraydi (noindex), shuning uchun AI qidiruvi tayanadigan natijalarda yoʻq. Sahifa topilishi kerak boʻlgan joyda noindex ni olib tashlang."
         },
+        "nosnippet": {
+          "title": "Google’ga sahifalaringizdan iqtibos olishga ruxsat bering",
+          "text": "Bu sahifalar Google’ga ulardan iqtibos olishni taqiqlaydi (nosnippet yoki max-snippet:0), shuning uchun uning AI Overview’i ularning soʻzlaridan foydalana olmaydi, natijalarda esa ularning tavsifi chiqmaydi. Iqtibos olinishi kerak boʻlgan barcha sahifalardan bu qoidani olib tashlang."
+        },
         "thin": {
           "title": "Bu sahifalarga haqiqiy matn bering",
           "text": "Bu sahifalarda robot oʻqiy oladigan matn deyarli yoʻq. Sahifa nima taklif qilishi haqida oddiy soʻzlar bilan bir necha xatboshi qoʻshing."
@@ -5234,6 +5308,7 @@
     "issues": {
       "unreachable": "Ochilmaydi",
       "noindex": "noindex",
+      "nosnippet": "nosnippet",
       "thin": "Matn deyarli yoʻq",
       "no_title": "Sarlavha yoʻq",
       "weak_title": "Sarlavha zaif",
