@@ -86,7 +86,10 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `aio-advice`, merged, pushed and deployed, filled in on the test project:** advice for Google's AI Overview, the last unbuilt
+**The latest work (5 Dec), on the branch `google-ai-mode`, merged, pushed, deployed and on:** Google's AI Mode asked as
+the fourth assistant in every check ("Done", 5 Dec).
+
+**The work before it (5 Dec), on the branch `aio-advice`, merged, pushed and deployed, filled in on the test project:** advice for Google's AI Overview, the last unbuilt
 point of the user's list of 30 Nov: a report section (8) and its actions, from the results page each search returns
 ("Done", 5 Dec).
 
@@ -308,17 +311,21 @@ that is committed.
 
 ## Done (newest first; the latest of 5 December 2026)
 
-- **Built, waiting for the user's look: Google's AI Mode as the fourth assistant (5 Dec), on the branch `google-ai-mode`,
-  not committed.** After the test of 50 questions the user chose "Add it". `serp.ask_ai_mode` asks DataForSEO's AI Mode
+- **Built, waiting for the user's look: Google's AI Mode as the fourth assistant (5 Dec), on the branch `google-ai-mode`;
+  merged, pushed, deployed and turned on the same day (the user: "Commit, push, deploy, turn on").** After the test of 50 questions the user chose "Add it". `serp.ask_ai_mode` asks DataForSEO's AI Mode
   ($0.004, about 9 s) and reads its answer as an overview's; `engines.ask` routes `google_ai_mode`; `ANSWER_ENGINES` takes
   it with DataForSEO's login; it gets every question of a first check and both brand questions; a search with no answer
   is excluded as `no_ai_answer`; its surface `serp_ai_mode` ("Google's AI Mode tab"). The frontend: in the assistants'
   list (`ENGINES`, so the plan page, the switchers and the progress show it), its icon, its seat on the first check's
   ring, its name and texts in the three languages; the landing page keeps its three tiles. Tests: `pytest` 126 pass (one
   new). Looked at on this computer with three stand-in answers on a local project (removed after): the scope card in
-  English and Russian at 390px, its row in "Each AI assistant", the method. To turn it on: deploy, then
-  `ANSWER_ENGINES=chatgpt,gemini,google_aio,google_ai_mode` on the server. About $0.07 a free check more on DataForSEO
-  ($0.43 left). No new variable; a new value of `ANSWER_ENGINES`.
+  English and Russian at 390px, its row in "Each AI assistant", the method. Deployed (the server's previous `app/` kept as
+  `app.bak-before-ai-mode`, its `.env` as `.env.bak-before-ai-mode`) with `ANSWER_ENGINES=chatgpt,gemini,google_aio,
+  google_ai_mode`; `/health` lists the four, on the server and through the site. One real search through the product's
+  code ($0.004): an answer in Uzbek, 224 words, 5 cited pages, 12 s. It showed two cleaning faults, fixed and deployed for
+  both Google assistants: an image's Markdown left a "!" and its words (images are dropped now), and HTML's entities
+  ("&#39;") stayed (read as their characters now). `pytest` 127 pass. About $0.07 a free check more on DataForSEO ($0.43
+  left, about 3 free checks with both). No new variable; a new value of `ANSWER_ENGINES`.
 
 - **Tried, waiting for the user's decision: Google's AI Mode on our 50 buyer questions (5 Dec), on the branch
   `ai-mode-test`, not committed.** After "what is next" the user chose "Test Google AI Mode" (Peec offers it). DataForSEO

@@ -54,6 +54,12 @@ def test_the_overview_is_read_clean(dataforseo: List[Dict[str, Any]]) -> None:
     assert [citation["url"] for citation in answer["citations"]] == ["https://standin.example/bots", "https://other.example/page"]
 
 
+def test_an_answer_s_images_and_entities_are_cleaned() -> None:
+    # As AI Mode answered on 5 Dec 2026: an image's Markdown before the text, an apostrophe written as HTML's entity
+    text = serp.clean("![Toshkent klinikalari ro&#39;yxati](https://example.com/a.png)Toshkentda &quot;eng yaxshi&quot; klinika [Clinic](https://clinic.example) ro&#39;yxati")
+    assert text == 'Toshkentda "eng yaxshi" klinika Clinic ro\'yxati'
+
+
 def test_no_overview_is_an_outcome(dataforseo: List[Dict[str, Any]]) -> None:
     dataforseo.append(reply([{"type": "organic"}, {"type": "people_also_ask"}], cost=0.002))
     answer = serp.ask("Qaysi bot yaxshi?", "uz", "UZ", "Tashkent")

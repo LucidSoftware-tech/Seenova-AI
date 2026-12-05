@@ -20,6 +20,7 @@ Google's side (40101) costs nothing and is asked again.
 from __future__ import annotations
 
 import base64
+import html
 import json
 import re
 import threading
@@ -52,6 +53,8 @@ MAPS_KEPT = 10
 # Google's marks around a highlighted passage, in the languages the questions are asked in
 HIGHLIGHTS = re.compile(r"`?\s*\[(?:Начало выделения|Конец выделения|Ajratish boshi|Ajratish oxiri|Start of highlight|End of highlight|Highlight start|Highlight end)\]\s*`?", re.IGNORECASE)
 CITATION = re.compile(r"\[\[\d+\]\]\([^)]*\)")
+# An image in the answer's Markdown, "![its words](address)": dropped, as it isn't text (AI Mode's answers have them, 5 Dec 2026)
+IMAGE = re.compile(r"!\[[^\[\]]*\]\([^)]*\)")
 LINK = re.compile(r"\[([^\[\]]+)\]\((https?://[^)\s]+)\)")
 
 
@@ -123,10 +126,13 @@ def location_code(country: str, city: str) -> int:
 
 
 def clean(markdown: str) -> str:
-    """The overview's words: Google's highlight marks and citation links out, a link's words kept."""
+    """The overview's words: Google's highlight marks, images and citation links out, a link's words kept, HTML's
+    entities ("&#39;") read as their characters."""
     text = HIGHLIGHTS.sub(" ", markdown)
+    text = IMAGE.sub("", text)
     text = CITATION.sub("", text)
     text = LINK.sub(r"\1", text)
+    text = html.unescape(text)
     text = re.sub(r"[ \t]{2,}", " ", text)
     text = re.sub(r" +([.,;:!?])", r"\1", text)
     return text.strip()
