@@ -48,6 +48,8 @@ export const ENGINES = [
   { key: "chatgpt", live: true },
   { key: "gemini", live: true },
   { key: "google_aio", live: true },
+  // Google's AI Mode (5 Dec 2026, the user's "Add it" after the test of 50 questions), through DataForSEO as the overview
+  { key: "google_ai_mode", live: true },
 ] as const;
 
 export type EngineKey = (typeof ENGINES)[number]["key"];

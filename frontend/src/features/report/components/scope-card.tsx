@@ -17,7 +17,7 @@ function Metric({ name, children }: { name: string; children: React.ReactNode })
 }
 
 /** The reasons a slot is left out or fails that the card puts into words (`backend/app/slots.py`, REASONS). */
-const REASONS = ["free_check_subset", "brand_free_check_subset", "not_planned", "error", "empty_answer", "not_logged", "no_ai_overview"] as const;
+const REASONS = ["free_check_subset", "brand_free_check_subset", "not_planned", "error", "empty_answer", "not_logged", "no_ai_overview", "no_ai_answer"] as const;
 type Reason = (typeof REASONS)[number];
 const isReason = (key: string): key is Reason => (REASONS as readonly string[]).includes(key);
 

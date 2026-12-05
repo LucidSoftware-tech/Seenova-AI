@@ -69,6 +69,22 @@ def test_a_refused_call_is_asked_again(dataforseo: List[Dict[str, Any]]) -> None
         serp.ask("Какой бот лучше?", "ru", "UZ", "Tashkent")
 
 
+def test_ai_mode_is_read_as_an_overview(dataforseo: List[Dict[str, Any]], monkeypatch: Any) -> None:
+    """Google's AI Mode, the fourth assistant (5 Dec 2026): its answer comes as an `ai_overview` item on its own
+    endpoint, and a search with no answer is an outcome of its own (`no_ai_answer`)."""
+    paths: List[str] = []
+    monkeypatch.setattr(serp, "_call", lambda path, body=None, timeout=0: (paths.append(path), dataforseo.pop(0))[1])
+    dataforseo.append(reply([OVERVIEW]))
+    answer = engines.ask("google_ai_mode", "Какой бот лучше?", "UZ", "Tashkent", "Asia/Tashkent", language="ru")
+    assert paths == ["/serp/google/ai_mode/live/advanced"]
+    assert answer["shown"] and answer["engine"] == "google_ai_mode" and answer["model"] == "google-ai-mode" and "page" not in answer
+    assert "Узбекистане лучше бот с Telegram" in answer["text"] and len(answer["citations"]) == 2
+    dataforseo.append(reply([], cost=0.004))
+    assert engines.no_overview(serp.ask_ai_mode("Qaysi bot yaxshi?", "uz", "UZ", "Tashkent"))
+    assert (engines.nothing_shown("google_ai_mode"), engines.nothing_shown("google_aio")) == ("no_ai_answer", "no_ai_overview")
+    assert slots.location("google_ai_mode", "UZ", "Tashkent", "Asia/Tashkent")["how"] == "serp_location"
+
+
 QUESTIONS = [{"text": f"Stand-in question {number}?", "language": "ru" if number <= 2 else "uz", "topic": "stand-in"} for number in range(1, 5)]
 NOT_SHOWN = {QUESTIONS[1]["text"]}
 

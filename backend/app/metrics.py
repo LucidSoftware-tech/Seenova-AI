@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional
 from . import domains
 
 # The assistants the scope card lists, in its order, and the ones not checked yet (spec §2, Phase 2)
-ENGINE_ORDER = ["chatgpt", "gemini", "google_aio"]
+ENGINE_ORDER = ["chatgpt", "gemini", "google_aio", "google_ai_mode"]
 # Not checked yet; Google's AI Overview leaves the list in a check that asked it (30 Nov 2026)
 NOT_TRACKED = ["google_ai_overviews"]  # Yandex left on 2 Dec 2026 (the user: "for now remove the Yandex (soon)")
 

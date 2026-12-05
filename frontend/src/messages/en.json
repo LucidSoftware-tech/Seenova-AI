@@ -98,7 +98,8 @@
       "surfaces": {
         "api_web_search": "web search on",
         "api_grounded": "Google Search on",
-        "serp_api": "Google's results page"
+        "serp_api": "Google's results page",
+        "serp_ai_mode": "Google’s AI Mode tab"
       },
       "located": "asked as from {place}",
       "toldInInstructions": "told the place only in its instructions ({place}), not as a location setting",
@@ -132,7 +133,8 @@
         "error": "the assistant answered with an error, after its retries",
         "empty_answer": "the assistant answered with no text",
         "not_logged": "not written down: the check came before each planned answer was logged",
-        "no_ai_overview": "Google showed no AI Overview for this search"
+        "no_ai_overview": "Google showed no AI Overview for this search",
+        "no_ai_answer": "Google’s AI Mode gave no answer to this question"
       },
       "byLanguage": "Answers by language",
       "branded": "Brand questions",
@@ -3565,7 +3567,8 @@
     "chatgpt": "ChatGPT",
     "gemini": "Gemini",
     "ai": "AI",
-    "google_aio": "Google AI Overview"
+    "google_aio": "Google AI Overview",
+    "google_ai_mode": "Google AI Mode"
   },
   "Assistant": {
     "label": "Seenova AI assistant",

@@ -34,6 +34,11 @@ from .config import settings
 API = "https://api.dataforseo.com/v3"
 ENGINE = "google_aio"
 MODEL = "google-ai-overview"
+# Google's AI Mode, the fourth assistant (5 Dec 2026, the user's "Add it" after the test of 50 questions, `pilot/aio.py
+# --mode ai_mode`: an answer for all 50, each in its question's language, about 9 s a search, $0.004 live)
+AI_MODE_ENGINE = "google_ai_mode"
+AI_MODE_MODEL = "google-ai-mode"
+ENGINES = (ENGINE, AI_MODE_ENGINE)
 # Desktop, as measured on 30 Nov 2026; a phone's page may differ
 DEVICE = "desktop"
 SECONDS = 120
@@ -203,27 +208,50 @@ def site_of(item: Dict[str, Any]) -> str:
     return "" if domain == "google.com" else domain
 
 
+def _search(path: str, body: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """One search, asked again when DataForSEO refused it as unverified or Google failed on its side (both uncharged)."""
+    answer: Dict[str, Any] = {}
+    for attempt in range(TRIES):
+        answer = _call(path, body)
+        if _code(answer) not in RETRY_CODES:
+            break
+        time.sleep(2 * (attempt + 1))
+    if _code(answer) != 20000:
+        raise SerpError(f"{_code(answer)} {_task(answer).get('status_message') or answer.get('status_message')}")
+    return answer
+
+
+def _words(overview: Dict[str, Any]) -> str:
+    parts = [overview.get("markdown") or overview.get("text") or ""]
+    if not parts[0]:
+        parts += [element.get("markdown") or element.get("text") or "" for element in overview.get("items") or []]
+    return clean("\n".join(part for part in parts if part))
+
+
+def ask_ai_mode(question: str, language: str, country: str, city: str) -> Dict[str, Any]:
+    """One question asked in Google's AI Mode from the customer's place: its answer's words and cited pages, read as an
+    overview's are (DataForSEO gives it as an `ai_overview` item), `shown` False when it gave none, the cost."""
+    if not ready():
+        raise SerpError("No DataForSEO login")
+    body = [{"keyword": question, "location_code": location_code(country, city), "language_code": language or "ru", "device": DEVICE}]
+    answer = _search("/serp/google/ai_mode/live/advanced", body)
+    usd = float(_task(answer).get("cost") or answer.get("cost") or 0.0)
+    overview = overview_of(answer)
+    text = _words(overview) if overview else ""
+    return {"engine": AI_MODE_ENGINE, "model": AI_MODE_MODEL, "text": text, "citations": citations_of(overview) if overview else [], "searches": [question], "usd": usd, "shown": bool(text)}
+
+
 def ask(question: str, language: str, country: str, city: str) -> Dict[str, Any]:
     """One question searched on Google from the customer's place: the overview's words and cited pages, `shown` False
     with no words when Google showed none, the results page around it (`page`), the cost."""
     if not ready():
         raise SerpError("No DataForSEO login")
     body = [{"keyword": question, "location_code": location_code(country, city), "language_code": language or "ru", "device": DEVICE, "load_async_ai_overview": True}]
-    answer: Dict[str, Any] = {}
-    for attempt in range(TRIES):
-        answer = _call("/serp/google/organic/live/advanced", body)
-        if _code(answer) not in RETRY_CODES:
-            break
-        time.sleep(2 * (attempt + 1))
-    if _code(answer) != 20000:
-        raise SerpError(f"{_code(answer)} {_task(answer).get('status_message') or answer.get('status_message')}")
+    answer = _search("/serp/google/organic/live/advanced", body)
     usd = float(_task(answer).get("cost") or answer.get("cost") or 0.0)
     page = page_of(answer)
     overview = overview_of(answer)
     if overview is None:
         return {"engine": ENGINE, "model": MODEL, "text": "", "citations": [], "searches": [question], "usd": usd, "shown": False, "page": page}
-    parts = [overview.get("markdown") or overview.get("text") or ""]
-    if not parts[0]:
-        parts += [element.get("markdown") or element.get("text") or "" for element in overview.get("items") or []]
-    text = clean("\n".join(part for part in parts if part))
+    text = _words(overview)
     return {"engine": ENGINE, "model": MODEL, "text": text, "citations": citations_of(overview), "searches": [question], "usd": usd, "shown": bool(text), "page": page}

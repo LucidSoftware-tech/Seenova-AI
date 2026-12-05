@@ -98,7 +98,8 @@
       "surfaces": {
         "api_web_search": "веб-поиск включён",
         "api_grounded": "поиск Google включён",
-        "serp_api": "страница результатов Google"
+        "serp_api": "страница результатов Google",
+        "serp_ai_mode": "вкладка «Режим ИИ» в Google"
       },
       "located": "местоположение: {place}",
       "toldInInstructions": "место сообщено только в инструкции ({place}), не как настройка местоположения",
@@ -132,7 +133,8 @@
         "error": "ассистент ответил ошибкой после повторных попыток",
         "empty_answer": "ассистент ответил без текста",
         "not_logged": "не записано: проверка была до того, как каждый запланированный ответ стал записываться",
-        "no_ai_overview": "Google не показал обзор от ИИ по этому запросу"
+        "no_ai_overview": "Google не показал обзор от ИИ по этому запросу",
+        "no_ai_answer": "Режим ИИ в Google не дал ответа на этот вопрос"
       },
       "byLanguage": "Ответы по языку",
       "branded": "Вопросы о бренде",
@@ -3565,7 +3567,8 @@
     "chatgpt": "ChatGPT",
     "gemini": "Gemini",
     "ai": "ИИ",
-    "google_aio": "Google AI Overview"
+    "google_aio": "Google AI Overview",
+    "google_ai_mode": "Google AI Mode"
   },
   "Assistant": {
     "label": "Помощник Seenova AI",

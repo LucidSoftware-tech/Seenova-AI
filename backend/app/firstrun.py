@@ -718,7 +718,7 @@ def check(draft: Dict[str, Any], confirmed: Dict[str, Any], progress: Progress, 
                     # Google showed no AI Overview for this search: an outcome, paid for, not a failure
                     cost += answer["usd"] or 0.0
                     if log:
-                        log.close(slot, "excluded", reason="no_ai_overview", answer=answer)
+                        log.close(slot, "excluded", reason=engines.nothing_shown(engine), answer=answer)
                 elif answer and answer["text"].strip():
                     answers.append({"question": q, **answer})
                     cost += answer["usd"] or 0.0
@@ -741,7 +741,7 @@ def check(draft: Dict[str, Any], confirmed: Dict[str, Any], progress: Progress, 
                 if engines.no_overview(answer):
                     cost += answer["usd"] or 0.0
                     if log:
-                        log.close(slot, "excluded", reason="no_ai_overview", answer=answer)
+                        log.close(slot, "excluded", reason=engines.nothing_shown(engine), answer=answer)
                 elif answer["text"].strip():
                     about_it.append({"language": language, "asked": text, **answer})
                     cost += answer["usd"] or 0.0

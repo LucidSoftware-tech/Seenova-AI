@@ -201,7 +201,7 @@ def _brand_view(project: Project, client: Brand, run: Run, log: Optional[slots.S
             if engines.no_overview(answer):
                 cost += answer["usd"] or 0.0
                 if log:
-                    log.close(slot, "excluded", reason="no_ai_overview", answer=answer)
+                    log.close(slot, "excluded", reason=engines.nothing_shown(engine), answer=answer)
             elif answer["text"].strip():
                 about_it.append({"language": question["language"], "asked": question["text"], **answer})
                 cost += answer["usd"] or 0.0
@@ -244,7 +244,7 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
                 # Google showed no AI Overview for this search: an outcome, paid for, not a failure
                 cost += answer["usd"] or 0.0
                 if log:
-                    log.close(slot, "excluded", attempts=attempts, reason="no_ai_overview", answer=answer)
+                    log.close(slot, "excluded", attempts=attempts, reason=engines.nothing_shown(engine), answer=answer)
             elif answer:
                 answers.append({"prompt": prompt, "sample": sample, "slot": slot, **answer})
                 cost += answer["usd"] or 0.0
