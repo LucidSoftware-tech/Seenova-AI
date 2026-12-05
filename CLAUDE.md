@@ -86,7 +86,7 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `true-findings`, not committed yet:** the report's findings made true on a real
+**The latest work (5 Dec), on the branch `true-findings`, merged, pushed and deployed, the test project re-run:** the report's findings made true on a real
 website (a menu read as the page, a footer cut off, a page asked for that exists, absences claimed that weren't checked),
 after a review of the test clinic's live report ("Done", 5 Dec).
 
@@ -316,7 +316,8 @@ that is committed.
 ## Done (newest first; the latest of 5 December 2026)
 
 - **Built, waiting for the user's look: the report's findings made true on a real website (5 Dec), on the branch
-  `true-findings`.** Asked "what else, what can be improved in overall report", the test clinic's live report was read
+  `true-findings`; merged, pushed and deployed the same day, and the test project re-run (the user: "Deploy + re-run
+  test").** Asked "what else, what can be improved in overall report", the test clinic's live report was read
   through (25,000 words, 88,000px on a desktop, 63% of it the answers in full) and four kinds of fault found: findings that
   are wrong on a real site, a summary that misses the story (the lead is Gemini's 15/15 while ChatGPT names the clinic in
   6/15 and Google's AI Overview in 2/10; the business named nearly as often as the clinic isn't tracked), the length on a
@@ -344,8 +345,16 @@ that is committed.
   research's first page for inpatient care is the inpatient page, for check-ups the check-ups page. Tests: `pytest` 135
   pass (8 new, `tests/test_site_text.py`); type check and linter clean; the changed messages formatted in the three
   languages. Not changed: the app's Sources page still says "not listed" in the same sense; directories counted among the
-  businesses (two medical directories among the names). Not run: the website check, research and brand check again on the test project (about
-  $0.25 on Gemini, the user's to choose). No new variable.
+  businesses (two medical directories among the names). Deployed (the server's previous `app/` kept as
+  `app.bak-before-true-findings`, `pilot/web.py` as `web.py.bak-before-true-findings`) and the test project re-run, $0.27
+  on Gemini (research $0.108, website $0.083, brand answers $0.075; Gemini's 429 twice, asked again): section 7 says 6 of
+  6 reasons on the site, each with the page's words (0 of 5 before); the research's closest pages are the inpatient,
+  check-ups and neurology pages, so 4 of the 6 page actions read "Improve your page for …" (paediatrics and
+  gastroenterology have no page of their own among those read); every brand answer's address matches (it read "not on
+  the website"): 25 confirmed, 3 unverified, 1 contradicted, Google's AI Overview giving Saturday hours from 08:30 where
+  the site's footer says 09:00, now a wrong fact with its action. Seen there: a business spelt with brackets and without
+  counted twice (fixed and deployed after; it shows from the next reading); a wrong fact is kept in the project's report
+  language (Uzbek here), so the English report's risks and plan quote it in Uzbek (not changed). No new variable.
 
 - **Built, waiting for the user's look: Google's AI Mode as the fourth assistant (5 Dec), on the branch `google-ai-mode`;
   merged, pushed, deployed and turned on the same day (the user: "Commit, push, deploy, turn on").** After the test of 50 questions the user chose "Add it". `serp.ask_ai_mode` asks DataForSEO's AI Mode

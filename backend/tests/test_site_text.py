@@ -155,11 +155,11 @@ def test_a_page_action_improves_the_client_s_own_page() -> None:
 
 
 def test_a_business_spelt_two_ways_is_named_once(monkeypatch: Any) -> None:
-    answers = [{"id": "A1", "promptId": "p1", "question": "Лучшие клиники?", "engine": "chatgpt", "text": "CLIENT CLINIC и Rival Clinic: обе с аккредитацией JCI и своей диагностикой."}]
-    read = {"criteria": [{"name": {"uz": "Akkreditatsiya", "ru": "Аккредитация", "en": "Accreditation"}, "why": {"uz": "Sifat", "ru": "Качество", "en": "Quality"}, "answer": "A1", "quote": "обе с аккредитацией JCI", "answers": ["A1"], "businesses": ["Client Clinic", "CLIENT CLINIC", "Rival Clinic"]}]}
+    answers = [{"id": "A1", "promptId": "p1", "question": "Лучшие клиники?", "engine": "chatgpt", "text": "CLIENT CLINIC и Rival Clinic (Korean Centre), она же Rival Clinic Korean Centre: обе с аккредитацией JCI и своей диагностикой."}]
+    read = {"criteria": [{"name": {"uz": "Akkreditatsiya", "ru": "Аккредитация", "en": "Accreditation"}, "why": {"uz": "Sifat", "ru": "Качество", "en": "Quality"}, "answer": "A1", "quote": "обе с аккредитацией JCI", "answers": ["A1"], "businesses": ["Client Clinic", "CLIENT CLINIC", "Rival Clinic (Korean Centre)", "Rival Clinic Korean Centre"]}]}
     monkeypatch.setattr(engines, "read", lambda *args: (read, 0.0))
     criteria, _ = website.criteria_of(answers)
-    assert criteria[0]["businesses"] == ["Client Clinic", "Rival Clinic"]
+    assert criteria[0]["businesses"] == ["Client Clinic", "Rival Clinic (Korean Centre)"]
 
 
 def test_a_reading_is_kept_a_quarter_of_an_hour(monkeypatch: Any) -> None:
