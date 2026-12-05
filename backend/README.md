@@ -355,6 +355,28 @@ at, model, cost, questions, items) and served as the report's `research`; run af
 read them. A new project gets a brief for every page to write (`write_briefs(limit=None)` in `fixes.after_creation`,
 24 Nov 2026: the user's live test had 5 of 7, and a free project has no next check); a weekly check writes five;
 `python -m app.admin briefs <project>` writes the missing ones. Measured on a 10-question free check: 62 s, $0.11 on Gemini (no Google Search). Tests: `tests/test_research.py`.
+Since 5 Dec 2026 (the user's "Fix wrong findings", after a clinic's live report asked for a page on its inpatient care,
+which it has) the client's site is the website reading's crawl of up to 40 pages (`website.crawl_kept`, the one crawl
+both use within 15 minutes; the first check's `siteText` only when the site gives nothing now), given per question by
+`client_site`: every page's address and title, the menu and footer once (`[every page]`), then the pages' own text, the
+pages whose address, title and heading share the question's words first (its topic's words count three times), within
+24,000 characters (14,000 of the first check's 8 pages before, mostly the home page's menu). A topic's page action takes
+the client's own page from the research (`fixes.client_page`: the page most of its questions found, never the home page):
+"Improve your page for …", its brief written to rework that page (`write_briefs` reads it); a brief written for a new page
+is dropped once the page is found. Tests: `tests/test_site_text.py`.
+
+**A website's repeated text** (5 Dec 2026, `web.common_text`, `web.site_wide`, in `pilot/web.py`). On a clinic's site
+every page began with the same 4,500 characters of menu, so a model given each page's beginning read the menu again and
+again and none of the page's words, and a reading cut at 15,000 characters lost the footer with the address. A page's text
+is read as its pieces (each run of words between two tags); a piece that stands on half the pages, and on 3 at least, or on
+half the pages of its language (a site in Russian, Uzbek and English has a menu in each, every one on a third of the
+pages), is repeated; a run of repeated pieces (3, or 60 characters) goes from each page and the first page's stands once,
+its beginning and end kept when long (4,000 characters: the menu, then the footer with the address and phones). Used by
+the website reading (`own` beside each page's `text`, `common` beside the pages; neither kept on the run), the first
+check's reading (`read_site`: the repeated text at the head of the home page's text) and so the brand facts, which read
+24,000 characters of it (15,000 before). `python -m app.admin brandview <project>` checks a first check's brand answers
+again against the site read now (only a first check keeps the answers' words, in `first_runs.raw`) and brings the wrong
+facts in line.
 
 **The website as AI's crawlers read it** (2–3 Dec 2026, the user's point 9: "what AI models in search are seeing in
 websites, how it is actually recommending their website, what is the important criteria for recommending, what pages are
@@ -366,7 +388,9 @@ problems by rule (`ISSUES`). Then two reading-model calls (two minutes each at m
 reasons AI gives in the check's answers when it names a business (each with an answer's own words and the businesses it
 was given for; a reason without a verbatim quote, a figure in its name or an unknown answer is dropped), and whether the
 client's pages state each (stated only with the page's own words on a page read; else a section to add, a number not on
-the site made "[…]"). Last, what to change, ranked by rule (`changes`): robots.txt shutting out AI, a site that reads as
+the site made "[…]"); since 5 Dec 2026 the model gets each page's own text, up to 4,000 characters (its first 1,600, often
+the menu alone, before), the site up to 80,000, and the menu and footer once. A page reached by two addresses (http or
+https, with "www." or without) is read and listed once. Last, what to change, ranked by rule (`changes`): robots.txt shutting out AI, a site that reads as
 empty, pages that don't open, noindex, thin pages, the reasons not said (most answers first), no prices, no sitemap, the
 pages' titles, descriptions, H1s, structured data, llms.txt. Run after a project is saved (`fixes.after_creation`) and
 after every weekly check, after the research; `python -m app.admin website <project id>`. The crawl costs nothing (40

@@ -17,9 +17,11 @@ The two that use a model run only inside a live weekly check.
 from __future__ import annotations
 
 import datetime
+import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as Db
@@ -113,6 +115,23 @@ def missing_facts(report: Dict[str, Any], prompt_ids: List[str], most: int = 6) 
     return found[:most]
 
 
+def client_page(report: Dict[str, Any], prompt_ids: List[str]) -> Optional[str]:
+    """The client's own page the research found closest to these questions (`clientUrl`), when it is a page of its own
+    and not the home page: the page action then improves that page rather than asking for a new one (5 Dec 2026: a clinic
+    with a page on its inpatient care was told to write one). The page most of the questions found; None when none."""
+    found: Counter = Counter()
+    for item in (report.get("research") or []) + (report.get("googleResearch") or []):
+        url = item.get("clientUrl")
+        if item.get("status") != "compared" or item.get("promptId") not in prompt_ids or not url:
+            continue
+        path = urlparse(url).path.strip("/")
+        # The home page, in any of its languages ("/", "/ru"), is no page about a topic
+        if not path or re.fullmatch(r"[a-z]{2}", path):
+            continue
+        found[url] += 1
+    return found.most_common(1)[0][0] if found else None
+
+
 def _others_named(answer: Dict[str, Any], client: str) -> bool:
     """Whether an answer names some business other than the client: a tracked competitor or one not tracked."""
     return any(mention["brandId"] != client for mention in answer["mentions"]) or bool(answer.get("others"))
@@ -168,7 +187,7 @@ def suggested(db: Db, project: Project, report: Dict[str, Any]) -> List[Dict[str
         if not content_allowed(theirs, client, rivals):
             continue
         ids = [result["prompt"]["id"] for result in theirs if any(_others_named(answer, client) for answer in result["answers"])]
-        found.append({"key": f"content:{topic.casefold()}", "kind": "content", "details": {"topic": topic, "url": None, "pageType": None, "brief": None, "missing": missing_facts(report, ids)}, "impact": "high" if len(ids) > 1 else "medium", "promptIds": ids})
+        found.append({"key": f"content:{topic.casefold()}", "kind": "content", "details": {"topic": topic, "url": client_page(report, ids), "pageType": None, "brief": None, "missing": missing_facts(report, ids)}, "impact": "high" if len(ids) > 1 else "medium", "promptIds": ids})
 
     found += google_suggested(db, project, report, found)
 
@@ -228,9 +247,11 @@ def sync(db: Db, project: Project) -> None:
             if action.status == "new" and not action.key.startswith("page:"):
                 db.delete(action)
         elif action.status in ("new", "in_progress"):
-            # The brief a model wrote stays; the numbers follow the latest check
+            # The brief a model wrote stays; the numbers follow the latest check. A brief for a new page goes once the
+            # client's own page on the topic is found, and the other way round: it was written for the other
             brief = (action.details or {}).get("brief")
-            action.details = {**fresh["details"], **({"brief": brief} if brief and fresh["kind"] == "content" else {})}
+            same_page = (action.details or {}).get("url") == fresh["details"].get("url")
+            action.details = {**fresh["details"], **({"brief": brief} if brief and fresh["kind"] == "content" and same_page else {})}
             action.impact, action.prompt_ids = fresh["impact"], fresh["promptIds"]
     for fresh in wanted.values():
         db.add(Action(project_id=project.id, key=fresh["key"], kind=fresh["kind"], details=fresh["details"], impact=fresh["impact"], prompt_ids=fresh["promptIds"]))
@@ -434,7 +455,11 @@ def write_briefs(db: Db, project: Project, limit: Optional[int] = 5) -> None:
     results = {result["prompt"]["id"]: result for result in report["prompts"]}
     for action in waiting[:limit]:
         ids = action.prompt_ids or []
-        brief = _brief(project, client, action.details["topic"], [texts[prompt_id] for prompt_id in ids if prompt_id in texts], evidence=_evidence([results[prompt_id] for prompt_id in ids if prompt_id in results], missing_facts(report, ids)))
+        # The client's own page on the topic, when it has one: the brief reworks it, as its own words when this check's
+        # reading of the site has it (its menu and footer apart), else as the page reads now
+        url = action.details.get("url")
+        page = (website.kept_page(url) or (web.fetch(url) or ("",))[0]) if url else ""
+        brief = _brief(project, client, action.details["topic"], [texts[prompt_id] for prompt_id in ids if prompt_id in texts], page=page, evidence=_evidence([results[prompt_id] for prompt_id in ids if prompt_id in results], missing_facts(report, ids)))
         if brief:
             action.details = {**action.details, "brief": brief}
     db.flush()
@@ -545,7 +570,7 @@ def google_suggested(db: Db, project: Project, report: Dict[str, Any], found: Li
             if not topic or f"content:{topic.casefold()}" in keys:
                 continue
             ids = [item["promptId"] for item in off_page_one if topic_of.get(item["promptId"]) == topic]
-            added.append({"key": f"content:{topic.casefold()}", "kind": "content", "details": {"topic": topic, "url": None, "pageType": None, "brief": None, "missing": missing_facts(report, ids), "engine": "google_aio"}, "impact": "high" if len(ids) > 1 else "medium", "promptIds": ids})
+            added.append({"key": f"content:{topic.casefold()}", "kind": "content", "details": {"topic": topic, "url": client_page(report, ids), "pageType": None, "brief": None, "missing": missing_facts(report, ids), "engine": "google_aio"}, "impact": "high" if len(ids) > 1 else "medium", "promptIds": ids})
     return added
 
 

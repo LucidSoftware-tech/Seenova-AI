@@ -58,7 +58,7 @@ something on the website.
   set (`backend/app/billing.py`); until then, and for Enterprise, a plan is switched on by hand (`python -m app.admin
   plan`). The table is in `PLAN.md`.
 
-## Where the project stands (3 December 2026)
+## Where the project stands (5 December 2026)
 
 Read this section first in a new session: it says what exists, how to run it, and where to go on. The entries
 under "Done" hold the detail, newest first.
@@ -86,7 +86,11 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `google-ai-mode`, merged, pushed, deployed and on:** Google's AI Mode asked as
+**The latest work (5 Dec), on the branch `true-findings`, not committed yet:** the report's findings made true on a real
+website (a menu read as the page, a footer cut off, a page asked for that exists, absences claimed that weren't checked),
+after a review of the test clinic's live report ("Done", 5 Dec).
+
+**The work before it (5 Dec), on the branch `google-ai-mode`, merged, pushed, deployed and on:** Google's AI Mode asked as
 the fourth assistant in every check ("Done", 5 Dec).
 
 **The work before it (5 Dec), on the branch `aio-advice`, merged, pushed and deployed, filled in on the test project:** advice for Google's AI Overview, the last unbuilt
@@ -310,6 +314,38 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 5 December 2026)
+
+- **Built, waiting for the user's look: the report's findings made true on a real website (5 Dec), on the branch
+  `true-findings`.** Asked "what else, what can be improved in overall report", the test clinic's live report was read
+  through (25,000 words, 88,000px on a desktop, 63% of it the answers in full) and four kinds of fault found: findings that
+  are wrong on a real site, a summary that misses the story (the lead is Gemini's 15/15 while ChatGPT names the clinic in
+  6/15 and Google's AI Overview in 2/10; the business named nearly as often as the clinic isn't tracked), the length on a
+  phone, and AI Mode missing from section 8. The user chose "Fix wrong findings" first, then "Build it" for its plan.
+  Found: the website check gave the model each page's first 1,600 characters, on that site the same menu on all 38 pages,
+  so section 7 said the site states 0 of the 5 reasons AI gives, among them the JCI accreditation its about page names (at
+  character 5,013) and the check-ups of the page AI cited six times; the first check's reading kept 15,000 characters of
+  the home page and the address stood at 22,575, so every brand answer's address read "not on the website"; the research
+  got 14,000 characters of the first check's 8 pages, so its "closest page" to inpatient care was the menu's item and a
+  page on a topic the clinic has a page on was asked for; "you aren't there" was said of sites whose cited pages alone
+  were read. Built: a site's repeated text (menu, header, footer) found across its pages, per language, kept once
+  (`web.common_text`, `site_wide`); the website check reads each page's own text (4,000 characters, the site 80,000); the
+  first check's reading puts the repeated text, the address with it, at its head, and the brand check reads 24,000
+  characters of it; the research reads the website reading's crawl (`website.crawl_kept`, one crawl for both), each
+  question given its closest pages first (`research.client_site`); a topic's page action takes the client's page the
+  research found ("Improve your page for …", its brief reworking that page from its own words in the check's reading,
+`website.kept_page`; `fixes.client_page`); the one crawl kept a quarter of an hour and then forgotten; a page reached by http
+  and https or with "www." read once; a business the model spelt two ways named once; the listings' wording says what was
+  checked ("The pages it cited there name … not you", "Appear on the … pages AI cites", "Check and complete your Google
+  Business Profile", the sources table's "On its cited pages?", the risks register), in the three languages;
+  `python -m app.admin brandview <project>` checks a first check's brand answers again. Tried on the clinic's real site
+  (free page reads): the repeated text 2,137 characters (the Russian menu and the footer with the address, phones and
+  hours), each page's own text opening with its content, the accreditation within what the model reads, one /en/checkups;
+  the first check's reading holds the address at character 1,784 (cut before) and the menu once (nine times before); the
+  research's first page for inpatient care is the inpatient page, for check-ups the check-ups page. Tests: `pytest` 135
+  pass (8 new, `tests/test_site_text.py`); type check and linter clean; the changed messages formatted in the three
+  languages. Not changed: the app's Sources page still says "not listed" in the same sense; directories counted among the
+  businesses (two medical directories among the names). Not run: the website check, research and brand check again on the test project (about
+  $0.25 on Gemini, the user's to choose). No new variable.
 
 - **Built, waiting for the user's look: Google's AI Mode as the fourth assistant (5 Dec), on the branch `google-ai-mode`;
   merged, pushed, deployed and turned on the same day (the user: "Commit, push, deploy, turn on").** After the test of 50 questions the user chose "Add it". `serp.ask_ai_mode` asks DataForSEO's AI Mode

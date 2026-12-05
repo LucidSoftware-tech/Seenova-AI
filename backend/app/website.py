@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import json
 import re
+import threading
+import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -45,11 +47,13 @@ from .research import blanks, found_in
 
 MAX_PAGES = 40
 MAX_BYTES = 1_500_000
-# What the model reads: each answer's beginning, each page's beginning, and the whole of either at most
+# What the model reads: each answer's beginning, each page's own text (its menu, header and footer, which every page
+# repeats, given once: `web.common_text`), and the whole of either at most. Each page's first 1,600 characters until 5 Dec
+# 2026, which on a site with a large menu were the menu alone
 ANSWER_CHARS = 1_400
 ANSWERS_CHARS = 40_000
-PAGE_CHARS = 1_600
-SITE_CHARS = 48_000
+PAGE_CHARS = 4_000
+SITE_CHARS = 80_000
 QUOTE_CHARS = 240
 MAX_CRITERIA = 8
 CALL_SECONDS = 120
@@ -183,6 +187,12 @@ def _clean(url: str) -> str:
     return urlunparse((parts.scheme or "https", parts.netloc.lower(), parts.path.rstrip("/") or "/", "", "", ""))
 
 
+def _key(url: str) -> str:
+    """One page whatever the address it is reached by: http or https, with "www." or without (5 Dec 2026: a page cited
+    by two such addresses was read and listed twice)."""
+    return f"{web.domain_of(url)}{urlparse(url).path.rstrip('/') or '/'}"
+
+
 def _same_site(url: str, site: str) -> bool:
     return web.domain_of(url) == site
 
@@ -215,7 +225,8 @@ def read_page(url: str, fetch: Fetch = _get) -> Dict[str, Any]:
         parser.feed(body)
     except Exception:  # a page broken enough to stop the parser reads as nothing
         pass
-    text = re.sub(r"\s+", " ", " ".join(parser.text)).strip()
+    pieces = [" ".join(chunk.split()) for chunk in parser.text if chunk.strip()]
+    text = " ".join(pieces)
     title = " ".join(" ".join(parser.title).split())
     description = " ".join((parser.meta.get("description") or "").split())
     headings = [" ".join(" ".join(chunks).split()) for chunks in parser.h1]
@@ -237,6 +248,7 @@ def read_page(url: str, fetch: Fetch = _get) -> Dict[str, Any]:
             "prices": bool(PRICE.search(text)),
             "phones": bool(PHONE.search(text)),
             "text": text,
+            "pieces": pieces,
             "links": [urljoin(final, href) for href in parser.links if not href.startswith(("#", "mailto:", "tel:", "javascript:"))],
         }
     )
@@ -303,10 +315,14 @@ def crawl(domain: str, cited: Optional[List[str]] = None, fetch: Fetch = _get, l
     llms_got = fetch(f"{base}/llms.txt")
     sitemap = _sitemap_urls(base, fetch, robots)
     candidates: Dict[str, int] = {}
+    keys: Dict[str, str] = {_key(home["url"]): home["url"]}
 
     def offer(url: str, rank: int) -> None:
         clean = _clean(url)
-        if _same_site(clean, site) and not NOT_PAGES.search(urlparse(clean).path) and clean != home["url"]:
+        if not _same_site(clean, site) or NOT_PAGES.search(urlparse(clean).path):
+            return
+        clean = keys.setdefault(_key(clean), clean)
+        if clean != home["url"]:
             candidates[clean] = min(rank, candidates.get(clean, rank))
 
     for url in cited or []:
@@ -318,10 +334,14 @@ def crawl(domain: str, cited: Optional[List[str]] = None, fetch: Fetch = _get, l
         inner = list(pool.map(lambda url: read_page(url, fetch), ordered))
     pages, seen = [], set()
     for page in [home] + inner:
-        if page["url"] in seen or page.get("notHtml"):
+        if _key(page["url"]) in seen or page.get("notHtml"):
             continue
-        seen.add(page["url"])
+        seen.add(_key(page["url"]))
         pages.append(page)
+    # The text every page repeats (its menu, header and footer) apart from each page's own (`web.common_text`)
+    common, own = web.common_text([page.get("pieces") or [] for page in pages], [page.get("lang") or web.language_of(page["url"], page.get("pieces") or []) for page in pages])
+    for page, pieces in zip(pages, own):
+        page["own"] = " ".join(pieces)
     # A title shared by several pages: AI can't tell them apart from it
     titles: Dict[str, int] = {}
     for page in pages:
@@ -338,8 +358,47 @@ def crawl(domain: str, cited: Optional[List[str]] = None, fetch: Fetch = _get, l
         "robots": bool(robots),
         "sitemap": len(sitemap),
         "llmsTxt": bool(llms_got and llms_got[0] < 400 and llms_got[3].strip() and not llms_got[3].lstrip().startswith("<")),
+        "common": web.site_wide(common),
         "pages": pages,
     }
+
+
+# A check's research and its website reading both read the client's website, one after the other: the second takes the
+# first's reading (`crawl_kept`) rather than asking the site for its 40 pages again
+KEPT_SECONDS = 900
+_kept: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_kept_lock = threading.Lock()
+
+
+def crawl_kept(domain: str, cited: Optional[List[str]] = None, fetch: Fetch = _get) -> Dict[str, Any]:
+    """`crawl`, or its reading of this site within the last `KEPT_SECONDS`. Each page a copy, as the callers trim them."""
+    key = web.domain_of(domain)
+    with _kept_lock:
+        found = _kept.get(key)
+    if found is None or time.monotonic() - found[0] > KEPT_SECONDS or fetch is not _get:
+        audit = crawl(domain, cited, fetch)
+        if fetch is _get:
+            with _kept_lock:
+                # Only the last quarter of an hour's readings are kept: a server reads one site after another
+                for old in [site for site, (at, _) in _kept.items() if time.monotonic() - at > KEPT_SECONDS]:
+                    del _kept[old]
+                _kept[key] = (time.monotonic(), audit)
+    else:
+        audit = found[1]
+    return {**audit, "pages": [dict(page) for page in audit["pages"]]}
+
+
+def kept_page(url: str) -> Optional[str]:
+    """A page's own words (its menu and footer apart) from a reading `crawl_kept` holds, when one has the page: a brief
+    reworking the page reads them (5 Dec 2026)."""
+    with _kept_lock:
+        audits = [audit for at, audit in _kept.values() if time.monotonic() - at <= KEPT_SECONDS]
+    key = _key(url)
+    for audit in audits:
+        for page in audit["pages"]:
+            if _key(page["url"]) == key and (page.get("own") or page.get("text")):
+                return page.get("own") or page.get("text")
+    return None
 
 
 # --- what AI looks for -------------------------------------------------------------------------------------
@@ -358,11 +417,11 @@ Only criteria the answers really use, each with a quote. Copy quotes exactly. Ne
 
 CRITERIA_SCHEMA = obj(criteria=arr(obj(name=obj(uz=STR, ru=STR, en=STR), why=obj(uz=STR, ru=STR, en=STR), answer=STR, quote=STR, answers=arr(STR), businesses=arr(STR))))
 
-CHECK_RULES = """You check one business's website against the criteria AI assistants use when they pick a business in its field. The website's pages are given as text, each headed by its address in square brackets, as AI's crawlers read them (no JavaScript).
+CHECK_RULES = """You check one business's website against the criteria AI assistants use when they pick a business in its field. The website's pages are given as text, each headed by its address in square brackets, as AI's crawlers read them (no JavaScript). The part headed [every page] is the menu, header and footer that every page shows, given once; each page after it is its own text.
 
 For each criterion, by its number:
 - status: "stated" when the website states it clearly, "missing" when it doesn't.
-- url: the address (from the square brackets) of the page that states it best, or "" when missing.
+- url: the address (from the square brackets) of the page that states it best, or "" when missing. For a criterion stated only in [every page], the first page's address.
 - quote: the page's own words that state it, copied word for word (at most 200 characters), or "" when missing.
 - page: where the business should state it when missing or weak: one of the addresses in square brackets, or "" for a new page.
 - fix: when missing, 2 to 4 sentences the business could put on that page, in {language}, about the criterion. Use only what the website itself shows about the business. The website doesn't say the business meets the criterion, so never claim it does: put the claim itself in square brackets for the owner to confirm or remove, such as [we use the official Cambridge practice tests] or [original products with certificates from the brands], and every fact the website doesn't give (a price, a number, a period, a name) as a blank, such as [delivery time]. "" when stated.
@@ -419,7 +478,13 @@ def criteria_of(answers: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], fl
         if answer["id"] not in ids:
             ids.insert(0, answer["id"])
         texts = " ".join(by_id[one]["text"] for one in ids)
-        businesses = [name_ for name_ in dict.fromkeys(" ".join(str(value).split())[:80] for value in item.get("businesses") or []) if name_ and name_.casefold() in texts.casefold()][:6]
+        # Each business once, however the model spelt it (a name in capitals and as a word: 5 Dec 2026), as the answers name it
+        named: Dict[str, str] = {}
+        for value in item.get("businesses") or []:
+            name_ = " ".join(str(value).split())[:80]
+            if name_ and name_.casefold() in texts.casefold():
+                named.setdefault(name_.casefold(), name_)
+        businesses = list(named.values())[:6]
         criteria.append(
             {
                 "name": name,
@@ -434,9 +499,13 @@ def criteria_of(answers: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], fl
     return criteria[:MAX_CRITERIA], usd
 
 
-def check_site(criteria: List[Dict[str, Any]], pages: List[Dict[str, Any]], language: str) -> float:
+EVERY_PAGE = "every page"
+
+
+def check_site(criteria: List[Dict[str, Any]], pages: List[Dict[str, Any]], language: str, common: str = "") -> float:
     """Whether the client's pages state each criterion, with the page's words, and a section to add where they don't.
-    Fills each criterion's `client`; returns the call's cost."""
+    `common`: the text every page repeats (`crawl`), given once before the pages' own text. Fills each criterion's
+    `client`; returns the call's cost."""
     readable = [page for page in pages if page.get("text")]
     if not criteria:
         return 0.0
@@ -444,9 +513,14 @@ def check_site(criteria: List[Dict[str, Any]], pages: List[Dict[str, Any]], lang
         for criterion in criteria:
             criterion["client"] = {"status": "unread"}
         return 0.0
-    site, used = [], 0
+    site = [f"[{EVERY_PAGE}]\n{common}"] if common else []
+    used = len(common)
     for page in readable:
-        block = f"[{page['url']}]\n{page['text'][:PAGE_CHARS]}"
+        # A page's own text; a page whose every word is the site's menu and footer has nothing of its own to give
+        own = page["own"] if "own" in page else page["text"]
+        if not own:
+            continue
+        block = f"[{page['url']}]\n{own[:PAGE_CHARS]}"
         if used + len(block) > SITE_CHARS:
             break
         site.append(block)
@@ -535,14 +609,18 @@ def analyse(project_id: str, run_id: str, fetch: Fetch = _get) -> Optional[Dict[
             language = languages_for(project.country or "UZ")[0]
             domain = own.domain
         cited = _cited_pages(report, web.domain_of(domain))
-        audit = crawl(domain, list(cited), fetch)
+        audit = crawl_kept(domain, list(cited), fetch)
+        by_key: Dict[str, int] = {}
+        for url, count in cited.items():
+            by_key[_key(url)] = by_key.get(_key(url), 0) + count
         for page in audit["pages"]:
-            page["cited"] = cited.get(page["url"], 0)
+            page["cited"] = by_key.get(_key(page["url"]), 0)
+        common = audit.pop("common", "")
         criteria, cost, status = [], 0.0, "skipped"
         if not settings.first_run_replay:
             try:
                 criteria, cost = criteria_of(_answers_of(report))
-                cost += check_site(criteria, audit["pages"], language)
+                cost += check_site(criteria, audit["pages"], language, common)
                 status = "done"
             except engines.EngineError as error:
                 status = "failed"
@@ -552,9 +630,8 @@ def analyse(project_id: str, run_id: str, fetch: Fetch = _get) -> Optional[Dict[
         audit["criteriaStatus"] = status
         audit["changes"] = changes(audit)
         for page in audit["pages"]:
-            page.pop("text", None)
-            page.pop("links", None)
-            page.pop("notHtml", None)
+            for kept_only_here in ("text", "pieces", "own", "links", "notHtml"):
+                page.pop(kept_only_here, None)
         kept = {"at": now().isoformat(), "model": engines.settings.read_model if criteria else None, "cost": round(cost, 4), **audit}
         with SessionLocal() as db:
             run = db.get(Run, run_id)
