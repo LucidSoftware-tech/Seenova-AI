@@ -22,6 +22,10 @@ The website's audit and the actions (23 Nov 2026: the SEO audit's checks came af
     python -m app.admin website <project id>                 the website read as AI's crawlers read it, what AI looks for in
                                                              the field and what to change, on the latest check (2 Dec 2026;
                                                              the reading model, a few cents)
+    python -m app.admin google <project id>                  Google's results page (its ranks and Google Maps block) around
+                                                             each question the latest full check searched for its AI
+                                                             Overview, searched again and kept on the check (5 Dec 2026;
+                                                             DataForSEO, about $0.004 a question), then the actions
     python -m app.admin briefs <project id>                  every page to write given its brief, not five as a check
                                                              does (24 Nov 2026; the writing model, about a cent a page)
 
@@ -44,7 +48,7 @@ from typing import Any, Optional
 
 from sqlalchemy import delete, select
 
-from . import cache, domains, firstrun, fixes, projects, research, superadmin, website
+from . import cache, domains, firstrun, fixes, overview, projects, research, superadmin, website
 from .db import Action, Brand, LimitHit, Project, Run, SessionLocal, User, create_tables
 from .projects import PLAN_LIMITS
 
@@ -159,6 +163,22 @@ def main(arguments: list) -> None:
             cache.touch(project_id)
             statuses = ", ".join(f"{status} {sum(item['status'] == status for item in kept['items'])}" for status in ("compared", "no_page", "unreadable", "failed"))
             print(f"{project_id}: {len(kept['items'])} questions researched ({statuses}), ${kept['cost']:.4f}")
+        elif arguments[:1] == ["google"] and len(arguments) == 2:
+            project = db.get(Project, arguments[1])
+            # The latest full check: a rerun asks a few questions again and isn't the project's check
+            run = db.scalar(select(Run).where(Run.project_id == project.id, Run.status == "done", Run.kind != "rerun").order_by(Run.collected_at.desc()).limit(1)) if project else None
+            if run is None:
+                sys.exit("No such project, or no check yet")
+            project_id, run_id = project.id, run.id
+            db.commit()
+            kept = overview.reask(project_id, run_id)
+            if kept is None:
+                sys.exit("Google wasn't searched: see the lines above")
+            db.expire_all()
+            project = db.get(Project, project_id)
+            fixes.sync(db, project)
+            db.commit()
+            print(f"{project_id}: {kept['searched']} searches, {kept['overviews']} with an AI Overview, ${kept['cost']:.4f}")
         elif arguments[:1] == ["website"] and len(arguments) == 2:
             project = db.get(Project, arguments[1])
             run = _latest(db, project) if project else None

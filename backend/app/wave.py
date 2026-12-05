@@ -151,6 +151,24 @@ class BrandedView(BaseModel):
     statements: List[Dict[str, Any]]
 
 
+class GooglePage(BaseModel):
+    """Google's results page around a buyer question searched for its AI Overview (5 Dec 2026): its results in their
+    order (the first `overview.TOP`, and any further down from a tracked brand's site) and its Google Maps block."""
+
+    prompt_id: str
+    overview: bool
+    organic: List[Dict[str, Any]]
+    maps: List[Dict[str, Any]]
+
+
+class GoogleRecord(BaseModel):
+    """The check's results pages: from its own searches, or searched again later (`reasked`, on `collected_at`)."""
+
+    collected_at: str
+    reasked: bool
+    pages: List[GooglePage]
+
+
 class Wave(BaseModel):
     schema_version: int = SCHEMA
     project: ProjectRecord
@@ -160,6 +178,8 @@ class Wave(BaseModel):
     answers: List[AnswerRecord]
     domains: List[DomainRecord]
     branded: List[BrandedView]
+    # None for a check whose results pages weren't kept (before 5 Dec 2026, until `app.admin google`)
+    google: Optional[GoogleRecord] = None
 
 
 # --- the slots ------------------------------------------------------------------------------------------
@@ -334,6 +354,25 @@ def _rebuilt_weekly(project: Project, run: Run, rows: List[Answer], prompts: Dic
 # --- the object -----------------------------------------------------------------------------------------
 
 
+def _google(kept: Dict[str, Any], asked: set, sites: List[str]) -> GoogleRecord:
+    """A check's results pages for the object: of Google's results the first `overview.TOP` and any further down from a
+    tracked brand's site (a rank past them reads "not in the first 20"), of its Maps block every business."""
+    from . import overview
+
+    pages: List[GooglePage] = []
+    for prompt_id, page in (kept.get("questions") or {}).items():
+        if prompt_id not in asked:
+            continue
+        organic = [
+            {"rank": item["rank"], "domain": item.get("domain") or "", "url": item.get("url") or ""}
+            for item in page.get("organic") or []
+            if isinstance(item.get("rank"), int) and (item["rank"] <= overview.TOP or overview.is_site(item.get("domain") or "", sites))
+        ]
+        maps = [{key: item.get(key) for key in ("name", "domain", "rating", "votes")} for item in page.get("maps") or []]
+        pages.append(GooglePage(prompt_id=prompt_id, overview=bool(page.get("overview")), organic=organic, maps=maps))
+    return GoogleRecord(collected_at=str(kept.get("collected_at") or ""), reasked=bool(kept.get("reasked")), pages=pages)
+
+
 def _brand(brand: Any) -> BrandRecord:
     return BrandRecord(id=brand.id, name=brand.name, aliases=list(brand.aliases or []), domains=[brand.domain] if brand.domain else [])
 
@@ -438,6 +477,7 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
             for site in check.sources(brands, domains.stored_for(db, check.domains(), project.id))
         ],
         branded=[BrandedView(engine=str(view.get("engine") or ""), lang=str(view.get("language") or ""), question=str(view.get("question") or ""), known=str(view.get("known") or "unknown"), statements=list(view.get("statements") or [])) for view in run.brand_view or []],
+        google=_google(run.google, asked_prompts, [brand.domain for brand in brands if brand.domain]) if run.google else None,
     )
     return wave.model_dump()
 

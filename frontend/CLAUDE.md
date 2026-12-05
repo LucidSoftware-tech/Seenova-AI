@@ -1077,6 +1077,17 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   named), B, labelled as a separate check on the brand questions (`data-block="branded"`) with each verdict
   counted (verified, contradicted, unverified, `metrics.claims`), whether what AI says is true (statements against the website, wrong facts as a table). On paper
   nothing opens, so every question prints with the beginning of each of its answers (`PromptTable`).
+- **Google's AI Overview, how to get into it** (5 Dec 2026, section 8, right after the website; `google-overview.tsx`;
+  the user's "Numbers, then actions"): its counts from `metrics.google_aio`, each beside its denominator (the searches
+  with an overview, the overviews naming and citing the client with their answers, the questions where the client's
+  site is on Google's first page, the searches whose Google Maps block shows it, with the date Google's results were
+  read and whether after the check), whom it names (`providers`' rule over its answers), what it cites (type, and
+  whether a route onto the site is known), what to change first (the plan's actions that serve it: the Google
+  Business Profile, a site it cites, a page for its questions, and a `nosnippet` page from the website section), why it
+  names others (`Research` with `scope="google"`, from `googleResearch`), and every question folded (`FOLDED_BLOCK`):
+  the overview, the client's place on Google, the sites it cites with theirs, the Maps block. A check that didn't
+  search Google says so. The Google Business Profile action has its own title (`googleProfile`), and a page for the
+  overview says so in its title (`contentGoogle`).
 
 The sections are drawn by one component (`ReportBody`), so the shared report and Hisobotlar's report page never
 differ.

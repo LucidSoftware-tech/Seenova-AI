@@ -693,6 +693,9 @@ def check(draft: Dict[str, Any], confirmed: Dict[str, Any], progress: Progress, 
     answers: List[Dict[str, Any]] = []
     progress("asking", 0, len(jobs))
     about_it: List[Dict[str, Any]] = []
+    # Google's results page around each question searched for its AI Overview, overview or not (5 Dec 2026): the
+    # project's first check keeps it (`runs.google`)
+    google_pages: Dict[int, Dict[str, Any]] = {}
     try:
         # Fifteen at a time, about five on each assistant: 30 answers since 30 Nov 2026 (15 questions on both) in about
         # the time 15 took five at a time, and Google's AI Overview, whose searches take 40 to 60 seconds, beside them
@@ -709,6 +712,8 @@ def check(draft: Dict[str, Any], confirmed: Dict[str, Any], progress: Progress, 
                     print(f"first run {domain}: {engine} failed on question {q + 1}: {error}")
                     if log:
                         log.close(slot, "failed", reason="error", detail=str(error))
+                if answer and answer.get("page") is not None:
+                    google_pages[q] = {"overview": not engines.no_overview(answer) and bool(answer["text"].strip()), **answer["page"]}
                 if answer and engines.no_overview(answer):
                     # Google showed no AI Overview for this search: an outcome, paid for, not a failure
                     cost += answer["usd"] or 0.0
@@ -921,4 +926,7 @@ def check(draft: Dict[str, Any], confirmed: Dict[str, Any], progress: Progress, 
     }
     # `order`: every business an answer names, one name each, in order; a project keeps those it doesn't track too
     raw = {"profile": who, "brandAnswers": [{key: answer[key] for key in ("engine", "model", "language", "asked", "text", "citations", "searches")} for answer in about_it], "answers": [{key: answer[key] for key in ("question", "engine", "model", "text", "citations", "searches", "businesses", "order")} for answer in answers]}
+    if google_pages:
+        # By the question's place in the check, as `answers` are: the project's first check maps them to its questions
+        raw["googlePages"] = {str(q): page for q, page in sorted(google_pages.items())}
     return snapshot, raw, round(cost, 4)

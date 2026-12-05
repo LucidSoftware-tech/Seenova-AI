@@ -88,13 +88,15 @@ def blanks(fix: str, site: str) -> str:
     return NUMBER.sub(lambda match: match.group(0) if _compact(match.group(0)) in have else "[…]", fix)
 
 
-def lost_questions(report: Dict[str, Any], rivals: Dict[str, Tuple[str, str]]) -> List[Dict[str, Any]]:
+def lost_questions(report: Dict[str, Any], rivals: Dict[str, Tuple[str, str]], engine: Optional[str] = None) -> List[Dict[str, Any]]:
     """The questions whose answers name some business and never the client, each with the business to compare: the
-    first one named that an answer cites a page of its own for, else the first named, with that answer's pages."""
+    first one named that an answer cites a page of its own for, else the first named, with that answer's pages.
+    `engine`: one assistant's answers alone (5 Dec 2026: Google's AI Overview, which can leave the client out where the
+    others name it)."""
     client = report["project"]["brand"]["id"]
     lost: List[Dict[str, Any]] = []
     for result in report["prompts"]:
-        answers = result["answers"]
+        answers = [answer for answer in result["answers"] if engine is None or answer["engine"] == engine]
         if not answers or any(mention["brandId"] == client for answer in answers for mention in answer["mentions"]):
             continue
         chosen: Optional[Dict[str, Any]] = None
@@ -199,17 +201,37 @@ def research(project_id: str, run_id: str) -> Optional[Dict[str, Any]]:
             site = client_text(db, project, own.domain)
         unread = words_of(site) < THIN_WORDS
         lost = lost_questions(report, rivals)
+        # The same for Google's AI Overview alone (5 Dec 2026, the AI Overview advice): the questions whose overview names
+        # others and not the client, with the pages the overview cited; kept apart (`google`), since the other
+        # assistants may name the client there
+        google_lost = lost_questions(report, rivals, engine="google_aio")
         # Each question's page: the business's own page the answer cited, read once however many questions cite it;
         # not read when the client's own website couldn't be, since nothing is compared then
-        wanted = {question["pages"][0]["url"]: question["pages"][0] for question in lost if question["pages"]}
+        wanted = {question["pages"][0]["url"]: question["pages"][0] for question in lost + google_lost if question["pages"]}
         with ThreadPoolExecutor(max_workers=5) as pool:
             texts = {} if unread else dict(zip(wanted, pool.map(lambda url: (web.fetch(url) or ("",))[0], wanted)))
-        pages = [(question["pages"][0]["url"], question["pages"][0].get("title") or "", texts.get(question["pages"][0]["url"], "")) if question["pages"] else None for question in lost]
+
+        def page_of(question: Dict[str, Any]) -> Optional[Tuple[str, str, str]]:
+            first = question["pages"][0] if question["pages"] else None
+            return (first["url"], first.get("title") or "", texts.get(first["url"], "")) if first else None
+
         with ThreadPoolExecutor(max_workers=4) as pool:
-            done = list(pool.map(lambda pair: compare(pair[0], pair[1], site, language, unread), zip(lost, pages)))
+            done = list(pool.map(lambda question: compare(question, page_of(question), site, language, unread), lost))
         findings = [finding for finding, _ in done]
-        cost = round(sum(usd for _, usd in done), 4)
-        kept = {"at": now().isoformat(), "model": engines.settings.read_model, "cost": cost, "questions": len(report["prompts"]), "items": findings}
+        # A question and page the research above compared already: its comparison, with the overview's own sentence
+        compared = {(finding["promptId"], (finding.get("page") or {}).get("url")): finding for finding in findings if finding.get("status") == "compared"}
+
+        def google_finding(question: Dict[str, Any]) -> Tuple[Dict[str, Any], float]:
+            page = page_of(question)
+            same = compared.get((question["prompt"]["id"], page[0] if page else None))
+            if same is not None:
+                return {**same, "engine": question["answer"]["engine"], "rival": {"name": question["name"], "tracked": question["tracked"]}, "sentence": sentence_about(question["answer"]["text"], question["name"])}, 0.0
+            return compare(question, page, site, language, unread)
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            google_done = list(pool.map(google_finding, google_lost))
+        cost = round(sum(usd for _, usd in done + google_done), 4)
+        kept = {"at": now().isoformat(), "model": engines.settings.read_model, "cost": cost, "questions": len(report["prompts"]), "items": findings, "google": [finding for finding, _ in google_done]}
         with SessionLocal() as db:
             run = db.get(Run, run_id)
             if run is None:
@@ -217,7 +239,7 @@ def research(project_id: str, run_id: str) -> Optional[Dict[str, Any]]:
             run.research = kept
             run.cost_usd = round((run.cost_usd or 0.0) + cost, 4)
             db.commit()
-        print(f"research: project {project_id}, {len(findings)} questions, {sum(f['status'] == 'compared' for f in findings)} compared, ${cost:.4f}")
+        print(f"research: project {project_id}, {len(findings)} questions, {sum(f['status'] == 'compared' for f in findings)} compared; Google's AI Overview {len(google_done)}, {sum(f['status'] == 'compared' for f, _ in google_done)} compared; ${cost:.4f}")
         return kept
     except Exception as error:  # a background step: it must not die silently, nor take the check with it
         print(f"research: project {project_id} failed: {error!r}")

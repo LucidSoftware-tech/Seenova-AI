@@ -209,6 +209,10 @@ class Run(Base):
     # The client's website as AI's crawlers read it, what AI looks for in the field and what to change (`website`, the
     # user's point 9 of 2 Dec 2026): {at, model, cost, site, home, pages, criteria, changes, ...}. Added at start
     website: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+    # Google's results page around each buyer question the check searched for its AI Overview (5 Dec 2026, the AI
+    # Overview advice): {collected_at, reasked, questions: {prompt id: {overview, organic: [...], maps: [...]}}}, from
+    # the check's own searches, or asked again by `python -m app.admin google` (`reasked`). Added at start
+    google: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
     collected_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=now, index=True)
 
 

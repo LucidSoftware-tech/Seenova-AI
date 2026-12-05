@@ -21,11 +21,15 @@ export function useActionTitle() {
   return (action: Action): string => {
     switch (action.kind) {
       case "listing":
+        // Google's Maps block is joined through a Google Business Profile, not a listing on a site (5 Dec 2026)
+        if (action.domain === "maps.google.com") return t("googleProfile");
         return t(listingKind(action.sourceType), { domain: action.domain });
       case "fact":
         return t("fact");
       case "content":
         // A page the client added ("Add a page") is reworked, not written
+        // A page for Google's AI Overview: its questions' overview names others and not the client (5 Dec 2026)
+        if (action.engine === "google_aio" && action.url === null && action.pageType === null) return t("contentGoogle", { topic: labelFor(messages.Topics, action.topic) });
         return t(action.url !== null || action.pageType !== null ? "rework" : "content", { topic: labelFor(messages.Topics, action.topic) });
       case "technical":
         return t(action.check);

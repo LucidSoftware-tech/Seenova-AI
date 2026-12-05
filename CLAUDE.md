@@ -86,7 +86,11 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `aio-filter`, merged, pushed and live, looked at on the live site:** a full first check on the live site with all
+**The latest work (5 Dec), on the branch `aio-advice`, not committed:** advice for Google's AI Overview, the last unbuilt
+point of the user's list of 30 Nov: a report section (8) and its actions, from the results page each search returns
+("Done", 5 Dec).
+
+**The work before it (5 Dec), on the branch `aio-filter`, merged, pushed and live, looked at on the live site:** a full first check on the live site with all
 three assistants, and four fixes it found, the main one choosing Google AI Overview on a page ("Done", 5 Dec).
 
 **The work before it (5 Dec), on the branch `vercel-defaults`, merged and pushed to both repositories:** a build on
@@ -303,6 +307,31 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 5 December 2026)
+
+- **Built, waiting for the user's look: advice for Google's AI Overview (5 Dec), on the branch `aio-advice`.** After "what
+  is next" the user chose "Advice for AI Overview" (their 30 Nov point 5, "SEO recommendations for AI Overview"), then
+  "Numbers, then actions", "Keep, and re-ask the test" and "Report + Actions". Found first: the search a check makes for
+  each overview returns Google's whole results page and we kept only the overview. Now each check keeps, per buyer
+  question searched, Google's first 50 results and its Google Maps block (`serp.page_of`, `runs.google`, a column added
+  at start; no extra cost); `python -m app.admin google <project>` fills in a check made before (about $0.004 a
+  question). Counted in code from the data object (`wave.google`, `metrics.google_aio`): the searches with an overview,
+  the overviews naming and citing the client, whom they name and what they cite (type, a known route), the questions
+  where the client's site is on Google's first page, the searches whose Maps block shows it, every question's row. The
+  research also takes the overview's own lost questions (`runs.research.google`, served as `googleResearch`). Actions
+  by the spec's rules (`fixes.google_suggested`): Google Business Profile (the seed list's route) when the Maps block
+  shows others and not the client, merged into the Google Maps listing when answers cite it; a page about a topic for
+  the overview when its questions name others and not the client, the client isn't on Google's first page and the
+  research found missing facts (judged on the overview's answers). The website reading flags `nosnippet` and
+  `max-snippet:0`. The report's section 8, "Google's AI Overview: how to get into it" (`google-overview.tsx`): the
+  numbers with their answers, whom it names, what it cites, what to change first, why it names others, every question
+  folded; the three languages; the two actions' own titles. Tests: `pytest` 123 pass (6 new, `test_overview.py`); the
+  page tests couldn't run, the user's own dev server holding the frontend's folder; type check and linter clean. Looked
+  at on this computer with stand-in data on a local project (7 answers copied as overviews, made-up results pages;
+  removed after, the actions brought back): the section in English on desktop, Russian and Uzbek at 390px, the fold,
+  the Business Profile action from the Maps blocks; two faults found and fixed (the Business Profile's reason when the
+  answers cite Google Maps; a site's count from every assistant). Not yet: the backend deployed, the test project's
+  searches asked again ($0.06, chosen) and its research run again (about $0.10) to see the section on real data. No new
+  variable.
 
 - **Docs, 5 Dec: Peec's facts checked again.** The user sent a summary of Peec AI ("some assumptions") and chose "Update
   our Peec teardown". Checked against peec.ai/pricing and the news the same day: the prices stand ($95 / $245 / $495,

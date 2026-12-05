@@ -55,6 +55,7 @@ def compute(wave: Dict[str, Any]) -> Dict[str, Any]:
         "shelf": shelf(wave),
         "providers": providers(wave),
         "topic_ranking": topic_ranking(wave),
+        "google_aio": google_aio(wave),
     }
 
 
@@ -440,6 +441,11 @@ def providers(wave: Dict[str, Any]) -> Dict[str, Any]:
     (spec §8: shown `unverified` until reviewed). The most named first; equal counts in the project's order,
     then by name. No rank: a count each."""
     answers = _discovery(wave)
+    return {"answers": len(answers), "rows": _named_rows(wave, answers)}
+
+
+def _named_rows(wave: Dict[str, Any], answers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Every business these answers name, once an answer, the most named first (`providers`' rule)."""
     tracked = {brand["id"]: brand for brand in _tracked(wave)}
     order = {brand_id: index for index, brand_id in enumerate(tracked)}
     seen: Dict[str, set] = {}
@@ -462,7 +468,91 @@ def providers(wave: Dict[str, Any]) -> Dict[str, Any]:
         for key, ids in seen.items()
     ]
     rows.sort(key=lambda row: (-row["answers"], order.get(row["key"], len(order)), row["name"].casefold()))
-    return {"answers": len(answers), "rows": rows}
+    return rows
+
+
+# Google's first page of results (5 Dec 2026, the AI Overview advice), and how many businesses and sites it lists
+GOOGLE_PAGE_ONE = 10
+GOOGLE_ROWS = 8
+
+
+def google_aio(wave: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Google's AI Overview read as advice (5 Dec 2026, the user's "SEO recommendations for AI Overview"): the searches
+    and the overviews Google showed, whom they name and what they cite, once an overview; and from the results page
+    around each search (`wave.google`), where the client ranks among Google's results and whether Google's Maps block
+    shows it. None when the check didn't search Google. Every count beside its denominator (spec rule 3)."""
+    from . import overview
+
+    searched = [slot for slot in wave["slots"] if slot["engine"] == "google_aio" and slot["group"] == "discovery" and (slot["status"] == "completed" or (slot["status"] == "excluded" and slot["reason"] == "no_ai_overview"))]
+    if not searched:
+        return None
+    client = wave["project"]["brand"]
+    rivals = wave["project"]["competitors"]
+    own = list(client["domains"]) + [site["domain"] for site in wave["domains"] if site["type"] == "client_owned"]
+    answers = [answer for answer in _discovery(wave) if answer["engine"] == "google_aio"]
+    names_you = [answer["id"] for answer in answers if any(mention["brand_id"] == client["id"] for mention in answer["mentions"])]
+    cites_you = [answer["id"] for answer in answers if any(overview.is_site(citation["domain"], own) for citation in answer["citations"])]
+    your_pages = Counter(url for answer in answers for url in dict.fromkeys(citation["url"] for citation in answer["citations"] if overview.is_site(citation["domain"], own)))
+    known = {_host(site["domain"]): site for site in wave["domains"]}
+    cited = Counter(domain for answer in answers for domain in {_host(citation["domain"]) for citation in answer["citations"]} if domain)
+    sites = [
+        {"domain": domain, "answers": count, "type": known.get(domain, {}).get("type", "unclassified"), "control": known.get(domain, {}).get("control"), "route": bool(known.get(domain, {}).get("route")), "own": overview.is_site(domain, own)}
+        for domain, count in sorted(cited.items(), key=lambda item: (-item[1], item[0]))
+    ]
+
+    google = wave.get("google")
+    pages = {page["prompt_id"]: page for page in (google or {}).get("pages") or []}
+    asked = set(slot["prompt_id"] for slot in searched)
+    questions: List[Dict[str, Any]] = []
+    for prompt in wave["prompts"]:
+        if prompt["group"] != "discovery" or prompt["id"] not in asked:
+            continue
+        mine = [answer for answer in answers if answer["prompt_id"] == prompt["id"]]
+        page = pages.get(prompt["id"])
+        here = list(dict.fromkeys(_host(citation["domain"]) for answer in mine for citation in answer["citations"] if citation["domain"]))
+        questions.append(
+            {
+                "prompt_id": prompt["id"],
+                "overview": bool(mine),
+                "answers": [answer["id"] for answer in mine],
+                "names_you": any(answer["id"] in names_you for answer in mine),
+                "named": list(dict.fromkeys(mention["name"].strip() for answer in mine for mention in answer["mentions"] if mention["name"].strip()))[:4],
+                # The sites it cites, each with its place among Google's results on the same page (None: not in the first
+                # results kept)
+                "cited": [{"domain": domain, "rank": overview.best_rank(page, [domain]) if page else None} for domain in here[:5]],
+                "rank": overview.best_rank(page, own) if page else None,
+                "rivals": [{"id": rival["id"], "rank": overview.best_rank(page, rival["domains"])} for rival in rivals if page and rival["domains"]],
+                "maps": [item["name"] for item in page["maps"]] if page else None,
+                "maps_you": bool(page and any(overview.on_maps(item, client["name"], client["aliases"], own) for item in page["maps"])),
+                "maps_rivals": [rival["id"] for rival in rivals if page and any(overview.on_maps(item, rival["name"], rival["aliases"], rival["domains"]) for item in page["maps"])],
+            }
+        )
+    with_page = [row for row in questions if row["maps"] is not None]
+    return {
+        "searches": len(searched),
+        "overviews": len(answers),
+        "names_you": {"k": len(names_you), "n": len(answers), "answers": names_you},
+        "cites_you": {"k": len(cites_you), "n": len(answers), "answers": cites_you, "pages": [{"url": url, "answers": count} for url, count in your_pages.most_common(5)]},
+        "named": _named_rows(wave, answers)[:GOOGLE_ROWS],
+        "sites": sites[: GOOGLE_ROWS + 4],
+        "results": (
+            {
+                "collected_at": google["collected_at"],
+                "reasked": google["reasked"],
+                # A rank past `top` reads "not in the first 20" for a site we don't track, past `kept` for one we do
+                "top": overview.TOP,
+                "kept": overview.KEPT,
+                "page_one_from": GOOGLE_PAGE_ONE,
+                "questions": len(with_page),
+                "page_one": sum(1 for row in with_page if row["rank"] is not None and row["rank"] <= GOOGLE_PAGE_ONE),
+                "maps_shown": sum(1 for row in with_page if row["maps"]),
+                "maps_you": sum(1 for row in with_page if row["maps"] and row["maps_you"]),
+            }
+            if with_page
+            else None
+        ),
+        "questions": questions,
+    }
 
 
 # The brand-question check's verdicts as the spec names them (§4.7), from what the check calls them

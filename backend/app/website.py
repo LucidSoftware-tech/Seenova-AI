@@ -64,9 +64,10 @@ PRICE = re.compile(r"\d[\d\s.,]*\s*(млн|тыс|ming|mln)?\.?\s*(сум|so[ʻ'
 PHONE = re.compile(r"\+?\s*(998|7)[\s(-]*\d{2,3}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*\d{2}|\+\d{1,3}[\s.(-]*\d{1,4}[\s.)-]*\d{2,4}[\s.-]*\d{2,4}|\(\d{3}\)\s?\d{3}[\s.-]\d{4}")
 
 # A page's problems, in the order the pages show them. Worded by the frontend (messages/Website.issues)
-ISSUES = ("unreachable", "noindex", "thin", "no_title", "weak_title", "no_description", "short_description", "no_h1", "duplicate_title", "no_schema")
-# The ones that keep AI from reading or trusting the page at all, before the search basics
-BLOCKING = ("unreachable", "noindex", "thin")
+ISSUES = ("unreachable", "noindex", "nosnippet", "thin", "no_title", "weak_title", "no_description", "short_description", "no_h1", "duplicate_title", "no_schema")
+# The ones that keep AI from reading, quoting or trusting the page at all, before the search basics. `nosnippet` (5 Dec
+# 2026): a page that tells Google not to quote it (`nosnippet`, `max-snippet:0`) can't be quoted in its AI Overview
+BLOCKING = ("unreachable", "noindex", "nosnippet", "thin")
 
 
 class _Page(HTMLParser):
@@ -106,7 +107,7 @@ class _Page(HTMLParser):
             self.links.append(attributes["href"])
         elif tag == "meta":
             key = (attributes.get("name") or attributes.get("property") or "").lower()
-            if key in ("description", "robots", "og:description"):
+            if key in ("description", "robots", "googlebot", "og:description"):
                 self.meta[key] = attributes.get("content", "")
         elif tag == "link" and "canonical" in attributes.get("rel", "").lower():
             self.canonical = attributes.get("href", "")
@@ -219,6 +220,8 @@ def read_page(url: str, fetch: Fetch = _get) -> Dict[str, Any]:
     description = " ".join((parser.meta.get("description") or "").split())
     headings = [" ".join(" ".join(chunks).split()) for chunks in parser.h1]
     words = len(text.split())
+    # The page's rules for robots, its own and Google's (`googlebot`)
+    robots_meta = f"{parser.meta.get('robots') or ''} {parser.meta.get('googlebot') or ''}".lower()
     page.update(
         {
             "title": title[:200],
@@ -226,7 +229,8 @@ def read_page(url: str, fetch: Fetch = _get) -> Dict[str, Any]:
             "h1": next((heading for heading in headings if heading), "")[:200],
             "h1Count": sum(1 for heading in headings if heading),
             "canonical": urljoin(final, parser.canonical) if parser.canonical else "",
-            "noindex": "noindex" in (parser.meta.get("robots") or "").lower(),
+            "noindex": "noindex" in robots_meta,
+            "nosnippet": "nosnippet" in robots_meta or bool(re.search(r"max-snippet\s*:\s*0(?!\d)", robots_meta)),
             "lang": _language(parser, text),
             "schema": sorted(set(parser.schema))[:8],
             "words": words,
@@ -245,6 +249,8 @@ def page_issues(page: Dict[str, Any]) -> List[str]:
     issues: List[str] = []
     if page.get("noindex"):
         issues.append("noindex")
+    if page.get("nosnippet"):
+        issues.append("nosnippet")
     if page.get("words", 0) < THIN_PAGE_WORDS:
         issues.append("thin")
     title = page.get("title") or ""

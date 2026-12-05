@@ -157,7 +157,8 @@
       "appendix": "All questions and answers",
       "evidence": "Evidence: every answer in full",
       "research": "Why AI names them, not you",
-      "website": "Your website as AI sees it"
+      "website": "Your website as AI sees it",
+      "google": "Google’s AI Overview: how to get into it"
     },
     "summary": {
       "highlights": "This week’s highlights",
@@ -720,7 +721,9 @@
       "lead": "For each question where AI named other businesses and not you, we read the page it cited for them beside your website: what they say that you don't, in their own words.",
       "notYet": "Not researched yet: it runs after each check, in a few minutes.",
       "none": "No question where AI named other businesses and not you.",
+      "noneGoogle": "No question where Google’s AI Overview named other businesses and not you.",
       "summary": "Compared {compared} of the {lost} questions where AI named others and not you. Found {facts, plural, one {# fact} other {# facts}} their pages state and yours doesn't.",
+      "summaryGoogle": "Compared {compared} of the {lost} questions where Google’s AI Overview named others and not you. Found {facts, plural, one {# fact} other {# facts}} their pages state and yours doesn’t.",
       "automated": "Found automatically (automated): every quote is checked word for word against its page, but no person has reviewed the facts yet. Check them before you act.",
       "named": "AI named {rival}",
       "noSentence": "The answer named it without a sentence of its own.",
@@ -738,6 +741,71 @@
         "site_unreadable": "We couldn’t read your own website (its text appears only with JavaScript), so this page wasn’t compared with it."
       },
       "siteUnreadable": "We could read almost nothing on your website: its text appears only with JavaScript, which most AI crawlers don’t run either. So below are who AI named for each question and the page it cited, without a comparison. The fix for it is in the action plan."
+    },
+    "google": {
+      "lead": "The answer at the top of Google’s results. Where Google shows one, whom it names and which sites it cites, where your site ranks among Google’s results and whether its Maps block shows you, then what to change. Each overview is counted once.",
+      "notAsked": "Google’s AI Overview wasn’t asked in this check: it is asked from 3 December 2026 on.",
+      "figuresTitle": "In numbers",
+      "columns": {
+        "figure": "What",
+        "count": "Count",
+        "answers": "Answers",
+        "business": "Business",
+        "overviews": "Overviews",
+        "site": "Site",
+        "type": "Type",
+        "onIt": "Can you get on it?",
+        "question": "Question",
+        "overview": "The overview",
+        "rank": "Your site on Google",
+        "cites": "It cites (place on Google)",
+        "maps": "Google Maps block"
+      },
+      "figures": {
+        "shown": "Searches where Google showed an AI Overview",
+        "namesYou": "Overviews that name you",
+        "citesYou": "Overviews that cite your website",
+        "pageOne": "Questions where your site is on Google’s first page",
+        "mapsYou": "Searches whose Google Maps block shows you"
+      },
+      "resultsSame": "Ranks and the Maps block come from the same Google searches as the overviews ({date}).",
+      "resultsReasked": "Ranks and the Maps block come from Google searches made again on {date}, after the check; the overviews are the check’s own.",
+      "noResults": "Google’s ranks and Maps block weren’t kept for this check; they come with the next one.",
+      "namedTitle": "Whom it names",
+      "namedNone": "No overview named a business.",
+      "you": "you",
+      "unverified": "not tracked",
+      "citesTitle": "What it cites",
+      "citesNone": "The overviews cited no page.",
+      "onIt": {
+        "own": "Your site",
+        "route": "Yes: a route is known (see the plan)",
+        "none": "No known route yet: watch it"
+      },
+      "yourPages": "Your pages it cites:",
+      "changesTitle": "What to change first",
+      "changesNone": "Nothing in this check calls for a change for Google’s AI Overview.",
+      "nosnippet": "Let Google quote your pages: {count, plural, one {# page tells} other {# pages tell}} Google not to (nosnippet).",
+      "inSection": "Section {number}",
+      "mapsWhy": "Google’s Maps block shows other businesses and not you on {missing} of the {shown} searches that show one.",
+      "siteWhy": "cited in {k} of the {n} overviews.",
+      "pageWhy": "for {count, plural, one {# question} other {# questions}} whose overview names others and not you, where your site isn’t on Google’s first page.",
+      "researchTitle": "Why the overview names them, not you",
+      "questionsShow": "Every question ({count})",
+      "questionsHide": "Hide the questions",
+      "overview": {
+        "none": "No overview",
+        "namesYou": "Names you",
+        "names": "Names {names}",
+        "nobody": "Names no business"
+      },
+      "maps": {
+        "none": "No Maps block",
+        "you": "you’re in it",
+        "notYou": "you’re not in it"
+      },
+      "notInFirst": "not in the first {count}",
+      "rankNote": "A place is among Google’s regular results on the same page. A site we don’t track is looked for in the first {top} results, yours and your competitors’ in the first {kept}."
     },
     "versus": {
       "ahead": "You lead · {rival} {count}",
@@ -911,6 +979,8 @@
       "other": "Appear on {domain}",
       "fact": "Correct a wrong fact in AI’s answers",
       "content": "Write a page about “{topic}”",
+      "contentGoogle": "Write a page about “{topic}” for Google’s AI Overview",
+      "googleProfile": "Claim and complete your Google Business Profile",
       "ai_bots_blocked": "Open your site to AI search bots",
       "prices_as_images": "Write prices as text, not images",
       "no_business_markup": "Add business markup to your site",
@@ -5169,6 +5239,10 @@
           "title": "Let your important pages be indexed",
           "text": "These pages ask search engines not to index them (noindex), so they stay out of the results AI search relies on. Remove noindex wherever the page should be found."
         },
+        "nosnippet": {
+          "title": "Let Google quote your pages",
+          "text": "These pages tell Google not to quote them (nosnippet or max-snippet:0), so its AI Overview can't use their words, nor can its results show a snippet. Remove that rule from every page that should be quoted."
+        },
         "thin": {
           "title": "Give these pages real text",
           "text": "These pages have almost no text a crawler can read. Add a few paragraphs in plain words on what the page offers."
@@ -5234,6 +5308,7 @@
     "issues": {
       "unreachable": "Doesn't open",
       "noindex": "noindex",
+      "nosnippet": "nosnippet",
       "thin": "Almost no text",
       "no_title": "No title",
       "weak_title": "Weak title",

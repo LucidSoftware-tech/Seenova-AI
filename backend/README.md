@@ -418,6 +418,24 @@ slots' surface is `serp_api`, their location `serp_location`; its answers are co
 scope card leaves it out of "not checked yet". The first check asks fifteen at a time so its searches run beside the
 others. Tests: `tests/test_serp.py`.
 
+**Google's AI Overview as advice** (5 Dec 2026, `app/overview.py`; the user's 30 Nov "SEO recommendations for AI
+Overview", built as "Numbers, then actions" in the report and its actions). The same search returns Google's whole
+results page; since 5 Dec each check keeps, per buyer question searched, Google's results in their order (the first 50)
+and its Google Maps block (`serp.page_of`, `runs.google`: overview or not, no extra cost). A check made before is filled
+in by `python -m app.admin google <project>` (the questions searched again, about $0.004 each, `reasked` with its date;
+the check's answers stay). The data object holds the first 20 results and any of a tracked brand's site further down
+(`wave.google`), and `metrics.google_aio` counts, each over its denominator: the searches and the overviews shown, the
+overviews naming and citing the client, whom they name and what they cite (once an overview, with the site's type and
+whether a route onto it is known), the questions where the client's site is on Google's first page, the searches whose
+Maps block shows it, and every question's row. The research also takes the overview's own lost questions (it names
+others and not the client, with the pages it cited; `runs.research.google`, served as `googleResearch`), reusing a
+comparison the common research made of the same page. Actions (`fixes.google_suggested`, spec §7): Google Business
+Profile (a listing on maps.google.com, the seed list's route) when the Maps block shows other businesses and not the
+client, merged into that listing when the answers cite Google Maps too; a page about a topic for the overview when its
+questions name others and not the client, the client isn't on Google's first page and the research found missing facts
+(judged on the overview's answers alone). The website reading flags a page that tells Google not to quote it
+(`nosnippet`, `max-snippet:0`, in `robots` or `googlebot`). Tests: `tests/test_overview.py`.
+
 **The rerun** (30 Nov 2026, `app/rerun.py`; the user: "make it available for pro users daily one rerun"; asked, they
 chose one a day of up to 10 questions, about $1.30 each, since a full Pro check is about $6-7). A project on Pro or
 Enterprise that is paid, and the team's accounts (`TEAM_EMAILS`) on any of theirs, may ask up to `RERUN_MAX` (10) of

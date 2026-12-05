@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session as Db
 
-from . import domains, engines, metrics, projects, research, website
+from . import domains, engines, metrics, overview, projects, research, website
 from .db import Action, Answer, Brand, Mention, Project, Prompt, Run, SessionLocal, WrongFact, now
 from .engines import web
 from .firstrun import STR, arr, obj
@@ -103,7 +103,8 @@ def missing_facts(report: Dict[str, Any], prompt_ids: List[str], most: int = 6) 
     """What the research found the rivals' cited pages state and the client's site doesn't, for these questions: each
     fact once, with its quote, the business and the page (`research`, 23 Nov 2026)."""
     found: List[Dict[str, Any]] = []
-    for item in report.get("research") or []:
+    # The research over every assistant, then Google's AI Overview's own (5 Dec 2026)
+    for item in (report.get("research") or []) + (report.get("googleResearch") or []):
         if item.get("status") != "compared" or item["promptId"] not in prompt_ids:
             continue
         for fact in item.get("missing") or []:
@@ -168,6 +169,8 @@ def suggested(db: Db, project: Project, report: Dict[str, Any]) -> List[Dict[str
             continue
         ids = [result["prompt"]["id"] for result in theirs if any(_others_named(answer, client) for answer in result["answers"])]
         found.append({"key": f"content:{topic.casefold()}", "kind": "content", "details": {"topic": topic, "url": None, "pageType": None, "brief": None, "missing": missing_facts(report, ids)}, "impact": "high" if len(ids) > 1 else "medium", "promptIds": ids})
+
+    found += google_suggested(db, project, report, found)
 
     for check in project.site_checks or []:
         if not check.get("passed"):
@@ -271,7 +274,13 @@ def _allowed_now(db: Db, project: Project, actions: List[Action], brands: List[B
         own_id = next(brand.id for brand in brands if brand.own)
         for action in pages:
             topic = str((action.details or {}).get("topic") or "")
-            if not content_allowed([result for result in report["prompts"] if result["prompt"]["topic"] == topic], own_id, rivals_ids):
+            results = [result for result in report["prompts"] if result["prompt"]["topic"] == topic]
+            # A page for Google's AI Overview (5 Dec 2026) is judged on the overview's answers alone: the other
+            # assistants may name the client there
+            engine = (action.details or {}).get("engine")
+            if engine:
+                results = [{**result, "answers": [answer for answer in result["answers"] if answer["engine"] == engine]} for result in results]
+            if not content_allowed(results, own_id, rivals_ids):
                 refused.add(action.id)
     untouched = [action for action in actions if action.kind == "listing" and action.status == "new"]
     if not untouched:
@@ -490,6 +499,54 @@ def _evidence(results: List[Dict[str, Any]], missing: Optional[List[Dict[str, An
     if missing:
         lines += ["What their pages state and the client's site doesn't:"] + [f"- {fact['fact']['en']} ({fact['rival']}: \"{fact['quote']}\")" for fact in missing]
     return "\n".join(lines)
+
+
+def google_suggested(db: Db, project: Project, report: Dict[str, Any], found: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """What Google's AI Overview and the results page around it call for (5 Dec 2026, the AI Overview advice), by the
+    spec's action rules (§7):
+    - Google Business Profile (third-party placement, a route from our checked list): Google's Maps block shows other
+      businesses and not the client on a search of the check;
+    - a page about a topic (owned content): its questions' overview names others and not the client, the client's site
+      isn't on Google's first page for them, and the research found facts the cited pages give and the client's site
+      doesn't (no found fact, no action). A topic that has its page already (`content:<topic>`) gets these facts there,
+      through `missing_facts`."""
+    run = db.scalar(select(Run).where(Run.project_id == project.id, Run.status == "done", Run.kind != "rerun").order_by(Run.collected_at.desc()).limit(1))
+    pages = ((run.google or {}).get("questions") or {}) if run else {}
+    keys = {item["key"] for item in found}
+    added: List[Dict[str, Any]] = []
+    if pages:
+        brands = projects.brands_of(db, project.id)
+        site = lambda brand: {"id": brand.id, "name": brand.name, "aliases": list(brand.aliases or []), "sites": [brand.domain] if brand.domain else []}  # noqa: E731
+        client = next(brand for brand in brands if brand.own)
+        gap = overview.maps_gap(pages, site(client), [site(brand) for brand in brands if not brand.own])
+        seed = domains.seeded("maps.google.com")
+        existing = next((item for item in found if item["key"] == "listing:maps.google.com"), None)
+        if gap["missing"] and existing is not None:
+            # The answers cite Google Maps too: the same action, which gets the Maps block's facts and its searches
+            existing["details"]["maps"] = {"shown": len(gap["shown"]), "missing": len(gap["missing"])}
+            existing["promptIds"] = list(dict.fromkeys(gap["missing"] + list(existing["promptIds"])))
+            if len(gap["missing"]) >= 3:
+                existing["impact"] = "high"
+        elif gap["missing"] and seed and seed[1]:
+            added.append(
+                {
+                    "key": "listing:maps.google.com",
+                    "kind": "listing",
+                    "details": {"domain": "maps.google.com", "sourceType": domains.kind(seed[0]), "domainType": seed[0], "route": seed[1], "answers": len(gap["missing"]), "competitorIds": gap["rivals"], "maps": {"shown": len(gap["shown"]), "missing": len(gap["missing"])}},
+                    "impact": "high" if len(gap["missing"]) >= 3 else "medium",
+                    "promptIds": gap["missing"],
+                }
+            )
+        own = [client.domain] if client.domain else []
+        lost = [item for item in report.get("googleResearch") or [] if item.get("status") == "compared" and item.get("missing")]
+        off_page_one = [item for item in lost if (overview.best_rank(pages.get(item["promptId"]) or {}, own) or overview.KEPT + 1) > metrics.GOOGLE_PAGE_ONE]
+        topic_of = {result["prompt"]["id"]: result["prompt"]["topic"] for result in report["prompts"]}
+        for topic in dict.fromkeys(topic_of.get(item["promptId"]) or "" for item in off_page_one):
+            if not topic or f"content:{topic.casefold()}" in keys:
+                continue
+            ids = [item["promptId"] for item in off_page_one if topic_of.get(item["promptId"]) == topic]
+            added.append({"key": f"content:{topic.casefold()}", "kind": "content", "details": {"topic": topic, "url": None, "pageType": None, "brief": None, "missing": missing_facts(report, ids), "engine": "google_aio"}, "impact": "high" if len(ids) > 1 else "medium", "promptIds": ids})
+    return added
 
 
 def after_creation(project_id: str, run_id: str) -> None:

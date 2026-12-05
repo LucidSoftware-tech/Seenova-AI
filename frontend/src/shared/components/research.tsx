@@ -10,9 +10,11 @@ const LANGUAGES = ["uz", "ru", "en"] as const;
 export const researchOrder = (findings: ResearchFinding[]) => [...findings.filter((finding) => finding.status === "compared"), ...findings.filter((finding) => finding.status !== "compared")];
 
 /** A finding's questions shown: the report may be narrowed to a language or a topic. */
-export const researchShown = (report: Report) => {
+export const researchShown = (report: Report, scope: "all" | "google" = "all") => {
   const shown = new Set(report.prompts.map((result) => result.prompt.id));
-  return report.research ? report.research.filter((finding) => shown.has(finding.promptId)) : null;
+  // "google": the same research on Google's AI Overview alone, its questions that name others and not the client (5 Dec 2026)
+  const items = scope === "google" ? report.googleResearch : report.research;
+  return items ? items.filter((finding) => shown.has(finding.promptId)) : null;
 };
 
 /**
@@ -24,11 +26,12 @@ export const researchShown = (report: Report) => {
  * `look`: "paper" in the report (square, ruled), "app" on the Competitors page (30 Nov 2026, the user: "why the AI is
  * choosing for competitors" belongs where the competitors are, not only in the report).
  */
-export function Research({ report, look = "paper" }: { report: Report; look?: "paper" | "app" }) {
+export function Research({ report, look = "paper", scope = "all" }: { report: Report; look?: "paper" | "app"; scope?: "all" | "google" }) {
   const t = useTranslations("Report.research");
-  const findings = researchShown(report);
+  const findings = researchShown(report, scope);
+  const google = scope === "google";
   if (findings === null) return <p className="text-sm text-pretty text-muted-foreground">{t("notYet")}</p>;
-  if (findings.length === 0) return <p className="text-sm text-pretty text-muted-foreground">{t("none")}</p>;
+  if (findings.length === 0) return <p className="text-sm text-pretty text-muted-foreground">{t(google ? "noneGoogle" : "none")}</p>;
   const compared = findings.filter((finding) => finding.status === "compared");
   const facts = compared.reduce((sum, finding) => sum + (finding.missing?.length ?? 0), 0);
 
@@ -41,7 +44,7 @@ export function Research({ report, look = "paper" }: { report: Report; look?: "p
       {unread ? (
         <p className="text-sm text-pretty">{t("siteUnreadable")}</p>
       ) : (
-        <p className="text-sm text-pretty">{t("summary", { compared: compared.length, lost: findings.length, facts })}</p>
+        <p className="text-sm text-pretty">{t(google ? "summaryGoogle" : "summary", { compared: compared.length, lost: findings.length, facts })}</p>
       )}
       <ol className="flex flex-col gap-3">
         {researchOrder(findings).map((finding, index) => (
