@@ -44,6 +44,8 @@ export function Accuracy({ report, metrics }: { report: Report; metrics: WaveMet
   const split = TONES.map(({ tone: key, color }) => ({ tone: key, color, count: tone.counts[key] ?? 0 }));
   const { claims } = metrics;
   const checked = claims.statements > 0;
+  // Answers whose check against the owner's facts failed: never "none found" while any
+  const unchecked = report.factsUnchecked ?? 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -111,11 +113,18 @@ export function Accuracy({ report, metrics }: { report: Report; metrics: WaveMet
         </div>
 
         <BlockTitle count={report.wrongFacts.length > 0 ? report.wrongFacts.length : undefined}>{t("factsTitle")}</BlockTitle>
-        {report.wrongFacts.length === 0 ? (
-          <p className="flex items-start gap-2 text-sm">
-            {(checked || report.factsChecked !== false) && <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-positive" />}
-            {t(checked || report.factsChecked !== false ? "none" : "notChecked")}
+        {unchecked > 0 && (
+          <p data-block="facts-unchecked" className="text-sm text-pretty">
+            {t("unchecked", { count: unchecked })}
           </p>
+        )}
+        {report.wrongFacts.length === 0 ? (
+          unchecked === 0 && (
+            <p className="flex items-start gap-2 text-sm">
+              {(checked || report.factsChecked !== false) && <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-positive" />}
+              {t(checked || report.factsChecked !== false ? "none" : "notChecked")}
+            </p>
+          )
         ) : (
           <ReportCard className="@container">
             <ReportTable

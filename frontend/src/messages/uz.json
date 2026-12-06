@@ -313,6 +313,7 @@
       "factsTitle": "Notoʻgʻri faktlar",
       "none": "Bu tekshiruvda notoʻgʻri fakt topilmadi.",
       "notChecked": "Bu tekshiruvda AI aytganlari hali saytingiz bilan solishtirilmagan.",
+      "unchecked": "Bu tekshiruvda sizni tilga olgan {count} ta javobni faktlaringiz bilan solishtirib boʻlmadi. Bu savollar boʻyicha avval topilgan notoʻgʻri faktlar qayta tekshirilmaguncha roʻyxatda qoladi.",
       "says": "AI aytadi",
       "correct": "Aslida (saytingizda)",
       "where": "Qayerda aytilgan",
@@ -410,6 +411,7 @@
       "factNew": "Yangi: “{claim}”",
       "factsNone": "Bu hafta yangi notoʻgʻri fakt topilmadi.",
       "factsNotChecked": "Notoʻgʻri faktlar hali tekshirilmagan.",
+      "factsUnchecked": "Bu safar {count} ta javobni faktlaringiz bilan solishtirib boʻlmadi.",
       "doneNone": "Bu hafta bajarilgan deb belgilangan harakat yoʻq.",
       "doneNote": "Ularning taʼsiri keyingi tekshiruvlarda koʻrinadi.",
       "sameWay": "Oldingi tekshiruv ({date}) bilan solishtirildi, u xuddi shunday soʻralgan: har birida {answers} ta javob.",
@@ -449,6 +451,7 @@
       "accuracyFacts": "U siz haqingizda {count} ta notoʻgʻri fakt aytadi.",
       "accuracyClean": "Siz haqingizda notoʻgʻri fakt topilmadi.",
       "accuracyNotChecked": "Notoʻgʻri faktlar hali tekshirilmagan.",
+      "accuracyUnchecked": "{count} ta javobni faktlaringiz bilan solishtirib boʻlmadi.",
       "accuracyNotNamed": "AI sizni tilga olmayapti, shuning uchun bahoni hozircha oʻlchab boʻlmaydi.",
       "smallSample": "Bu kichik namuna: bitta javob ham hisobni sezilarli oʻzgartiradi.",
       "competitionNobody": "Bu javoblarda kuzatilayotgan brendlardan hech biri tilga olinmagan: yetakchi yoʻq.",
@@ -3814,7 +3817,8 @@
       "correct": "Aslida",
       "found": "Birinchi topilgan: {date}",
       "fix": "Qanday tuzatish",
-      "none": "Bu tekshiruvda AI siz haqingizda notoʻgʻri gap aytmadi."
+      "none": "Bu tekshiruvda AI siz haqingizda notoʻgʻri gap aytmadi.",
+      "unchecked": "Bu tekshiruvda sizni tilga olgan {count} ta javobni faktlaringiz bilan solishtirib boʻlmadi. Bu savollar boʻyicha avval topilgan notoʻgʻri faktlar qayta tekshirilmaguncha roʻyxatda qoladi."
     },
     "unverified": {
       "title": "Saytingizda yoʻq — tekshirib chiqing",

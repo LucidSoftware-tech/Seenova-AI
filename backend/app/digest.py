@@ -178,9 +178,10 @@ def render(built: Dict[str, Any], computed: Dict[str, Any], language: str, link:
     if previous is None:
         lines.append(words["first"])
     else:
-        # The questions asked on the same assistant in both checks, and the answers each check has on them
+        # The questions asked on the same assistant in both checks, in the same words (`metrics.shared_pairs`, the report's
+        # rule), and the answers each check has on them
         then_built = previous["wave"]
-        pairs = {(answer["prompt_id"], answer["engine"]) for answer in _buyer_answers(built)} & {(answer["prompt_id"], answer["engine"]) for answer in _buyer_answers(then_built)}
+        pairs = metrics.shared_pairs(built, then_built)
         now_n = sum(1 for answer in _buyer_answers(built) if (answer["prompt_id"], answer["engine"]) in pairs)
         then_n = sum(1 for answer in _buyer_answers(then_built) if (answer["prompt_id"], answer["engine"]) in pairs)
         if not pairs:

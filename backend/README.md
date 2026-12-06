@@ -179,8 +179,15 @@ page's brief, 413 seconds, $1.63; `PLAN.md`, change log). `python -m app.weekly`
 checks every project, `--project <id>` one. It asks each tracked question to every assistant with a key,
 `RUN_SAMPLES` times (default 1), five at a time, a failed one twice more; reads the answers as a first run does;
 gathers the spellings of each business with the tracked brands' names among them; keeps what earlier checks
-found about each cited site and reads the five most cited new ones. With `FIRST_RUN_REPLAY=true` it asks
-nobody and saves the project's latest check again as a new one: that is how it was first tried. On the server
+found about each cited site and reads the five most cited new ones. Each answer is saved the moment it comes, with the
+pages it cited, and read after (`_save_answer`, `_read`); a reading that fails is asked again after a pause, twice
+(`engines.read_again`, 20 and 60 s), and one that still fails ends the check "unread", its answers kept, the team's alert
+saying how to finish it: `python -m app.weekly --reread <run>` reads them again, asking nobody, then asks the brand
+questions and sends the report as a check does (6 Dec 2026, the audit's second review: one reading that failed rolled
+the whole check back, its answers paid for and lost while the slot log said they had come). A check that broke off while
+asking stays "internal". The free check reads its answers the same way, asked again after a pause. With
+`FIRST_RUN_REPLAY=true` it asks nobody and saves the project's latest check again as a new one: that is how it was first
+tried. On the server
 the timer `geo-weekly` starts it every day at 01:00 UTC (installed 15 Nov; it checks only paid projects due that
 day: the user's own site from 16 Nov, none since 22 Nov 2026, when it went back to a trial), with `WEEKLY_RUNS=true`
 so the report names the next check.
@@ -197,12 +204,18 @@ site only when a page of it names two or more tracked competitors; at most eight
 topic whose questions name competitors and never the client, a fix for each failed site check, a correction
 for each wrong fact. An action's `key` never changes, so the client's status survives the next check; an
 untouched suggestion that is no longer called for goes. Proof: the client's visibility on the action's
-questions in the last check before it was done and in the latest one, over the assistants that answered them in both,
-and none while either check has no such answer (6 Dec 2026: a check that didn't ask them read as a fall to 0 of 0). Two parts use a model and run only
+questions in the last check before it was done and in the latest one, over the questions both answered on the same
+assistant, asked in the same words, and none while the two share no such answer (6 Dec 2026: a check that didn't ask them
+read as a fall to 0 of 0; the audit's second review: ChatGPT answering question A before and B after read "0 of 1 → 1 of
+1"). Two parts use a model and run only
 inside a live weekly check: the briefs of content actions (also when a page is added by hand), which first ran
 in the live check of 16 Nov, and wrong facts against the owner's facts (each answer that names the client, read
 against the facts in Sozlamalar › Faktlar; `Report.factsChecked` says whether it happened), which **has never
-run**: Standard keeps no facts, and no Pro project has been checked.
+run**: Standard keeps no facts, and no Pro project has been checked. A reading of it that fails is asked again after a
+pause; one that still fails leaves the check unchecked (`facts_checked` false, `Report.factsUnchecked` the answers it
+couldn't check, and no page says "none found" while any), and the wrong facts the check before found on that question
+stay listed with this one (6 Dec 2026, the audit's second review: a failed reading recorded a clean check, and a wrong
+fact found before left the report as if corrected).
 
 **The report's delivery** (`app/delivery.py`, 15 Nov 2026). `GET /projects/{id}/report`,
 `/reports/{runId}` and `/actions` answer without login: the report's page is the link a client shares, and the
@@ -267,8 +280,9 @@ report, until the project changes. Tested on the baseline client's check and wit
 `tests/test_wave.py`, `tests/test_metrics.py`, `tests/test_domains.py`.
 
 **The check against the one before** (6 Dec 2026, `metrics.change`, served in the wave's metrics as `change`; the user's
-"Make it all true"): counted only over the answers both checks share, the questions asked on the same assistant in both
-(spec §4.15's matched questions). What each check asked, whether the two were asked alike (the settings hash), and on
+"Make it all true"): counted only over the answers both checks share, the questions asked on the same assistant in both,
+in the same words (`shared_pairs`, which the digest uses too; spec §4.15's matched questions; a question reworded between
+the two isn't compared, the audit's second review). What each check asked, whether the two were asked alike (the settings hash), and on
 the shared answers the client's and every tracked brand's count and the sites whose citations moved, a move told only
 when material: 2 answers and 10 points, the digest's rule (`MATERIAL_ANSWERS`, `MATERIAL_POINTS`, kept here and read by
 `digest.py`). A move goes by its share (`move`: signed `points`, the arrow's way), its 2 answers counted on the smaller
@@ -503,14 +517,18 @@ emails kept in a list).
 **Google's AI Overview, the third assistant** (30 Nov 2026, `app/serp.py`; the user chose "Third assistant" after the test
 of 50 questions: an overview for 34 of 49, `backend/pilot/README.md`). With `google_aio` in `ANSWER_ENGINES` and
 DataForSEO's login set, every buyer and brand question is also searched on Google from the customer's place (the city in
-DataForSEO's list of the country, else the country, read once a country), in the question's language, desktop, live mode,
+DataForSEO's list of the country, else the country, read once a country: `serp.place_of`), in the question's language, desktop, live mode,
 the AI Overview loaded (40 to 60 s a search, $0.002 without an overview, $0.004 with one). The overview's Markdown is
 cleaned of Google's marks (the highlight's "[Начало выделения]"..., the citations "[[1]](link)", a link keeps its words)
 and its cited pages, once each, are followed from Google's `google.com/goto` links to their pages. When Google shows no
 overview the slot is `excluded` with the reason `no_ai_overview` (spec §9.1: an outcome, not a failure), paid for and
 never asked again; a call refused as unverified (40104) or failed on Google's side (40101) is asked again, uncharged. Its
-slots' surface is `serp_api`, their location `serp_location`; its answers are counted like the others', and the report's
-scope card leaves it out of "not checked yet". The first check asks fifteen at a time so its searches run beside the
+slots' surface is `serp_api`, their location `serp_location`, where the search was really made from (`slots.searched_from`:
+the city when DataForSEO's list has it, else the country with no city), since a project keeps its city as its website
+writes it ("Ташкент") and the list knows "Tashkent" only: every call is told a city of ours by its English name
+(`places.english`), as the first check always was (6 Dec 2026, the audit's second review: the weekly checks searched from
+the whole country and logged the city); its answers are counted like the others', and the report's scope card leaves it
+out of "not checked yet". The first check asks fifteen at a time so its searches run beside the
 others. Tests: `tests/test_serp.py`.
 
 **Google's AI Mode, the fourth assistant** (5 Dec 2026, `serp.ask_ai_mode`; the user's "Add it" after the test of 50

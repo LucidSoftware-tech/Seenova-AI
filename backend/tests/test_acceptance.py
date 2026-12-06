@@ -312,6 +312,28 @@ def test_a_check_naming_only_businesses_not_tracked_says_who(db: Any, site: Any,
 
 
 @page
+def test_a_fact_check_that_failed_reads_as_not_checked(db: Any, site: Any, baseline: Dict[str, Any]) -> None:
+    """The audit's second review of 6 Dec 2026: answers whose check against the owner's facts failed left the report
+    saying "No wrong fact was found in this check". The report says how many couldn't be checked, never "none found"."""
+    import empty_check
+    from sqlalchemy import select
+
+    from app.db import Run
+
+    project_id = empty_check.make(db, baseline["tables"]["projects"][0]["user_id"])
+    try:
+        run = db.scalar(select(Run).where(Run.project_id == project_id))
+        run.facts_checked, run.facts_unchecked = False, 2
+        db.commit()
+        shown = site.page(f"/en/projects/{project_id}/report")
+        assert "2 answers naming you couldn’t be checked against your facts" in shown.block("facts-unchecked").text
+        assert "2 answers couldn’t be checked against your facts." in shown.text
+        assert "No wrong fact was found" not in shown.text and "No wrong facts about you were found" not in shown.text
+    finally:
+        empty_check.remove(db, project_id)
+
+
+@page
 def test_the_pdf_numbers_its_sections_without_gaps(site: Any, baseline: Dict[str, Any], tmp_path: Any) -> None:
     """The printed report (0.9 checks the paper too): its section titles, written in capitals, run 1, 2, 3...
     without a gap, read from the PDF Chrome prints of the report's page."""

@@ -36,7 +36,7 @@ def dataforseo(monkeypatch: Any) -> List[Dict[str, Any]]:
     """DataForSEO's replies, given in order; the place list is Tashkent's; Google's links lead to a stand-in page."""
     replies: List[Dict[str, Any]] = []
     monkeypatch.setattr(serp, "settings", dataclasses.replace(serp.settings, dataforseo_login="stand-in", dataforseo_password="stand-in"))
-    monkeypatch.setattr(serp, "location_code", lambda country, city: 1028523)
+    monkeypatch.setattr(serp, "place_of", lambda country, city: {"code": 1028523, "country": "UZ", "city": "Tashkent"})
     monkeypatch.setattr(serp, "_landing", lambda url: "https://standin.example/bots" if "google.com/goto" in url else url)
     monkeypatch.setattr(serp, "_call", lambda path, body=None, timeout=0: replies.pop(0))
     monkeypatch.setattr(serp.time, "sleep", lambda seconds: None)

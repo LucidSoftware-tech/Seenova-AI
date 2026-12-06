@@ -13,8 +13,12 @@ def test_a_project_without_a_city_is_asked_from_its_markets_main_city() -> None:
     assert places.place("UZ", "") == ("UZ", "Tashkent", "Asia/Tashkent")
     assert places.place("KZ", None) == ("KZ", "Almaty", "Asia/Almaty")
     assert places.place("KG", " ") == ("KG", "Bishkek", "Asia/Bishkek")
-    # Its own city wins; a country with no main city here is told the country alone
-    assert places.place("UZ", "Samarqand") == ("UZ", "Samarqand", "Asia/Tashkent")
+    # Its own city wins, told in English when it is one of ours, as the first check tells it (the audit's second review,
+    # 6 Dec 2026: a project keeps "Ташкент", which Google's places don't know); another as written; a country with no
+    # main city here is told the country alone
+    assert places.place("UZ", "Samarqand") == ("UZ", "Samarkand", "Asia/Tashkent")
+    assert places.place("UZ", "Ташкент") == places.place("UZ", "Toshkent shahri") == ("UZ", "Tashkent", "Asia/Tashkent")
+    assert places.place("UZ", "Chirchiq") == ("UZ", "Chirchiq", "Asia/Tashkent")
     assert places.place("DE", "") == ("DE", "", "")
     assert weekly._place("UZ", "") == ("UZ", "Tashkent", "Asia/Tashkent")
 

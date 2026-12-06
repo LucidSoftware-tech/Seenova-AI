@@ -1154,7 +1154,9 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   app's Sources table, a site's header and verdict, the presence bar's "Sites not read"), never "No". The report's page
   and Hisobotlar read the data object first, then that check's own report (`getRunReport`), so a page never shows two
   checks and a question archived since stays in it, in the words the check asked it. The answers' CSV is no longer
-  `….csv.csv`, and a cell that starts like a formula keeps a leading apostrophe (`toCsv`).
+  `….csv.csv`, and a cell that starts like a formula keeps a leading apostrophe (`toCsv`). Its second review, the same
+  day: answers whose check against the owner's facts failed (`Report.factsUnchecked`) are counted in the accuracy section,
+  the summary, "what changed" and the Wrong facts page, never read as "none found".
 
 The sections are drawn by one component (`ReportBody`), so the shared report and Hisobotlar's report page never
 differ.

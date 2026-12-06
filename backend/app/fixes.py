@@ -256,8 +256,10 @@ def brand_facts(db: Db, project: Project) -> None:
                     details={"claim": statement["text"], "correct": statement["correct"], "question": view.get("question"), "engine": view.get("name")},
                 )
                 db.add(fact)
-    # The answers about the business were compared with its website: "none found" is now a finding
-    run.facts_checked = True
+    # The answers about the business were compared with its website: "none found" is now a finding, unless the check of
+    # its answers against the owner's facts failed (`check_facts`): then not every answer was checked
+    if run.facts_checked is not False:
+        run.facts_checked = True
     db.flush()
 
 
@@ -288,9 +290,11 @@ def sync(db: Db, project: Project) -> None:
 
 def _proof(db: Db, project: Project, action: Action, runs: List[Run], client: Brand) -> Optional[Dict[str, Any]]:
     """Fix → proof: the client's visibility on the action's questions in the last check before it was done, and in the
-    latest one, over the assistants that answered them in both; none while either check has no such answer. 6 Dec 2026,
-    the audit: a later check that didn't ask the questions read as a fall to 0% (0 of 0), and one asked on another
-    assistant compared other answers."""
+    latest one, over the questions both answered on the same assistant, asked in the same words (as "what changed"
+    compares two checks, `metrics.shared_pairs`); none while the two share no such answer. 6 Dec 2026, the audit: a later
+    check that didn't ask the questions read as a fall to 0% (0 of 0), and one asked on another assistant compared other
+    answers; its second review: the same assistant answering question A before and question B after read "0 of 1 → 1 of
+    1" over answers to different questions."""
     if action.status != "done" or action.done_at is None or not action.prompt_ids:
         return None
     before = [run for run in runs if run.collected_at <= action.done_at]
@@ -298,17 +302,20 @@ def _proof(db: Db, project: Project, action: Action, runs: List[Run], client: Br
     if not before or not after:
         return None
 
-    def answers_of(run: Run) -> List[Tuple[str, str]]:
-        return [(row.id, row.engine) for row in db.scalars(select(Answer).where(Answer.run_id == run.id, Answer.prompt_id.in_(action.prompt_ids)))]
+    def answers_of(run: Run) -> List[Tuple[str, str, str]]:
+        return [(row.id, row.prompt_id, row.engine) for row in db.scalars(select(Answer).where(Answer.run_id == run.id, Answer.prompt_id.in_(action.prompt_ids)))]
 
     then, latest = answers_of(before[-1]), answers_of(after[-1])
-    engines = {engine for _, engine in then} & {engine for _, engine in latest}
-    if not engines:
+    # A question reworded between the two checks is another question: compared only where both its words are known alike
+    words_then, words_now = projects.asked_words(db, project, before[-1]), projects.asked_words(db, project, after[-1])
+    pairs = {(prompt, engine) for _, prompt, engine in then} & {(prompt, engine) for _, prompt, engine in latest}
+    pairs = {(prompt, engine) for prompt, engine in pairs if prompt not in words_then or prompt not in words_now or words_then[prompt][0] == words_now[prompt][0]}
+    if not pairs:
         return None
 
-    def counted(answers: List[Tuple[str, str]]) -> Tuple[int, int]:
-        """The answers on those assistants, and those naming the client."""
-        ids = [answer_id for answer_id, engine in answers if engine in engines]
+    def counted(answers: List[Tuple[str, str, str]]) -> Tuple[int, int]:
+        """The answers on those questions and assistants, and those naming the client."""
+        ids = [answer_id for answer_id, prompt, engine in answers if (prompt, engine) in pairs]
         named = set(db.scalars(select(Mention.answer_id).where(Mention.answer_id.in_(ids), Mention.brand_id == client.id)))
         return len(named), len(ids)
 
@@ -516,6 +523,11 @@ def check_facts(db: Db, project: Project, run: Run, answers: List[Dict[str, Any]
     """Inside a live check: the answers that name the client, read against its facts. Returns the cost in US dollars.
 
     `answers` are the run's answers as collected: each with its `prompt` (a Prompt), `text` and `names_client`.
+
+    A reading that fails is asked again after a pause (`engines.read_again`). One that still fails leaves the check
+    unchecked (`facts_checked` False, never "none found"), and the wrong facts the check before found on that question
+    stay listed with this one: not checked again is not corrected (the audit's second review, 6 Dec 2026: a failed
+    reading recorded no wrong fact and a clean check, and a wrong fact found before left the report as if corrected).
     """
     facts = [fact for fact in project.facts or [] if fact]
     if not facts or projects.PLAN_LIMITS[project.plan]["facts"] == 0:
@@ -526,16 +538,22 @@ def check_facts(db: Db, project: Project, run: Run, answers: List[Dict[str, Any]
 
     def read(answer: Dict[str, Any]) -> Any:
         try:
-            return engines.read(FACT_RULES, f"Business: {client.name}\n\nFacts it confirmed:\n{known}\n\nQuestion: {answer['prompt'].text}\n\nAnswer:\n{answer['text']}", "wrong_facts", FACT_SCHEMA)
+            return engines.read_again(FACT_RULES, f"Business: {client.name}\n\nFacts it confirmed:\n{known}\n\nQuestion: {answer['prompt'].text}\n\nAnswer:\n{answer['text']}", "wrong_facts", FACT_SCHEMA)
         except engines.EngineError as error:
             print(f"fixes: facts not checked on an answer: {error}")
-            return {"wrong": []}, 0.0
+            return None, 0.0
 
     cost = 0.0
+    failed = 0
+    unchecked = set()
     saved = {fact.claim.casefold(): fact for fact in db.scalars(select(WrongFact).where(WrongFact.project_id == project.id))}
     with ThreadPoolExecutor(max_workers=6) as pool:
         for answer, (found, usd) in zip(about, pool.map(read, about)):
             cost += usd
+            if found is None:
+                failed += 1
+                unchecked.add(answer["prompt"].id)
+                continue
             for wrong in found["wrong"]:
                 claim = " ".join(wrong["claim"].split())
                 if not claim:
@@ -546,7 +564,13 @@ def check_facts(db: Db, project: Project, run: Run, answers: List[Dict[str, Any]
                 else:
                     saved[claim.casefold()] = fact = WrongFact(project_id=project.id, claim=claim, correct=" ".join(wrong["correct"].split()), prompt_id=answer["prompt"].id, first_run_id=run.id, last_run_id=run.id)
                     db.add(fact)
-    run.facts_checked = True
+    if unchecked:
+        # The check before's wrong facts on a question this one couldn't check stay open with it
+        before = db.scalar(select(Run.id).where(Run.project_id == project.id, Run.status == "done", Run.id != run.id).order_by(Run.collected_at.desc()).limit(1))
+        for fact in saved.values():
+            if before and fact.last_run_id == before and fact.prompt_id in unchecked:
+                fact.last_run_id = run.id
+    run.facts_checked, run.facts_unchecked = not failed, failed
     db.flush()
     return cost
 
