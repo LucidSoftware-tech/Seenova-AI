@@ -86,8 +86,8 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-summary-story`, not committed:** the summary leads with the businesses AI
-names most when they aren't tracked ("Done", 6 Dec).
+**The latest work (6 Dec), on the branch `report-summary-story`, merged and pushed (frontend only), looked at live:** the
+summary leads with the businesses AI names most when they aren't tracked ("Done", 6 Dec).
 
 **The work before it (6 Dec), on the branch `report-sections-4-8`, merged and pushed (frontend only), looked at live:** section 4
 shows per assistant only what to act on, the matching statements folded; section 8 no longer repeats section 6's research
@@ -337,8 +337,8 @@ that is committed.
 
 ## Done (newest first; the latest of 6 December 2026)
 
-- **Built, waiting for the user's look: the summary tells the real story (6 Dec), on the branch `report-summary-story`,
-  not committed (frontend only).** Asked "what else can be improved in the report", I measured the live report of the
+- **Built, waiting for the user's look: the summary tells the real story (6 Dec), on the branch `report-summary-story`;
+  merged and pushed the same day (the user: "Commit, push, check live"; frontend only).** Asked "what else can be improved in the report", I measured the live report of the
   user's own platform and offered four; the user chose "Summary: the real story". It ranked the client 4th against its
   tracked competitors (three of them "ahead · 2/40") while the names AI gave most were not tracked (an AI assistant in
   10 of 40 answers, three other platforms in 8 and 7), said only halfway down. Now, whenever AI names
@@ -348,7 +348,11 @@ that is committed.
   ones you track: <name> (10), <name> (8), … of 40 answers. Your tracked competitors appear in at most 2 answers.";
   "Named by AI in your place" marks each name "not tracked" and says to add the ones that
   compete in Competitors. Every number from the data object (`providers`, `brands`). Texts in the three languages,
-  formatted; type check and linter clean. Not looked at yet: on the live report after a push. Not done of the four
+  formatted; type check and linter clean. Looked at on the live report of the user's platform: the headline's tag, the
+  competition area, the conclusion and the names marked as written; seen there and changed: the visibility area's tag
+  still compared with the tracked competitors (the same count as the headline against another rival), now the same as
+  the headline's. Seen, not changed (the user didn't choose it): the week's highlights still say "You rose to 4th
+  place" from the comparison with a check asked on two assistants. Not done of the four
   offered: an honest "What changed" (it compares a two-assistant check with a four-assistant one), the conclusion first
   (the scope card before section 1 takes 860 px on a desktop, 1,280 on a phone), section 6 shorter (a quarter of the
   phone report), and the printed version checked. No new variable, no backend change.
