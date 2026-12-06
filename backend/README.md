@@ -482,6 +482,27 @@ answers), not as reworded since; a first check before the slot log matched its q
 reworded later lost its answers. The report's page and Hisobotlar read the data object first and then that check's own
 report, so a page never shows two checks. The app's pages still read the latest check without the archived questions.
 
+**A check's report as it was issued** (6 Dec 2026, the audit's last finding; `fixes.issue`, `projects.view_of`, the column
+`runs.issued`, added at start). A report of an earlier check read the project as it is today, so it changed after it was
+sent: on the baseline, a competitor removed after the check left its report and its data object (6 brands, then 5), one
+added later was counted in it (named in 8 of its 15 answers), a question moved to another topic showed there, a wrong fact
+found again a week later left it (only the wrong facts whose last check it was were read), and its plan was always
+today's. Now the last step after a check (`after_check`, once its plan is made) issues its report: `runs.issued` keeps
+`{at, brands, prompts, wrongFacts, actions}` as they stand, and every report of the check reads them there: its own report
+(`GET /projects/{id}/reports/{run}`), its data object and the comparison with the check before (`GET .../waves/{run}`,
+the check before read with this one's brands), its digest, the Free Snapshot, the email, and its plan
+(`GET /projects/{id}/actions?run=`, which the report's page and a report in Hisobotlar ask for; `issuedAt` in the report
+says when, and the plan's section prints it). The app's pages read the project as it is now (`report` without `run_id`,
+`/actions` without `run`). A wrong fact counts for every check from its first finding to its last
+(`projects._facts_found`). A competitor no longer tracked keeps its row (`brands.removed_at`) and its answers keep its
+id, so a report issued while it was tracked still counts it; tracked again, the same row comes back with its answers. A
+competitor tracked from now on claims the names its answers already hold (its numbers show at once) but never in a check
+whose report was issued with it. What stays live: the sites' types, the translations, the project's own texts. Checks
+made before 6 Dec 2026 have nothing kept until `python -m app.admin issue all` keeps each as its report then read (free).
+The team's commands that revise the latest check (`classify`, `audit`, `research`, `google`, `website`, `recheck`,
+`after`, `brandview`, `briefs`) read the project as it now stands and issue its report again; `python -m app.admin issue
+<project>` issues it again by hand.
+
 **The user's test of 23 Nov 2026.** A check that ends is saved as its account's project in the same transaction
 (`main._finish_and_save`, `projects.first_run_body`), and its `GET /first-runs/{id}` says `projectId`, so the page opens
 the dashboard; when it can't be saved (the website taken meanwhile, a plan's limit) it is only done, and "Save" on its

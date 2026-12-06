@@ -339,6 +339,7 @@
       "doneProof": "Shu savollarda tilga olinish:",
       "donePending": "Natija keyingi tekshiruvdan keyin koʻrinadi",
       "progress": "{total} ta harakatdan {done} tasi bajarildi",
+      "asOf": "Reja {date} holatiga koʻra.",
       "parts": {
         "done": "Bajarildi",
         "started": "Jarayonda",

@@ -192,8 +192,8 @@ export async function updateReportSettings(projectId: string, body: UpdateReport
   return run((m) => m.updateReportSettings(projectId, body));
 }
 
-export async function getActions(projectId: string) {
-  return run((m) => m.getActions(projectId));
+export async function getActions(projectId: string, runId?: string) {
+  return run((m) => m.getActions(projectId, runId));
 }
 
 export async function updateAction(projectId: string, actionId: string, body: UpdateActionRequest) {

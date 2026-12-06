@@ -572,6 +572,12 @@ export interface Report {
    * questions stay listed. Absent in sample data.
    */
   factsUnchecked?: number;
+  /**
+   * When this check's report was issued (6 Dec 2026, the audit's last finding): its competitors, questions, wrong facts
+   * and plan are read as they stood then, whatever changed since. Null: read as they stand (the app's pages, or a check
+   * whose steps after it haven't ended); absent in sample data.
+   */
+  issuedAt?: string | null;
   /** What each assistant said of the business by name at this check; absent in sample data. */
   brandView?: BrandView[];
   /** The assistants that answered in the latest check, whichever the report is filtered to; absent in sample data. */

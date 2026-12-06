@@ -76,11 +76,92 @@ def brand_json(brand: Brand) -> Dict[str, Any]:
 
 
 def brands_of(db: Db, project_id: str) -> List[Brand]:
-    return list(db.scalars(select(Brand).where(Brand.project_id == project_id).order_by(Brand.position)))
+    """The brands tracked now: the client and its competitors, a competitor no longer tracked left out (`removed_at`)."""
+    return list(db.scalars(select(Brand).where(Brand.project_id == project_id, Brand.removed_at.is_(None)).order_by(Brand.position)))
 
 
 def prompts_of(db: Db, project_id: str) -> List[Prompt]:
     return list(db.scalars(select(Prompt).where(Prompt.project_id == project_id).order_by(Prompt.position)))
+
+
+# --- a check's report as it was issued ------------------------------------------------------------------------------
+# The audit's last finding (6 Dec 2026): a report of an earlier check read the project as it is today, so it changed
+# after it was sent. On the baseline: a competitor removed left the check's report and its data object (6 brands, then
+# 5), one added later was counted in it (named in 8 of its 15 answers), a question moved to another topic showed there,
+# and a wrong fact found again a week later left it. Once a check's plan is made its report is issued (`fixes.issue`):
+# `runs.issued` keeps the tracked brands, the questions, the wrong facts it found and the plan, and every report of the
+# check reads them there (`view_of`). The app's pages read the project as it is now.
+
+
+class View:
+    """What a report of a check reads besides its answers: the brands it tracks, the questions, and the check as it was
+    issued (`issued`; None: read as the project is now)."""
+
+    def __init__(self, brands: List[Brand], prompts: List[Prompt], issued: Optional[Dict[str, Any]] = None) -> None:
+        self.brands, self.prompts, self.issued = brands, prompts, issued
+
+
+def _moment(value: Any) -> Optional[datetime.datetime]:
+    return datetime.datetime.fromisoformat(value).replace(tzinfo=None) if isinstance(value, str) and value else None
+
+
+def _brand_kept(brand: Brand) -> Dict[str, Any]:
+    return {"id": brand.id, "own": bool(brand.own), "name": brand.name, "aliases": list(brand.aliases or []), "domain": brand.domain, "logo": brand.logo, "position": brand.position}
+
+
+def _prompt_kept(prompt: Prompt) -> Dict[str, Any]:
+    return {
+        "id": prompt.id,
+        "text": prompt.text,
+        "language": prompt.language,
+        "topic": prompt.topic,
+        "location": prompt.location,
+        "factCheck": bool(prompt.fact_check),
+        "tags": list(prompt.tags or []),
+        "position": prompt.position,
+        "createdAt": iso(prompt.created_at),
+        "archivedAt": iso(prompt.archived_at) if prompt.archived_at else None,
+    }
+
+
+def view_of(db: Db, project: Project, run: Optional[Run]) -> View:
+    """What a report of `run` reads: what the check kept when it was issued (rows never added to the session), else the
+    project as it is now (a check whose steps after it haven't ended)."""
+    issued = run.issued if run is not None and isinstance(run.issued, dict) and run.issued.get("brands") else None
+    if issued is None:
+        return View(brands_of(db, project.id), prompts_of(db, project.id))
+    brands = [
+        Brand(id=item["id"], project_id=project.id, own=bool(item.get("own")), name=item.get("name") or "", aliases=list(item.get("aliases") or []), domain=item.get("domain") or "", logo=item.get("logo"), position=int(item.get("position") or 0))
+        for item in issued["brands"]
+    ]
+    prompts = [
+        Prompt(
+            id=item["id"],
+            project_id=project.id,
+            text=item.get("text") or "",
+            language=item.get("language") or "",
+            topic=item.get("topic") or "",
+            location=item.get("location") or "",
+            fact_check=bool(item.get("factCheck", True)),
+            tags=list(item.get("tags") or []),
+            position=int(item.get("position") or 0),
+            created_at=_moment(item.get("createdAt")) or run.collected_at,
+            archived_at=_moment(item.get("archivedAt")),
+        )
+        for item in issued.get("prompts") or []
+    ]
+    return View(sorted(brands, key=lambda brand: brand.position), sorted(prompts, key=lambda prompt: prompt.position), issued)
+
+
+def issued_part(db: Db, project: Project, run: Run) -> Dict[str, Any]:
+    """What `fixes.issue` keeps of the project for a check's report, as it is now: the tracked brands, every question
+    (archived ones too, in their words and topics) and the wrong facts the check found."""
+    return {
+        "at": iso(now()),
+        "brands": [_brand_kept(brand) for brand in brands_of(db, project.id)],
+        "prompts": [_prompt_kept(prompt) for prompt in prompts_of(db, project.id)],
+        "wrongFacts": _facts_found(db, project, run),
+    }
 
 
 def _country(value: Any) -> str:
@@ -89,8 +170,9 @@ def _country(value: Any) -> str:
     return code if len(code) == 2 and code.isalpha() else ""
 
 
-def project_json(db: Db, project: Project) -> Dict[str, Any]:
-    brands = brands_of(db, project.id)
+def project_json(db: Db, project: Project, brands: Optional[List[Brand]] = None) -> Dict[str, Any]:
+    """The project; `brands`: the ones a report of an issued check names (`view_of`), else those tracked now."""
+    brands = brands if brands is not None else brands_of(db, project.id)
     languages = sorted({prompt.language for prompt in prompts_of(db, project.id) if prompt.archived_at is None}, reverse=True)
     return {
         "id": project.id,
@@ -540,26 +622,39 @@ def _checks(db: Db, project: Project, prompt_ids: List[str], until: Optional[str
     return [_Check(run, by_run[run.id], mentions, citations) for run in runs if by_run[run.id]]
 
 
-def _wrong_facts(db: Db, project: Project, checks: List[_Check], prompt_ids: set) -> List[Dict[str, Any]]:
-    """The wrong facts the latest of these checks still found, each with when it was first found."""
-    if not checks:
-        return []
-    when = {run.id: run.collected_at for run in db.scalars(select(Run).where(Run.project_id == project.id))}
-    # The latest full check: a rerun reads no wrong facts
-    latest = next((check.run for check in reversed(checks) if check.run.status == "done"), checks[-1].run)
+def _facts_found(db: Db, project: Project, run: Run) -> List[Dict[str, Any]]:
+    """The wrong facts a check found: first found at it or before, and found again (or kept open) at it or after. A
+    later check that finds one again moves its last check on (`fixes.check_facts`, `brand_facts`), which took it out of
+    the report of the check before when only the last check's were read (6 Dec 2026, the audit's last finding)."""
+    when = {row.id: row.collected_at for row in db.scalars(select(Run).where(Run.project_id == project.id))}
+    found = [
+        (when.get(fact.first_run_id) or run.collected_at, fact)
+        for fact in db.scalars(select(WrongFact).where(WrongFact.project_id == project.id))
+        if fact.last_run_id in when and (when.get(fact.first_run_id) or run.collected_at) <= run.collected_at <= when[fact.last_run_id]
+    ]
     # One from a brand answer has no question of the project's: its own question and assistant come with it,
-    # and its claim in the three languages
+    # and its claim in the three languages. The first found first
     return [
         {
             "claim": fact.claim,
             "correct": fact.correct,
             "promptId": fact.prompt_id,
-            "foundAt": iso(when.get(fact.first_run_id, latest.collected_at)),
+            "foundAt": iso(first),
             **({"texts": {"claim": fact.details["claim"], "correct": fact.details["correct"]}, "question": fact.details.get("question"), "engine": fact.details.get("engine")} if fact.details else {}),
         }
-        for fact in db.scalars(select(WrongFact).where(WrongFact.project_id == project.id))
-        if fact.last_run_id == latest.id and (fact.prompt_id in prompt_ids or not fact.prompt_id)
+        for first, fact in sorted(found, key=lambda item: (item[0], item[1].claim))
     ]
+
+
+def _wrong_facts(db: Db, project: Project, checks: List[_Check], prompt_ids: set, issued: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """The wrong facts the latest of these checks found, each with when it was first found: as its report was issued
+    (`issued`), else as they stand."""
+    if not checks:
+        return []
+    # The latest full check: a rerun reads no wrong facts
+    latest = next((check.run for check in reversed(checks) if check.run.status == "done"), checks[-1].run)
+    found = issued["wrongFacts"] if issued and isinstance(issued.get("wrongFacts"), list) else _facts_found(db, project, latest)
+    return [fact for fact in found if fact.get("promptId") in prompt_ids or not fact.get("promptId")]
 
 
 def asked_words(db: Db, project: Project, run: Run) -> Dict[str, Tuple[str, str]]:
@@ -595,8 +690,10 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
     report's lists, 15 answers became 13, while the data object counted 15). A check's own report (`run_id`) is asked so
     by default; the app's pages read the latest without the archived questions, as before."""
     asked = run_id is not None if asked is None else asked
-    brands = brands_of(db, project.id)
-    prompts = prompts_of(db, project.id)
+    # A check's own report reads the check as it was issued (`view_of`); the app's pages read the project as it is now
+    view = view_of(db, project, db.get(Run, run_id)) if run_id is not None and prompt_id is None else View(brands_of(db, project.id), prompts_of(db, project.id))
+    brands = view.brands
+    prompts = view.prompts
     if prompt_id is not None:
         # One question's report, archived or not
         prompts = [prompt for prompt in prompts if prompt.id == prompt_id]
@@ -623,13 +720,15 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
     client_id = next(brand.id for brand in brands if brand.own)
     scores = latest.scores(brands) if latest else [{"brandId": brand.id, "visibility": 0.0, "shareOfVoice": 0.0, "avgPosition": None, "sentiment": None} for brand in brands]
     earlier = {score["brandId"]: score["visibility"] for score in before.scores(brands)} if before else {}
-    wrong = _wrong_facts(db, project, checks, {prompt.id for prompt in prompts})
+    wrong = _wrong_facts(db, project, checks, {prompt.id for prompt in prompts}, view.issued)
     method = dict(latest.run.method or {}) if latest else {"engine": "ChatGPT", "model": "", "webSearch": True, "samples": 1}
     top = latest.sources(brands, stored) if latest else []
     return {
-        "project": project_json(db, project),
+        "project": project_json(db, project, brands),
         "period": "week",
         "method": {**method, "collectedAt": iso(latest.run.collected_at if latest else now())},
+        # When the check's report was issued, which it reads as it was then (`fixes.issue`); null: read as it stands
+        "issuedAt": view.issued.get("at") if view.issued else None,
         "scores": [{**score, "trend": round(score["visibility"] - earlier.get(score["brandId"], score["visibility"]), 4)} for score in scores],
         "prompts": _in_words(latest.results(prompts, brands, not_businesses(top)), asked_words(db, project, latest.run) if asked else {}) if latest else [],
         "topSources": top,
@@ -847,12 +946,17 @@ def _spellings(brand: Brand) -> List[str]:
 
 
 def _claim_mentions(db: Db, project: Project, brand: Brand) -> None:
-    """A brand tracked from now on gets the mentions the answers already hold under its name, so its numbers appear at once."""
-    run_ids = list(db.scalars(select(Run.id).where(Run.project_id == project.id)))
+    """A brand tracked from now on gets the mentions the answers already hold under its name, so its numbers appear at once.
+    Only a name no brand holds is claimed, one an answer, never in an answer that names the brand already; and none in a
+    check whose report was issued with the brand tracked (a competitor tracked again): that report counted what it counted
+    (6 Dec 2026). A report issued without the brand reads a claimed mention as the name it was (`view_of`)."""
+    runs = list(db.scalars(select(Run).where(Run.project_id == project.id)))
+    kept_with_it = {run.id for run in runs if isinstance(run.issued, dict) and any(item.get("id") == brand.id for item in run.issued.get("brands") or [])}
+    run_ids = [run.id for run in runs if run.id not in kept_with_it]
     if not run_ids:
         return
     answer_ids = list(db.scalars(select(Answer.id).where(Answer.run_id.in_(run_ids))))
-    claimed = set()
+    claimed = set(db.scalars(select(Mention.answer_id).where(Mention.answer_id.in_(answer_ids), Mention.brand_id == brand.id)))
     for mention in db.scalars(select(Mention).where(Mention.answer_id.in_(answer_ids), Mention.brand_id.is_(None))):
         if mention.answer_id not in claimed and (_same(mention.name, brand.name) or web.names(mention.name, _spellings(brand))):
             mention.brand_id = brand.id
@@ -868,9 +972,19 @@ def add_competitor(db: Db, project: Project, body: Dict[str, Any]) -> None:
         raise ProjectError(409, "brand_tracked")
     if len(brands) - 1 >= PLAN_LIMITS[project.plan]["competitors"]:
         raise ProjectError(409, "competitor_limit")
-    # A competitor added later goes last: the order is a brand's chart color
-    brand = Brand(project_id=project.id, name=name, aliases=_names(body.get("aliases")), domain=web.domain_of(body["domain"]) if body.get("domain") else "", position=max(brand.position for brand in brands) + 1)
-    db.add(brand)
+    every = list(db.scalars(select(Brand).where(Brand.project_id == project.id)))
+    aliases = _names(body.get("aliases"))
+    domain = web.domain_of(body["domain"]) if body.get("domain") else ""
+    # A competitor added later goes last: the order is a brand's chart color. One tracked before comes back as it was,
+    # its answers with it (`remove_competitor` keeps them under its id)
+    brand = next((old for old in every if old.removed_at is not None and _same(name, old.name)), None)
+    position = max(old.position for old in every) + 1
+    if brand is not None:
+        brand.removed_at, brand.position = None, position
+        brand.aliases, brand.domain = aliases or brand.aliases or [], domain or brand.domain
+    else:
+        brand = Brand(project_id=project.id, name=name, aliases=aliases, domain=domain, position=position)
+        db.add(brand)
     db.flush()
     _claim_mentions(db, project, brand)
     project.dismissed = [hidden for hidden in project.dismissed or [] if not _same(hidden, name)]
@@ -878,17 +992,16 @@ def add_competitor(db: Db, project: Project, body: Dict[str, Any]) -> None:
 
 def _competitor(db: Db, project: Project, brand_id: str) -> Brand:
     brand = db.get(Brand, brand_id)
-    if brand is None or brand.project_id != project.id or brand.own:
+    if brand is None or brand.project_id != project.id or brand.own or brand.removed_at is not None:
         raise ProjectError(404, "brand_not_found")
     return brand
 
 
 def remove_competitor(db: Db, project: Project, brand_id: str) -> None:
-    """The answers keep its mentions as an untracked name, so it can be tracked again."""
-    brand = _competitor(db, project, brand_id)
-    for mention in db.scalars(select(Mention).where(Mention.brand_id == brand.id)):
-        mention.brand_id = None
-    db.delete(brand)
+    """Not tracked from now on: the pages read its mentions as an untracked name, so it can be tracked again. The row and
+    its mentions stay (6 Dec 2026): a report issued while it was tracked still counts it, and the deletion that made its
+    mentions nameless took it out of every earlier report."""
+    _competitor(db, project, brand_id).removed_at = now()
 
 
 def _rename(db: Db, project: Project, brand: Brand, body: Dict[str, Any]) -> None:

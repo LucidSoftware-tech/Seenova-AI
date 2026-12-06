@@ -1,9 +1,11 @@
 import { CheckCircleIcon as CircleCheck } from "@phosphor-icons/react/dist/ssr/CheckCircle";
-import { useTranslations } from "next-intl";
+import { useLocale, useTimeZone, useTranslations } from "next-intl";
 import { ActionTitle } from "@/shared/components/actions/action-title";
 import { ActionWhy } from "@/shared/components/actions/action-why";
 import { ImpactBadge } from "@/shared/components/actions/impact-badge";
 import { StatusBadge } from "@/shared/components/actions/status-badge";
+import { TIME_ZONE } from "@/shared/constants";
+import { formatLongDate } from "@/shared/helpers/dates";
 import type { Action, Report } from "@/shared/types/api";
 import { ACTION_AREAS } from "../constants";
 import { openActions } from "../helpers/report";
@@ -18,11 +20,14 @@ const COLUMNS = "@3xl:grid-cols-[1.5rem_minmax(0,1fr)_9.5rem_7.5rem_6.5rem]";
  * Then what is still to do, the most effective first, each with the evidence behind it, the area of the
  * condition it improves, its expected effect and whether the client has started; then what is already
  * done, with what it changed (visibility on its questions before and after) once a later check has
- * measured it.
+ * measured it. A check's report shows the plan as it stood when the report was issued (6 Dec 2026, the audit's last
+ * finding: an earlier report showed today's plan), and says so under its progress.
  */
 export function Recommendations({ report, actions }: { report: Report; actions: Action[] }) {
   const t = useTranslations("Report.actions");
   const areas = useTranslations("Report.areas");
+  const locale = useLocale();
+  const timeZone = useTimeZone() ?? TIME_ZONE;
   const competitors = new Map(report.project.competitors.map((competitor) => [competitor.id, competitor.name]));
   const open = openActions(actions);
   const done = actions.filter((action) => action.status === "done");
@@ -55,6 +60,7 @@ export function Recommendations({ report, actions }: { report: Report; actions: 
               </li>
             ))}
           </ul>
+          {report.issuedAt && <p className="text-xs text-pretty text-muted-foreground">{t("asOf", { date: formatLongDate(report.issuedAt, locale, timeZone) })}</p>}
         </ReportCard>
       )}
 

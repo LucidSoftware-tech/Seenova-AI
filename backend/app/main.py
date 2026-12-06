@@ -881,9 +881,10 @@ def nothing_yet(project_id: str, user: User = Depends(current_user)) -> Any:
 
 
 @app.get("/projects/{project_id}/actions")
-def get_actions(project_id: str) -> Any:
-    """Read without login, like the report: the report lists its recommendations."""
-    return kept(project_id, None, "actions", fixes.listed)
+def get_actions(project_id: str, run: Optional[str] = None) -> Any:
+    """Read without login, like the report: the report lists its recommendations. `run`: as that check's report was
+    issued (`fixes.issue`, 6 Dec 2026), which a report of a check reads; without it the plan as it stands."""
+    return kept(project_id, None, "actions", fixes.listed, run_id=run)
 
 
 Json = Dict[str, Any]

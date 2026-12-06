@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session as Db
 
-from . import fixes, metrics, wave
+from . import fixes, metrics, projects, wave
 from .db import Project, Run
 from .engines import ENGINE_NAMES
 
@@ -214,8 +214,11 @@ def for_run(db: Db, project: Project, run_id: str, language: str, link: str) -> 
     found = wave.payload(db, project, run_id)
     done = list(db.scalars(select(Run).where(Run.project_id == project.id, Run.status == "done").order_by(Run.collected_at)))
     index = next((at for at, run in enumerate(done) if run.id == found["wave"]["wave"]["id"]), None)
-    # The check before, without its own comparison (`wave.payload` would build the one before it too)
-    then = wave.build(db, project, done[index - 1].id) if index else None
+    # The check before, without its own comparison (`wave.payload` would build the one before it too), with the brands
+    # of this check's report as it was issued
+    view = projects.view_of(db, project, done[index]) if index is not None else None
+    then = wave.build(db, project, done[index - 1].id, view) if index else None
     previous = {"wave": then, "metrics": metrics.compute(then)} if then else None
-    action = next((item for item in fixes.listed(db, project) if item["status"] in ("new", "in_progress")), None)
+    # The plan's first open action as the check's report was issued (`fixes.listed`)
+    action = next((item for item in fixes.listed(db, project, done[index].id if index is not None else None) if item["status"] in ("new", "in_progress")), None)
     return render(found["wave"], found["metrics"], language, link, previous, action)

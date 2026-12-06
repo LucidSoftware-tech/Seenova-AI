@@ -166,6 +166,9 @@ class Brand(Base):
     # The address of the icon its website names, found when the competitor was searched for; none for most brands
     logo: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     position: Mapped[int] = mapped_column(Integer, default=0)
+    # When it stopped being tracked: the row stays, so the answers keep naming it by its id and a report issued while it
+    # was tracked still counts it (`projects.view_of`); tracked again, the same row comes back. Added at start (6 Dec 2026)
+    removed_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
 
 
 class Prompt(Base):
@@ -219,6 +222,11 @@ class Run(Base):
     # Overview advice): {collected_at, reasked, questions: {prompt id: {overview, organic: [...], maps: [...]}}}, from
     # the check's own searches, or asked again by `python -m app.admin google` (`reasked`). Added at start
     google: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+    # The check's report as it was issued, once its plan was made (`fixes.issue`, the audit's last finding, 6 Dec 2026):
+    # {at, brands, prompts, wrongFacts, actions}, what a report of an earlier check read live before (the tracked
+    # competitors, the questions' topics, the wrong facts, the plan), so it stays as it was sent. None: read live (a check
+    # whose steps after it haven't ended). Added at start
+    issued: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
     collected_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=now, index=True)
 
 

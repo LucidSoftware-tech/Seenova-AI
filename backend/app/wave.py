@@ -399,15 +399,27 @@ def _settings_hash(found: List[SlotRecord]) -> str:
     return hashlib.sha1("\n".join(settings).encode("utf-8")).hexdigest()[:12]
 
 
-def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
-    done = list(db.scalars(select(Run).where(Run.project_id == project.id, Run.status == "done").order_by(Run.collected_at)))
+def _done(db: Db, project: Project) -> List[Run]:
+    return list(db.scalars(select(Run).where(Run.project_id == project.id, Run.status == "done").order_by(Run.collected_at)))
+
+
+def _run(done: List[Run], run_id: str) -> Run:
     run = done[-1] if run_id == "latest" and done else next((run for run in done if run.id == run_id), None)
     if run is None:
         raise projects.ProjectError(404, "run_not_found")
-    brands = projects.brands_of(db, project.id)
+    return run
+
+
+def build(db: Db, project: Project, run_id: str, view: Optional[projects.View] = None) -> Dict[str, Any]:
+    """The check's data object. Its brands and questions as its report was issued (`projects.view_of`), or `view`'s: the
+    check before is read with the brands of the one it is compared with, as that one's report was."""
+    done = _done(db, project)
+    run = _run(done, run_id)
+    view = view or projects.view_of(db, project, run)
+    brands = view.brands
     client = next(brand for brand in brands if brand.own)
     tracked = {brand.id for brand in brands}
-    prompts = {prompt.id: prompt for prompt in projects.prompts_of(db, project.id)}
+    prompts = {prompt.id: prompt for prompt in view.prompts}
     rows = list(db.scalars(select(Answer).where(Answer.run_id == run.id)))
     ids = [row.id for row in rows]
     mentions: Dict[str, List[Mention]] = defaultdict(list)
@@ -458,7 +470,8 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
                 text=row.text,
                 searches=list(row.searches or []),
                 searched=bool(row.searches or citations[row.id]),
-                mentions=[MentionRecord(brand_id=mention.brand_id, name=mention.name, tracked=mention.brand_id in tracked, position=mention.position, tone=mention.tone, recommended=bool(mention.recommended)) for mention in mentions[row.id] if mention.brand_id in tracked or not domains.site_named(mention.name, sites)],
+                # A name the report doesn't track has no brand: one no longer tracked keeps its id in the database
+                mentions=[MentionRecord(brand_id=mention.brand_id if mention.brand_id in tracked else None, name=mention.name, tracked=mention.brand_id in tracked, position=mention.position, tone=mention.tone, recommended=bool(mention.recommended)) for mention in mentions[row.id] if mention.brand_id in tracked or not domains.site_named(mention.name, sites)],
                 citations=[CitationRecord(url=citation.url, title=citation.title, domain=citation.domain) for citation in citations[row.id]],
             )
         )
@@ -507,9 +520,11 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
 def payload(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
     """What `GET /projects/{id}/waves/{run_id}` serves: the object, and every number computed from it, with the check
     against the finished check before it (`change`, over the answers both share; None for the first)."""
-    built = build(db, project, run_id)
+    done = _done(db, project)
+    run = _run(done, run_id)
+    view = projects.view_of(db, project, run)
+    built = build(db, project, run.id, view)
     computed = metrics.compute(built)
-    done = [run.id for run in db.scalars(select(Run).where(Run.project_id == project.id, Run.status == "done").order_by(Run.collected_at))]
-    index = done.index(built["wave"]["id"]) if built["wave"]["id"] in done else 0
-    computed["change"] = metrics.change(built, build(db, project, done[index - 1])) if index > 0 else None
+    index = done.index(run)
+    computed["change"] = metrics.change(built, build(db, project, done[index - 1].id, view)) if index > 0 else None
     return {"wave": built, "metrics": computed}

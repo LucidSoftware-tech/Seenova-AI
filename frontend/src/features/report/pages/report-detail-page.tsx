@@ -40,7 +40,8 @@ export default async function ReportDetailPage({ params }: Props) {
   const runId = decodeURIComponent(rawRunId);
   const [report, actions, wave, t, tReports, tReport] = await Promise.all([
     getRunReport(id, runId),
-    orNotFound(api.getActions(id)),
+    // The plan as this check's report was issued (6 Dec 2026): what was done or added later isn't this report's
+    orNotFound(api.getActions(id, runId)),
     // The check's data object and metrics: the scope card at the paper's top (Phase 0 item 0.1)
     orNotFound(api.getWave(id, runId)),
     getTranslations({ locale, namespace: "Sidebar" }),
