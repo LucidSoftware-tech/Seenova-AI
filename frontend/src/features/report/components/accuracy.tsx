@@ -2,6 +2,7 @@ import { CheckCircleIcon as CircleCheck } from "@phosphor-icons/react/dist/ssr/C
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
 import { TIME_ZONE } from "@/shared/constants";
 import { formatLongDate } from "@/shared/helpers/dates";
+import { textIn } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
 import type { Report, Tone, WaveMetrics } from "@/shared/types/api";
 import { useCountWords } from "@/shared/hooks/use-count-words";
@@ -132,7 +133,8 @@ export function Accuracy({ report, metrics }: { report: Report; metrics: WaveMet
               }
             >
               {report.wrongFacts.map((fact, index) => {
-                const question = fact.question ?? questionOf(fact.promptId);
+                const asked = fact.question ?? questionOf(fact.promptId);
+                const question = asked ? textIn(asked, locale, report.translations) : undefined;
                 const where = (
                   <>
                     {fact.engine && <span className="font-medium text-foreground">{report.engines?.find((item) => item.engine === fact.engine)?.name ?? fact.engine}. </span>}

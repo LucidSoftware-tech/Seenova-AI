@@ -1,4 +1,6 @@
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
+import { Quote } from "@/shared/components/quote";
+import { textIn } from "@/shared/helpers/translations";
 import { ActionTitle } from "@/shared/components/actions/action-title";
 import { Research } from "@/shared/components/research";
 import { TIME_ZONE } from "@/shared/constants";
@@ -170,7 +172,7 @@ export function GoogleOverview({ report, metrics, wave, actions }: { report: Rep
             {plan.map((action) => (
               <li key={action.id} data-google-action={action.kind}>
                 <span className="font-medium">
-                  <ActionTitle action={action} />
+                  <ActionTitle action={action} translations={report.translations} />
                 </span>
                 {action.kind === "listing" && action.maps ? `: ${t("mapsWhy", { missing: action.maps.missing, shown: action.maps.shown })}` : null}
                 {action.kind === "listing" && !action.maps ? `: ${t("siteWhy", { k: google.sites.find((site) => site.domain === action.domain)?.answers ?? 0, n: google.overviews })}` : null}
@@ -208,8 +210,7 @@ export function GoogleOverview({ report, metrics, wave, actions }: { report: Rep
               return (
                 <tr key={row.prompt_id} data-google-question={row.prompt_id}>
                   <th scope="row" className="min-w-48 text-left font-normal">
-                    <span className="mr-1.5 align-[1px] text-[0.65rem] font-semibold text-muted-foreground uppercase">{prompt?.lang}</span>
-                    {prompt?.text}
+                    {prompt && <QuestionCell text={prompt.text} lang={prompt.lang} shown={textIn(prompt.text, locale, report.translations)} />}
                   </th>
                   <td className="min-w-32 text-xs">
                     {!row.overview ? t("overview.none") : row.names_you ? t("overview.namesYou") : row.named.length > 0 ? t("overview.names", { names: row.named.join(", ") }) : t("overview.nobody")}
@@ -247,5 +248,24 @@ export function GoogleOverview({ report, metrics, wave, actions }: { report: Rep
         </div>
       </Fold>
     </div>
+  );
+}
+
+/** A question in the reader's language, its original set apart under it; as asked, with its language, untranslated. */
+function QuestionCell({ text, lang, shown }: { text: string; lang: string; shown: string }) {
+  if (shown === text)
+    return (
+      <>
+        <span className="mr-1.5 align-[1px] text-[0.65rem] font-semibold text-muted-foreground uppercase">{lang}</span>
+        {text}
+      </>
+    );
+  return (
+    <span className="flex flex-col gap-1">
+      <span>{shown}</span>
+      <Quote lang={lang} line placeholder={false}>
+        {text}
+      </Quote>
+    </span>
   );
 }

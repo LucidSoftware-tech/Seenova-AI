@@ -1,5 +1,5 @@
-import { useMessages, useTranslations } from "next-intl";
-import { labelFor } from "@/shared/helpers/labels";
+import { useLocale, useMessages, useTranslations } from "next-intl";
+import { topicIn } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
 import { shareOf, useCountWords } from "@/shared/hooks/use-count-words";
 import type { Report, WaveGroup, WaveMetrics } from "@/shared/types/api";
@@ -41,6 +41,7 @@ export function Topics({ report, metrics }: { report: Report; metrics: WaveMetri
   const t = useTranslations("Report.topics");
   const languages = useTranslations("Locales");
   const messages = useMessages();
+  const locale = useLocale();
   const { brand, competitors } = report.project;
   const nameOf = (id: string) => [brand, ...competitors].find((item) => item.id === id)?.name ?? id;
   const byTopic = metrics.topics;
@@ -79,7 +80,7 @@ export function Topics({ report, metrics }: { report: Report; metrics: WaveMetri
       )}
 
       <ReportCard className="@container">
-        <GroupTable heading={t("topic")} rows={byTopic} label={(key) => labelFor(messages.Topics, key)} nameOf={nameOf} advice minimum={minimum} ranked={ranking.ranked} />
+        <GroupTable heading={t("topic")} rows={byTopic} label={(key) => topicIn(key, locale, messages.Topics as Record<string, string>, report.translations)} nameOf={nameOf} advice minimum={minimum} ranked={ranking.ranked} />
       </ReportCard>
 
       {/* One language has nothing to compare */}

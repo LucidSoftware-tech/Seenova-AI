@@ -18,27 +18,35 @@ export interface Statement {
   correct: ThreeLanguages | null;
   /** The assistants that said it, by name ("ChatGPT"). */
   engines: string[];
+  /** The brand answers that said it. */
+  answers: number;
 }
 
 const normalize = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /**
  * Every statement of the brand answers, once: the same words from two answers or two assistants are one
- * statement with both assistants beside it. Compared in the interface's language, in which they are shown.
+ * statement with both assistants beside it, and the answers that said it counted. Compared in the interface's
+ * language, in which they are shown. The wrong facts page reads it, and the report's section on each assistant over
+ * that assistant's answers (6 Dec 2026).
  */
 export function statementsOf(views: BrandView[], language: keyof ThreeLanguages): Statement[] {
   const byText = new Map<string, Statement>();
-  for (const view of views) {
-    for (const said of view.statements) {
-      const key = `${said.check}:${normalize(said.text[language])}`;
+  views.forEach((view) => {
+    // An answer that says a thing twice counts once
+    const said = new Set<string>();
+    for (const statement of view.statements) {
+      const key = `${statement.check}:${normalize(statement.text[language])}`;
       const known = byText.get(key);
       if (known) {
         if (!known.engines.includes(view.name)) known.engines.push(view.name);
+        if (!said.has(key)) known.answers += 1;
       } else {
-        byText.set(key, { topic: said.topic, text: said.text, check: said.check, correct: said.correct, engines: [view.name] });
+        byText.set(key, { topic: statement.topic, text: statement.text, check: statement.check, correct: statement.correct, engines: [view.name], answers: 1 });
       }
+      said.add(key);
     }
-  }
+  });
   return [...byText.values()];
 }
 

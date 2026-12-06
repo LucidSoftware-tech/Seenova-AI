@@ -572,6 +572,12 @@ export interface Report {
   googleResearch?: ResearchFinding[] | null;
   /** The client's website as AI's crawlers read it, what AI looks for and what to change (2 Dec 2026); null until read. */
   website?: WebsiteAudit | null;
+  /**
+   * The project's questions, brand questions and topic names in the three languages, by the text as written (6 Dec
+   * 2026, `backend/app/translate.py`): the report shows them in its reader's language. A text not translated yet is
+   * shown as written; absent in sample data.
+   */
+  translations?: Record<string, ThreeLanguages>;
 }
 
 /** A read page's problems (`backend/app/website.py` ISSUES), worded by messages/Website.issues. */
@@ -1378,7 +1384,7 @@ export interface FirstRun {
   projectId?: string | null;
 }
 
-type ThreeLanguages = Record<"uz" | "ru" | "en", string>;
+export type ThreeLanguages = Record<"uz" | "ru" | "en", string>;
 
 /** A question that names the business, asked beside the customers' questions and kept out of the scores. */
 export interface BrandQuestion {
@@ -1403,6 +1409,8 @@ export interface BrandView {
     correct: ThreeLanguages | null;
   }[];
   citations: Citation[];
+  /** The answer word for word (checks from 6 Dec 2026 on): the report shows it under its assistant. */
+  text?: string;
 }
 
 /** The first statistics: the free check's `Snapshot` and what a first run adds to it. */

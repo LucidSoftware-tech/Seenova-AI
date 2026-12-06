@@ -103,7 +103,7 @@ export function ReportChanges({ report, actions }: { report: Report; actions: Ac
     .map((fact): Item => ({ key: `fact-${fact.claim}`, icon: TriangleAlert, tone: "bad", text: t("factNew", { claim: factIn(fact, locale).claim }) }));
   const done: Item[] = actions
     .filter((action) => action.doneAt && Date.parse(action.doneAt) > since && Date.parse(action.doneAt) <= until)
-    .map((action): Item => ({ key: `done-${action.id}`, icon: CircleCheck, tone: "good", text: <ActionTitle action={action} /> }));
+    .map((action): Item => ({ key: `done-${action.id}`, icon: CircleCheck, tone: "good", text: <ActionTitle action={action} translations={report.translations} /> }));
 
   const groups = [
     { key: "brands", items: brands, empty: "" },

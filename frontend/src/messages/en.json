@@ -156,8 +156,7 @@
       "actions": "Action plan",
       "method": "Method and scope",
       "glossary": "Definitions",
-      "appendix": "All questions and answers",
-      "evidence": "Evidence: every answer in full",
+      "appendix": "Questions and answers",
       "research": "Why AI names them, not you",
       "website": "Your website as AI sees it",
       "google": "Google’s AI Overview: how to get into it"
@@ -382,8 +381,7 @@
       "typesTitle": "Types of sites"
     },
     "appendix": {
-      "lead": "Every question of the topics above: in how many answers you are named, and who is named beside you. Open a question to read its answers.",
-      "printNote": "On paper every answer is printed in full, word for word, in section {section} (Evidence)."
+      "lead": "Every buyer question once: in your language with the original under it, which assistant named you, and who the answers named. Open a question for its answers word for word, one tab per assistant, with the pages each cites; the findings above name them by their numbers (A1, A2…)."
     },
     "changes": {
       "lead": "The events behind the numbers: your place among the brands, the sites AI relies on, new wrong facts and the work done this week. The numbers themselves are in the section before.",
@@ -558,9 +556,8 @@
       "youLead": "you",
       "nobody": "Names nobody",
       "notYet": "Google's AI Overview wasn't asked in this check: it is asked from 3 December 2026 on.",
-      "knowsTitle": "B. What each knows about {brand}",
+      "knowsTitle": "B. What each assistant says about {brand}",
       "notAsked": "This check didn't ask the assistants about your business by name. Add brand questions in Settings.",
-      "asked": "asked: “{question}”",
       "saidNothing": "Said nothing specific about the business.",
       "website": "The website says: {text}",
       "known": {
@@ -582,7 +579,16 @@
         "other": "Other"
       },
       "tied": "tied",
-      "separate": "From the brand questions, asked by the business’s name: a separate check, not counted in any number above."
+      "separate": "From the brand questions, asked by the business’s name: a separate check, not counted in any number above.",
+      "askedTitle": "Asked by your name: {count, plural, one {# question} other {# questions}}, each to every assistant",
+      "status": {
+        "knows": "Knows you · {count} of {total, plural, one {# answer} other {# answers}}",
+        "confuses": "Confuses you with another business · {count} of {total, plural, one {# answer} other {# answers}}",
+        "unknown": "Doesn't know you · {count} of {total, plural, one {# answer} other {# answers}}"
+      },
+      "timesSaid": "{count, plural, one {in # answer} other {in # answers}}",
+      "answersShow": "{count, plural, one {Its answer} other {Its # answers}}, word for word",
+      "answersHide": "Hide the answers"
     },
     "pdf": {
       "download": "Download PDF",
@@ -626,7 +632,6 @@
       "and": " and "
     },
     "evidence": {
-      "lead": "Every buyer answer of this check word for word, under its question, with the pages it cites. The findings above name them by their numbers (A1, A2…).",
       "count": "{answers, plural, one {# answer} other {# answers}} to {questions, plural, one {# question} other {# questions}}.",
       "answersOf": "{answers}",
       "engineModel": "{engine} ({model})",
@@ -816,6 +821,20 @@
     },
     "website": {
       "lead": "Your website as AI's crawlers read it: without JavaScript, page by page. What AI looks for when it names a business like yours, whether your pages say it, and what to change first."
+    },
+    "questions": {
+      "summary": "{count, plural, one {# answer} other {# answers}} · {pages, plural, =0 {no page cited} one {# cited page} other {# cited pages}}",
+      "hide": "Hide the answers",
+      "tabs": "The assistants' answers",
+      "namedYou": "named you in {count} of {total}",
+      "marks": {
+        "named": "names you",
+        "notNamed": "doesn't name you",
+        "none": "no answer"
+      },
+      "named": "Named:",
+      "nobody": "No tracked business named",
+      "toneLegend": "Tone"
     }
   },
   "Headline": {
@@ -5326,5 +5345,18 @@
       "no_schema": "No structured data"
     },
     "automated": "Found automatically: the pages read by our crawler, the reasons read from the answers by AI and checked word for word against the answers and your pages. Not yet reviewed by a person."
+  },
+  "Quotes": {
+    "languages": {
+      "uz": "Uzbek",
+      "ru": "Russian",
+      "en": "English"
+    },
+    "in": "In {language}:",
+    "hidden": "A quote in {language} is hidden: show quotes at the top of the report.",
+    "label": "Quotes in {languages}",
+    "show": "Show",
+    "hide": "Hide",
+    "hint": "What the assistants and the pages said, word for word, in the language they said it. Hide them to read the report in English alone. The choice is remembered on this device."
   }
 }

@@ -219,12 +219,13 @@ def test_the_top_finding_opens_both_answers(report_page: Page, baseline: Dict[st
 @page
 def test_every_evidence_card_names_its_channel_and_place(report_page: Page, baseline: Dict[str, Any]) -> None:
     # Spec rule 3 and §4.13: every answer opened as evidence says where it comes from (its slot's surface) and
-    # what the assistant was told of the customer's place (its slot's location), the top finding's two included
-    evidence = report_page.section("evidence")
+    # what the assistant was told of the customer's place (its slot's location), the top finding's two included. The
+    # answers are under their questions in the questions section since 6 Dec 2026 (the evidence section until then)
+    evidence = report_page.section("appendix")
     finding = report_page.block("top-finding")
     assert evidence is not None and finding is not None
     cards = evidence.find_all("data-answer") + finding.find_all("data-answer")
-    # The fixture's answers are the buyer answers: every one has its card in the evidence section
+    # The fixture's answers are the buyer answers: every one has its card in the questions section
     assert len(evidence.find_all("data-answer")) == len(baseline["tables"]["answers"])
     # The baseline was asked before 0.7: ChatGPT with its search tool's location, Gemini told the place in a sentence
     said = {"chatgpt": ("web search on", "asked as from"), "gemini": ("Google Search on", "told the place only in its instructions")}

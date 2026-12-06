@@ -17,7 +17,7 @@ import { hasFilters, withFilters } from "@/shared/helpers/report-filters";
 import { AccuracySummary } from "../components/accuracy-summary";
 import { StatementGroups } from "../components/statement-groups";
 import { WrongFactCard } from "../components/wrong-fact-card";
-import { knownBy, statementsOf } from "../helpers/statements";
+import { knownBy, statementsOf } from "@/shared/helpers/statements";
 
 type Props = PageProps<"/[locale]/projects/[id]/wrong-facts">;
 

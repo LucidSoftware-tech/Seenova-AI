@@ -116,6 +116,14 @@ def project_json(db: Db, project: Project) -> Dict[str, Any]:
     }
 
 
+def _translations_of(project: Project, prompts: List[Prompt]) -> Dict[str, Any]:
+    """The translations of what a report shows in the project's own languages: its questions, brand questions, topics."""
+    known = project.translations or {}
+    texts = {prompt.text for prompt in prompts} | {prompt.topic for prompt in prompts if prompt.topic}
+    texts |= {question.get("text", "") for question in project.brand_questions or [] if isinstance(question, dict)}
+    return {text: known[text] for text in sorted(texts) if text in known}
+
+
 def prompt_json(prompt: Prompt) -> Dict[str, Any]:
     return {
         "id": prompt.id,
@@ -594,6 +602,9 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
         "factsChecked": bool(full and full.run.facts_checked),
         # What each assistant said of the business by name at this check; [] when no brand question was asked
         "brandView": [view for view in (full.run.brand_view if full else None) or [] if not engine or view.get("engine") == engine],
+        # Its questions, brand questions and topics in the three languages, as `translate` keeps them: the report shows
+        # them in its reader's language (6 Dec 2026). A text not translated yet is shown as written
+        "translations": _translations_of(project, prompts),
         "engines": assistants,
         # Each check's answers and those naming the client: Hisobotlar's register and the project cards show the
         # count in the place of the 0–100 score (report spec Phase 0 item 0.2)

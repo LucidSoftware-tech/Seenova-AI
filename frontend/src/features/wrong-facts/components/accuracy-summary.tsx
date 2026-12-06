@@ -2,7 +2,7 @@ import { ArrowRightIcon as ArrowRight } from "@phosphor-icons/react/dist/ssr/Arr
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/shared/helpers/utils";
-import type { Known } from "../helpers/statements";
+import type { Known } from "@/shared/helpers/statements";
 
 const PARTS = [
   { key: "wrong", color: "var(--negative)" },

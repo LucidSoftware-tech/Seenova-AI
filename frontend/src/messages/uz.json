@@ -156,8 +156,7 @@
       "actions": "Harakatlar rejasi",
       "method": "Usul va qamrov",
       "glossary": "Atamalar",
-      "appendix": "Barcha savollar va javoblar",
-      "evidence": "Dalillar: barcha javoblar toʻliq",
+      "appendix": "Savollar va javoblar",
       "research": "Nega AI sizni emas, ularni tilga oladi",
       "website": "Saytingiz AI koʻzi bilan",
       "google": "Google’dagi AI Overview: unga qanday kirish mumkin"
@@ -382,8 +381,7 @@
       "typesTitle": "Saytlar turlari"
     },
     "appendix": {
-      "lead": "Yuqoridagi mavzularga kirgan har bir savol: nechta javobda tilga olingansiz va yoningizda kim tilga olingan. Javoblarni oʻqish uchun savolni oching.",
-      "printNote": "Qogʻozda har bir javob {section}-boʻlimda («Dalillar») toʻliq, soʻzma-soʻz berilgan."
+      "lead": "Har bir xaridor savoli bir marta: sizning tilingizda, asli ostida; qaysi assistent sizni tilga oldi va javoblar kimni tilga oldi. Savolni oching: javoblar aynan, har bir assistent alohida varaqda, keltirgan sahifalari bilan; yuqoridagi xulosalar ularni raqami bilan atagan (A1, A2…)."
     },
     "changes": {
       "lead": "Raqamlar ortidagi voqealar: brendlar orasidagi oʻrningiz, AI tayanadigan saytlar, yangi notoʻgʻri faktlar va bu hafta bajarilgan ishlar. Raqamlarning oʻzi oldingi boʻlimda.",
@@ -558,9 +556,8 @@
       "youLead": "siz",
       "nobody": "Hech kim tilga olinmagan",
       "notYet": "Bu tekshiruvda Google AI Overview soʻralmagan: u 2026-yil 3-dekabrdan boshlab soʻraladi.",
-      "knowsTitle": "B. Har biri {brand} haqida nimani biladi",
+      "knowsTitle": "B. Har bir assistent {brand} haqida nima deydi",
       "notAsked": "Bu tekshiruvda yordamchilardan biznesingiz haqida nomi bilan soʻralmagan. Brend savollarini Sozlamalarda qoʻshing.",
-      "asked": "soʻralgan: «{question}»",
       "saidNothing": "Biznes haqida aniq hech narsa aytmadi.",
       "website": "Saytda: {text}",
       "known": {
@@ -582,7 +579,16 @@
         "other": "Boshqa"
       },
       "tied": "teng",
-      "separate": "Brend savollaridan — biznes nomi bilan berilgan: alohida tekshiruv, yuqoridagi birorta raqamga kirmaydi."
+      "separate": "Brend savollaridan — biznes nomi bilan berilgan: alohida tekshiruv, yuqoridagi birorta raqamga kirmaydi.",
+      "askedTitle": "Nomingiz bilan berilgan savollar: {count} ta, har biri barcha assistentlarga",
+      "status": {
+        "knows": "Sizni biladi · {total} ta javobdan {count} tasida",
+        "confuses": "Sizni boshqa biznes bilan adashtiradi · {total} ta javobdan {count} tasida",
+        "unknown": "Sizni bilmaydi · {total} ta javobdan {count} tasida"
+      },
+      "timesSaid": "{count} ta javobda",
+      "answersShow": "Uning {count} ta javobi, aynan",
+      "answersHide": "Javoblarni yashirish"
     },
     "pdf": {
       "download": "PDF yuklab olish",
@@ -626,7 +632,6 @@
       "and": " va "
     },
     "evidence": {
-      "lead": "Ushbu tekshiruvdagi xaridorga berilgan har bir javob soʻzma-soʻz, oʻz savoli ostida, havola bergan sahifalari bilan. Yuqoridagi xulosalar ularni raqami bilan ataydi (A1, A2…).",
       "count": "{questions} ta savolga {answers} ta javob.",
       "answersOf": "{answers}",
       "engineModel": "{engine} ({model})",
@@ -816,6 +821,20 @@
     },
     "website": {
       "lead": "Saytingiz AI qidiruv robotlari oʻqiganidek: JavaScriptsiz, sahifama-sahifa. AI sizga oʻxshash biznesni tilga olganda nimaga qaraydi, sahifalaringiz buni aytadimi va avval nimani oʻzgartirish kerak."
+    },
+    "questions": {
+      "summary": "{count} ta javob · {pages} ta keltirilgan sahifa",
+      "hide": "Javoblarni yashirish",
+      "tabs": "Assistentlar javoblari",
+      "namedYou": "{total} tadan {count} tasida sizni tilga oldi",
+      "marks": {
+        "named": "sizni tilga oladi",
+        "notNamed": "sizni tilga olmaydi",
+        "none": "javob yoʻq"
+      },
+      "named": "Tilga olinganlar:",
+      "nobody": "Kuzatilayotgan biznes tilga olinmadi",
+      "toneLegend": "Baho"
     }
   },
   "Headline": {
@@ -5326,5 +5345,18 @@
       "no_schema": "Tuzilgan maʼlumot yoʻq"
     },
     "automated": "Avtomatik topildi: sahifalarni robotimiz oʻqidi, sabablarni AI javoblardan oʻqidi va ular javoblar hamda sahifalaringiz bilan soʻzma-soʻz tekshirildi. Hali odam tomonidan koʻrib chiqilmagan."
+  },
+  "Quotes": {
+    "languages": {
+      "uz": "oʻzbek",
+      "ru": "rus",
+      "en": "ingliz"
+    },
+    "in": "{language} tilida:",
+    "hidden": "Iqtibos yashirilgan ({language} tilida): hisobot boshida koʻrsatish mumkin.",
+    "label": "Iqtiboslar ({languages} tilida)",
+    "show": "Koʻrsatish",
+    "hide": "Yashirish",
+    "hint": "Assistentlar va sahifalar aytgan soʻzlar, aynan, asl tilida. Hisobotni faqat oʻzbek tilida oʻqish uchun ularni yashiring. Tanlov shu qurilmada eslab qolinadi."
   }
 }

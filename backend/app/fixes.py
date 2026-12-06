@@ -26,7 +26,7 @@ from urllib.parse import urlparse
 from sqlalchemy import select
 from sqlalchemy.orm import Session as Db
 
-from . import cache, domains, engines, metrics, overview, projects, research, website
+from . import cache, domains, engines, metrics, overview, projects, research, translate, website
 from .db import Action, Answer, Brand, Mention, Project, Prompt, Run, SessionLocal, WrongFact, now
 from .engines import web
 from .firstrun import STR, arr, obj
@@ -610,6 +610,20 @@ def after_check(project_id: str, run_id: str, briefs: Optional[int] = 5) -> None
                 db.commit()
         cache.touch(project_id)
 
+    def translations() -> None:
+        # Its questions and topics in the report's three languages (6 Dec 2026): only what isn't translated yet
+        with SessionLocal() as db:
+            project, run = db.get(Project, project_id), db.get(Run, run_id)
+            if project:
+                usd = translate.translate(db, project)
+                if run and usd:
+                    run.cost_usd = round((run.cost_usd or 0.0) + usd, 4)
+                db.commit()
+                if usd:
+                    cache.touch(project_id)
+
+    if not settings.first_run_replay:
+        step("the translations", translations)
     step("the sites' types", types)
     step("the cited pages", lambda: read_pages(project_id, run_id))
     if not settings.first_run_replay:

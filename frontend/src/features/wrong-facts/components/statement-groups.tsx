@@ -6,7 +6,7 @@ import { CaretDownIcon as ChevronDown } from "@phosphor-icons/react/dist/ssr/Car
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/shared/helpers/utils";
-import { byTopic, type Statement } from "../helpers/statements";
+import { byTopic, type Statement } from "@/shared/helpers/statements";
 
 const MARKS = {
   unverified: { icon: CircleHelp, color: "text-progress" },

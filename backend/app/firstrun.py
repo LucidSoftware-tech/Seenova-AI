@@ -353,6 +353,8 @@ def _views(about_it: List[Dict[str, Any]], viewed: List[Tuple[Optional[Dict[str,
             "language": answer["language"],
             "question": answer["asked"],
             **view,
+            # The answer word for word, so the report shows it under its assistant (6 Dec 2026); checks before keep none
+            "text": answer["text"],
             "citations": [{"url": citation["url"], "domain": web.domain_of(citation["url"]), "title": citation.get("title")} for citation in answer["citations"][:8]],
         }
         for answer, (view, _) in zip(about_it, viewed)

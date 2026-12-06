@@ -12,10 +12,10 @@ import { Accuracy } from "./accuracy";
 import { Assistants } from "./assistants";
 import { GoogleOverview } from "./google-overview";
 import { CompetitivePosition } from "./competitive-position";
-import { Evidence } from "./evidence";
 import { ExecutiveSummary } from "./executive-summary";
 import { Glossary, Method } from "./method";
-import { PromptTable } from "./prompt-table";
+import { Questions } from "./questions";
+import { QuotesRoot } from "./quotes-root";
 import { Research } from "@/shared/components/research";
 import { WebsiteAudit } from "@/shared/components/website-audit";
 import { Recommendations } from "./recommendations";
@@ -29,7 +29,7 @@ import { Topics } from "./topics";
 import { factIn } from "@/shared/helpers/facts";
 
 /** The sections with a line under their title on what they show and how to read them. */
-const WITH_LEAD = ["scorecard", "changes", "assistants", "competitors", "research", "website", "google", "topics", "sources", "accuracy", "risks", "actions", "method", "appendix", "evidence"] as const;
+const WITH_LEAD = ["scorecard", "changes", "assistants", "competitors", "research", "website", "google", "topics", "sources", "accuracy", "risks", "actions", "method", "appendix"] as const;
 
 /** The part after which the report proper ends and is signed off; the reference follows. */
 const SIGNED_AFTER = "decisions";
@@ -41,8 +41,10 @@ const SIGNED_AFTER = "decisions";
  * no score since 21 Nov 2026); part II, the analysis, a section per area, each opening with its conclusion
  * and closing with the action that answers it; part
  * III, the decisions (risks and opportunities, the action plan); the sign-off; part IV, the reference
- * (method, definitions, every answer in full as the findings' evidence); and a line on what the numbers are. The same in the shared
- * report and on its page in Hisobotlar.
+ * (method, definitions); and a line on what the numbers are. Every question with its answers word for word, the
+ * findings' evidence, is one section of the analysis since 6 Dec 2026 (`Questions`). The same in the shared report and
+ * on its page in Hisobotlar. The quotes in other languages than the reader's stand apart, and a switch over the paper
+ * hides them (`QuotesRoot`, 6 Dec 2026).
  */
 export function ReportBody({
   report,
@@ -65,6 +67,8 @@ export function ReportBody({
   const findings = useAreaFindings(report, metrics);
   const { brand, competitors } = report.project;
   const open = openActions(actions);
+  // The languages of the quotes other than the reader's: the switch over the paper names them
+  const quoted = [...new Set([...report.prompts.map((result) => result.prompt.language as string), ...(report.brandView ?? []).map((view) => view.language as string)])].filter((language) => language !== locale);
   // The plan's first action for an area: what its section recommends
   const nextFor = (area: ReportArea) => {
     const index = open.findIndex((action) => ACTION_AREAS[action.kind] === area);
@@ -101,8 +105,7 @@ export function ReportBody({
     actions: <Recommendations report={report} actions={actions} />,
     method: <Method report={report} metrics={metrics} />,
     glossary: <Glossary />,
-    appendix: <PromptTable results={report.prompts} brands={[brand, ...competitors]} youId={brand.id} collectedAt={report.method.collectedAt} />,
-    evidence: <Evidence wave={wave.wave} brands={[brand, ...competitors]} youId={brand.id} />,
+    appendix: <Questions report={report} wave={wave.wave} brands={[brand, ...competitors]} youId={brand.id} />,
   };
   // The summary and the definitions say what they are without a line under their title
   const lead = (key: ReportSectionKey) => {
@@ -111,6 +114,7 @@ export function ReportBody({
   };
 
   return (
+    <QuotesRoot languages={quoted}>
     <ReportPaper fill={fill}>
       <ReportLetterhead report={report} scope={scope} />
       {REPORT_PARTS.map((part, index) => (
@@ -131,7 +135,7 @@ export function ReportBody({
                 next={
                   next ? (
                     <NextStep>
-                      <ActionTitle action={next.action} />
+                      <ActionTitle action={next.action} translations={report.translations} />
                       {next.action.kind === "fact" && ` (“${factIn(next.action, locale).claim}”)`}.{" "}
                       <a href="#actions" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                         {t("condition.inPlan", { number: next.number, section: sectionNumber("actions") })}
@@ -149,5 +153,6 @@ export function ReportBody({
       ))}
       <footer className="border-t pt-3 text-xs text-pretty text-muted-foreground">{t("footer", { date: formatLongDate(report.method.collectedAt, locale, timeZone) })}</footer>
     </ReportPaper>
+    </QuotesRoot>
   );
 }
