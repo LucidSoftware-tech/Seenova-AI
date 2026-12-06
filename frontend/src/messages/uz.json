@@ -594,7 +594,13 @@
       "matchesShow": "Saytingizga mos keladiganlarini koʻrsatish ({count})",
       "matchesHide": "Mos keladiganlarini yashirish",
       "fromQuestions": "{count, plural, one {{numbers}-savol} other {{numbers}-savollar}}",
-      "matchesPaper": "Saytingizga mos ({count})"
+      "matchesPaper": "Saytingizga mos ({count})",
+      "statusOf": "{total} ta javobdan:",
+      "statusPart": {
+        "knows": "{count} tasida sizni biladi",
+        "confuses": "{count} tasida sizni boshqa biznes bilan adashtiradi",
+        "unknown": "{count} tasida sizni bilmaydi"
+      }
     },
     "pdf": {
       "download": "PDF yuklab olish",
@@ -5364,10 +5370,10 @@
       "en": "ingliz"
     },
     "in": "{language} tilida:",
-    "hidden": "Matn yashirilgan ({language} tilida): hisobot boshida koʻrsatish mumkin.",
-    "label": "Matn ({languages} tilida)",
-    "show": "Koʻrsatish",
-    "hide": "Yashirish",
-    "hint": "Assistentlar va sahifalar aytgan soʻzlar, aynan, hamda sahifalaringiz uchun taklif qilingan matnlar, asl tilida. Hisobotni faqat oʻzbek tilida oʻqish uchun ularni yashiring. Tanlov shu qurilmada eslab qolinadi."
+    "hidden": "{language} tilidagi matn qoʻshilmagan.",
+    "label": "{languages} tilidagi matnni qoʻshish",
+    "hint": "Assistentlar va sahifalar yozgan soʻzlar hamda sahifalaringiz uchun taklif qilingan matnlar, asl tilida. Ularsiz hisobot faqat oʻzbek tilida oʻqiladi; ular bilan har biri ajratilgan va tili belgilangan. Tanlov shu qurilmada eslab qolinadi.",
+    "include": "Qoʻshish",
+    "what": "Bu nima?"
   }
 }

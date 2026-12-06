@@ -1,10 +1,11 @@
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
 import { Quote } from "@/shared/components/quote";
 import { AnswerMarkdown } from "@/shared/components/scores/answer-viewer";
+import { ToneIcon } from "@/shared/components/scores/tone-icon";
 import { isEngineKey, TIME_ZONE } from "@/shared/constants";
 import { formatLongDate } from "@/shared/helpers/dates";
 import { cn } from "@/shared/helpers/utils";
-import type { Brand, WaveSlot } from "@/shared/types/api";
+import type { Brand, Tone, WaveSlot } from "@/shared/types/api";
 import { answerAnchor, answerLabels, excerptOf, type WaveAnswer } from "../helpers/evidence";
 import { useSlotWords } from "../hooks/use-slot-words";
 
@@ -88,6 +89,7 @@ export function AnswerCard({
           “{question.text}” <span className="text-xs font-normal text-muted-foreground uppercase">{question.lang}</span>
         </p>
       )}
+      <NamedInAnswer mentions={answer.mentions} youId={youId} />
       {/* Word for word: the assistant's own words and numbers, none of them the report's, set apart as a quote in their
           language. On paper in a smaller type and two columns, so every answer prints in full without the PDF running
           to dozens of pages */}
@@ -142,5 +144,30 @@ export function EvidenceLinks({ ids, numbers }: { ids: string[]; numbers: Map<st
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * The tracked businesses an answer named, in its order, each with its place and tone (6 Dec 2026: the questions section
+ * of that day left out what its opened answers had shown, and the user wanted nothing cut). The client in its color.
+ */
+function NamedInAnswer({ mentions, youId }: { mentions: WaveAnswer["mentions"]; youId: string }) {
+  const t = useTranslations("Answer");
+  const named = mentions.filter((mention) => mention.tracked && mention.brand_id !== null).sort((a, b) => a.position - b.position);
+  if (named.length === 0) return <p className="text-xs text-muted-foreground">{t("none")}</p>;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      <span className="text-muted-foreground">{t("named")}:</span>
+      {named.map((mention) => (
+        <span
+          key={`${mention.brand_id}-${mention.position}`}
+          className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5", mention.brand_id === youId ? "bg-you-soft ring-1 ring-you/40" : "bg-muted")}
+        >
+          <span className="text-muted-foreground tabular-nums">#{mention.position}</span>
+          {mention.name}
+          <ToneIcon tone={mention.tone as Tone} />
+        </span>
+      ))}
+    </div>
   );
 }
