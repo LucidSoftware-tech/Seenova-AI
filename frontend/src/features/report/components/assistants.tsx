@@ -9,7 +9,7 @@ import { textIn } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
 import { shareOf, useCountWords } from "@/shared/hooks/use-count-words";
 import type { BrandView, Report, WaveMetrics } from "@/shared/types/api";
-import { Fold } from "./fold";
+import { Fold } from "@/shared/components/fold";
 import { BlockTitle, PercentBar, ReportCard, ReportTable, Share } from "./report-parts";
 import { VERSUS_TEXT, versusOf } from "./versus";
 import { isEngineKey } from "@/shared/constants";
@@ -186,7 +186,9 @@ function AssistantKnows({ views, report }: { views: BrandView[]; report: Report 
   const statements = byTopic(statementsOf(views, locale)).flatMap((group) => group.statements);
   const toAct = ACT_ORDER.flatMap((check) => statements.filter((statement) => statement.check === check));
   const matching = statements.filter((statement) => statement.check === "confirmed");
-  const questions = brandQuestions(report, views);
+  // Numbered as the list at the section's top: an assistant that left a question unanswered keeps the same numbers
+  const questions = brandQuestions(report, report.brandView ?? views);
+  const numberOf = (question: string) => questions.findIndex((asked) => asked.text === question) + 1;
   const answered = views.filter((view) => view.text?.trim());
   const { brand, competitors } = report.project;
 
@@ -204,13 +206,14 @@ function AssistantKnows({ views, report }: { views: BrandView[]; report: Report 
       ) : toAct.length === 0 ? (
         <p className="text-sm font-medium text-pretty text-positive">{t("allMatch")}</p>
       ) : (
-        <StatementTable statements={toAct} />
+        <StatementTable statements={toAct} numberOf={numberOf} />
       )}
       {/* What matches the website, folded: no action, and on paper its count says it */}
       {matching.length > 0 && (
         <Fold label={t("matchesShow", { count: matching.length })} hideLabel={t("matchesHide")} buttonClassName="px-0">
-          <div className="hidden pb-2 group-data-[open=true]/fold:block print:hidden">
-            <StatementTable statements={matching} />
+          <div className="hidden pb-2 group-data-[open=true]/fold:block print:block">
+            <p className="hidden pb-1.5 text-xs font-semibold print:block">{t("matchesPaper", { count: matching.length })}</p>
+            <StatementTable statements={matching} numberOf={numberOf} />
           </div>
         </Fold>
       )}
@@ -219,7 +222,7 @@ function AssistantKnows({ views, report }: { views: BrandView[]; report: Report 
         <Fold label={t("answersShow", { count: answered.length })} hideLabel={t("answersHide")} buttonClassName="px-0">
           <div className="hidden flex-col gap-3 pt-1 pb-2 group-data-[open=true]/fold:flex print:hidden">
             {answered.map((view, index) => {
-              const number = questions.findIndex((question) => question.text === view.question) + 1;
+              const number = numberOf(view.question);
               return (
                 <div key={`${view.question}-${index}`} className="flex flex-col gap-1.5">
                   <p className="text-sm font-medium text-pretty">
@@ -262,8 +265,11 @@ function CheckCounts({ statements, overall = false }: { statements: Statement[];
   );
 }
 
-/** Statements in a table: what was said (its topic, the answers that said it) and how it stands against the website. */
-function StatementTable({ statements }: { statements: Statement[] }) {
+/**
+ * Statements in a table: what was said, its topic and the brand questions whose answers said it (by their numbers in the
+ * section's list: 6 Dec 2026, the user wanted no information cut), and how it stands against the website.
+ */
+function StatementTable({ statements, numberOf }: { statements: Statement[]; numberOf: (question: string) => number }) {
   const t = useTranslations("Report.assistants");
   const locale = useLocale() as Locale;
   return (
@@ -283,7 +289,7 @@ function StatementTable({ statements }: { statements: Statement[] }) {
               <td className="text-pretty">
                 <span className="text-xs text-muted-foreground">{t(`topics.${statement.topic}`)} · </span>
                 {statement.text[locale]}
-                {statement.answers > 1 && <span className="text-xs whitespace-nowrap text-muted-foreground"> · {t("timesSaid", { count: statement.answers })}</span>}
+                <QuestionNumbers numbers={statement.questions.map(numberOf).filter((number) => number > 0)} />
               </td>
               <td className="text-pretty">
                 <span className={cn("inline-flex items-start gap-1.5 font-medium", mark.color)}>
@@ -298,4 +304,12 @@ function StatementTable({ statements }: { statements: Statement[] }) {
       </ReportTable>
     </ReportCard>
   );
+}
+
+/** "· question 3", "· questions 1, 4": where a statement came from. */
+function QuestionNumbers({ numbers }: { numbers: number[] }) {
+  const t = useTranslations("Report.assistants");
+  if (numbers.length === 0) return null;
+  const sorted = [...new Set(numbers)].sort((a, b) => a - b);
+  return <span className="text-xs whitespace-nowrap text-muted-foreground"> · {t("fromQuestions", { count: sorted.length, numbers: sorted.join(", ") })}</span>;
 }

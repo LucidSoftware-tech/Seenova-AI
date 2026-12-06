@@ -2,7 +2,7 @@ import { useLocale, useTimeZone, useTranslations } from "next-intl";
 import { Quote } from "@/shared/components/quote";
 import { textIn } from "@/shared/helpers/translations";
 import { ActionTitle } from "@/shared/components/actions/action-title";
-import { Research, researchOrder, researchShown } from "@/shared/components/research";
+import { Research } from "@/shared/components/research";
 import { TIME_ZONE } from "@/shared/constants";
 import { formatLongDate } from "@/shared/helpers/dates";
 import { cn } from "@/shared/helpers/utils";
@@ -10,7 +10,7 @@ import type { Action, Report, WaveMetrics, WaveResponse } from "@/shared/types/a
 import { FOLDED_BLOCK, sectionNumber } from "../constants";
 import { answerNumbers } from "../helpers/evidence";
 import { EvidenceLinks } from "./evidence";
-import { Fold } from "./fold";
+import { Fold } from "@/shared/components/fold";
 import { BlockTitle, ReportCard, ReportTable, Share } from "./report-parts";
 
 const DOMAIN_TYPES = ["client_owned", "client_managed", "competitor_site", "directory", "media", "ugc", "telegram", "reference", "platform_docs", "unclassified"] as const;
@@ -35,11 +35,6 @@ export function GoogleOverview({ report, metrics, wave, actions }: { report: Rep
 
   const numbers = answerNumbers(wave.wave);
   const prompts = new Map(wave.wave.prompts.map((prompt) => [prompt.id, prompt]));
-  // The overview's lost questions that section 6 researches already, over every assistant (6 Dec 2026, the user's "fix
-  // section 8": the same questions twice): named there by their numbers, not shown again
-  const sixth = new Map(researchOrder(researchShown(report) ?? []).map((finding, index) => [finding.promptId, index + 1]));
-  const inSix = new Set((researchShown(report, "google") ?? []).map((finding) => finding.promptId).filter((id) => sixth.has(id)));
-  const above = [...inSix].map((id) => sixth.get(id) ?? 0).sort((a, b) => a - b);
   const { results } = google;
   const cited = new Set(google.sites.map((site) => site.domain));
   // The plan's actions that serve the overview: its Maps block, a site it cites, a page for its questions
@@ -193,21 +188,9 @@ export function GoogleOverview({ report, metrics, wave, actions }: { report: Rep
 
       <div className="flex flex-col gap-2">
         <BlockTitle>{t("researchTitle")}</BlockTitle>
-        {above.length > 0 && (
-          <p data-block="google-research-above" className="text-sm text-pretty">
-            {t.rich("researchAbove", {
-              count: above.length,
-              numbers: above.join(", "),
-              section: sectionNumber("research"),
-              link: (chunks) => (
-                <a href="#research" className={LINK}>
-                  {chunks}
-                </a>
-              ),
-            })}
-          </p>
-        )}
-        <Research report={report} scope="google" skip={inSix} />
+        {/* Google's own research: for the same questions as section 6, the competitor the overview named, its page and
+            facts are others (6 Dec 2026: the user's platform, 9 of 9 questions); folded on the screen, all of it on paper */}
+        <Research report={report} scope="google" folded />
       </div>
 
       <Fold label={t("questionsShow", { count: google.questions.length })} hideLabel={t("questionsHide")}>

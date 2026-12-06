@@ -7,7 +7,7 @@ import { cn } from "@/shared/helpers/utils";
 import { shareOf, useCountWords } from "@/shared/hooks/use-count-words";
 import type { DomainControl, DomainType, WaveMetrics, WaveSource } from "@/shared/types/api";
 import { FOLDED_ROW } from "../constants";
-import { Fold } from "./fold";
+import { Fold } from "@/shared/components/fold";
 import { BlockTitle, PercentBar, ReportCard, ReportTable, Share } from "./report-parts";
 
 /**

@@ -86,7 +86,10 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-summary-story`, merged and pushed (frontend only), looked at live:** the
+**The latest work (6 Dec), on the branch `report-restore`, not committed:** what the day's changes had cut, back: section
+8's Google research, each statement's questions, the matching statements on paper ("Done", 6 Dec).
+
+**The work before it (6 Dec), on the branch `report-summary-story`, merged and pushed (frontend only), looked at live:** the
 summary leads with the businesses AI names most when they aren't tracked ("Done", 6 Dec).
 
 **The work before it (6 Dec), on the branch `report-sections-4-8`, merged and pushed (frontend only), looked at live:** section 4
@@ -336,6 +339,21 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 6 December 2026)
+
+- **Built, waiting for the user's look: what the day's changes had cut, back (6 Dec), on the branch `report-restore`, not
+  committed (frontend only).** The user: "does report still includes full info about brand, I mean did not you cut the
+  infos?" Checked against the live report of the user's platform: nothing was deleted from the data or the CSV, and the
+  answers, the brand answers and the originals were folded, not removed; but three things were cut. (1) My mistake in
+  "section 8 no longer repeats section 6" (below): it left out Google's own research for the 9 questions section 6 also
+  has, and for all 9 Google's research names another competitor and cites another page, with 10 facts section 6 doesn't
+  have. (2) Section 4 pooled each assistant's statements, so which brand question each came from no longer showed. (3)
+  Section 4's 119 matching statements no longer printed. Asked, the user chose "Restore all three": section 8 shows
+  Google's research again, its summary line on the screen and its findings folded behind "Show the research of 9
+  questions" (all printed: `Research`'s `folded`, the `skip` of that morning removed, `Fold` moved to shared); every
+  statement in section 4 says its questions ("question 3", "questions 1, 4", numbered as the list at the section's top,
+  so an assistant that left one unanswered keeps the numbers); the matching statements print under "Matches your
+  website (28)". Texts in the three languages, formatted (the ones no longer used removed); type check and linter clean.
+  Not looked at yet: on the live report after a push, on the screen and as for print. No new variable, no backend change.
 
 - **Built, waiting for the user's look: the summary tells the real story (6 Dec), on the branch `report-summary-story`;
   merged and pushed the same day (the user: "Commit, push, check live"; frontend only).** Asked "what else can be improved in the report", I measured the live report of the

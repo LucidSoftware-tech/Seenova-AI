@@ -1,5 +1,6 @@
 import { ArrowSquareOutIcon as ExternalLink } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut";
 import { useLocale, useTranslations } from "next-intl";
+import { Fold } from "@/shared/components/fold";
 import { Quote } from "@/shared/components/quote";
 import { languageOf, textIn, type Translations } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
@@ -34,22 +35,22 @@ export function Research({
   report,
   look = "paper",
   scope = "all",
-  skip,
+  folded = false,
 }: {
   report: Report;
   look?: "paper" | "app";
   scope?: "all" | "google";
-  /** Questions another section already researches (the report's Google section leaves out section 6's, 6 Dec 2026). */
-  skip?: ReadonlySet<string>;
+  /**
+   * The findings folded under the summary on the screen, every one printed (the report's Google section, 6 Dec 2026:
+   * its research is Google's own, another competitor and page than section 6's for the same questions, and stays whole).
+   */
+  folded?: boolean;
 }) {
   const t = useTranslations("Report.research");
-  const shown = researchShown(report, scope);
-  const findings = shown && skip ? shown.filter((finding) => !skip.has(finding.promptId)) : shown;
-  const skipped = (shown?.length ?? 0) - (findings?.length ?? 0);
+  const findings = researchShown(report, scope);
   const google = scope === "google";
   if (findings === null) return <p className="text-sm text-pretty text-muted-foreground">{t("notYet")}</p>;
-  // Every question left out: the section that skipped them says where they are
-  if (findings.length === 0) return skipped > 0 ? null : <p className="text-sm text-pretty text-muted-foreground">{t(google ? "noneGoogle" : "none")}</p>;
+  if (findings.length === 0) return <p className="text-sm text-pretty text-muted-foreground">{t(google ? "noneGoogle" : "none")}</p>;
   const compared = findings.filter((finding) => finding.status === "compared");
   const facts = compared.reduce((sum, finding) => sum + (finding.missing?.length ?? 0), 0);
 
@@ -57,13 +58,8 @@ export function Research({
   // section says why before the questions (25 Nov 2026)
   const unread = findings.some((finding) => finding.status === "site_unreadable");
 
-  return (
-    <div className="flex flex-col gap-4">
-      {unread ? (
-        <p className="text-sm text-pretty">{t("siteUnreadable")}</p>
-      ) : (
-        <p className="text-sm text-pretty">{t(google ? (skipped > 0 ? "summaryGoogleOnly" : "summaryGoogle") : "summary", { compared: compared.length, lost: findings.length, facts })}</p>
-      )}
+  const list = (
+    <>
       <ol className="flex flex-col gap-3">
         {researchOrder(findings).map((finding, index) => (
           <li key={finding.promptId} className="print:break-inside-avoid">
@@ -72,6 +68,23 @@ export function Research({
         ))}
       </ol>
       <p className="text-xs text-pretty text-muted-foreground">{t("automated")}</p>
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      {unread ? (
+        <p className="text-sm text-pretty">{t("siteUnreadable")}</p>
+      ) : (
+        <p className="text-sm text-pretty">{t(google ? "summaryGoogle" : "summary", { compared: compared.length, lost: findings.length, facts })}</p>
+      )}
+      {folded ? (
+        <Fold label={t("showFindings", { count: findings.length })} hideLabel={t("hideFindings")} buttonClassName="px-0">
+          <div className="hidden flex-col gap-4 pb-2 group-data-[open=true]/fold:flex print:flex">{list}</div>
+        </Fold>
+      ) : (
+        list
+      )}
     </div>
   );
 }
