@@ -588,7 +588,11 @@
       },
       "timesSaid": "{count} ta javobda",
       "answersShow": "Uning {count} ta javobi, aynan",
-      "answersHide": "Javoblarni yashirish"
+      "answersHide": "Javoblarni yashirish",
+      "overall": "Barcha assistentlar:",
+      "allMatch": "Aytganlarining hammasi saytingizga mos.",
+      "matchesShow": "Saytingizga mos keladiganlarini koʻrsatish ({count})",
+      "matchesHide": "Mos keladiganlarini yashirish"
     },
     "pdf": {
       "download": "PDF yuklab olish",
@@ -747,7 +751,8 @@
         "failed": "Bu safar solishtirilmadi; keyingi tekshiruvda solishtiriladi.",
         "site_unreadable": "Saytingizni oʻqib boʻlmadi (matni faqat JavaScript orqali chiqadi), shuning uchun bu sahifa u bilan solishtirilmadi."
       },
-      "siteUnreadable": "Saytingizdan deyarli hech narsani oʻqib boʻlmadi: matni faqat JavaScript orqali chiqadi, koʻpchilik AI kraulerlari esa uni ishga tushirmaydi. Shuning uchun quyida har bir savol boʻyicha AI kimni tilga olgani va qaysi sahifani keltirgani solishtirmasdan berilgan. Buni qanday tuzatish — harakatlar rejasida."
+      "siteUnreadable": "Saytingizdan deyarli hech narsani oʻqib boʻlmadi: matni faqat JavaScript orqali chiqadi, koʻpchilik AI kraulerlari esa uni ishga tushirmaydi. Shuning uchun quyida har bir savol boʻyicha AI kimni tilga olgani va qaysi sahifani keltirgani solishtirmasdan berilgan. Buni qanday tuzatish — harakatlar rejasida.",
+      "summaryGoogleOnly": "Google’dagi AI Overview sizni emas, boshqalarni tilga olgan, lekin boshqa assistent sizni tilga olgan {lost} ta savoldan {compared} tasi solishtirildi. Ularning sahifalarida bor, sizda yoʻq {facts} ta fakt topildi."
     },
     "google": {
       "lead": "Google natijalari tepasidagi javob. Google uni qayerda koʻrsatadi, kimni tilga oladi va qaysi saytlardan iqtibos keltiradi, saytingiz Google natijalarida nechanchi oʻrinda va Google Xaritalar bloki sizni koʻrsatadimi, soʻng nimani oʻzgartirish kerak. Har bir AI Overview bir marta hisoblanadi.",
@@ -812,7 +817,8 @@
         "notYou": "siz unda yoʻqsiz"
       },
       "notInFirst": "birinchi {count} tada yoʻq",
-      "rankNote": "Oʻrin — oʻsha qidiruvning birinchi sahifasidagi Google’ning oddiy natijalari orasida, ular {depth} tacha; Google’ning keyingi sahifalari oʻqilmaydi."
+      "rankNote": "Oʻrin — oʻsha qidiruvning birinchi sahifasidagi Google’ning oddiy natijalari orasida, ular {depth} tacha; Google’ning keyingi sahifalari oʻqilmaydi.",
+      "researchAbove": "Obzor sizni emas, boshqalarni tilga olgan {count} ta savol <link>{section}-boʻlimda</link> barcha assistentlar javoblari bilan tahlil qilingan: {count, plural, one {{numbers}-savol} other {{numbers}-savollar}}."
     },
     "versus": {
       "ahead": "Siz oldindasiz · {rival} {count}",

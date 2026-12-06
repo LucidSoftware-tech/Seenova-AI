@@ -4,7 +4,7 @@ import { XIcon as X } from "@phosphor-icons/react/dist/ssr/X";
 import { useLocale, useTranslations } from "next-intl";
 import { Quote } from "@/shared/components/quote";
 import { AnswerMarkdown } from "@/shared/components/scores/answer-viewer";
-import { byTopic, statementsOf } from "@/shared/helpers/statements";
+import { byTopic, statementsOf, type Statement } from "@/shared/helpers/statements";
 import { textIn } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
 import { shareOf, useCountWords } from "@/shared/hooks/use-count-words";
@@ -54,6 +54,7 @@ function brandQuestions(report: Report, views: BrandView[]): { text: string; lan
 export function Assistants({ report, metrics }: { report: Report; metrics: WaveMetrics }) {
   const t = useTranslations("Report.assistants");
   const engineNames = useTranslations("Engines");
+  const locale = useLocale() as Locale;
   const words = useCountWords();
   const { brand, competitors } = report.project;
   const nameOf = (id: string) => [brand, ...competitors].find((item) => item.id === id)?.name ?? id;
@@ -121,6 +122,7 @@ export function Assistants({ report, metrics }: { report: Report; metrics: WaveM
           <p className="text-sm text-pretty">{t("notAsked")}</p>
         ) : (
           <>
+            <CheckCounts statements={byEngine(views).flatMap(({ views: theirs }) => statementsOf(theirs, locale))} overall />
             <BrandQuestions report={report} views={views} />
             {byEngine(views).map(({ engine, views: theirs }) => (
               <AssistantKnows key={engine} views={theirs} report={report} />
@@ -163,7 +165,15 @@ function BrandQuestions({ report, views }: { report: Report; views: BrandView[] 
   );
 }
 
-/** One assistant's block: whether it knows the business, what it said once each against the website, its answers. */
+/** The order a statement needs acting on: a different fact first, then one the website doesn't state. */
+const ACT_ORDER: Statement["check"][] = ["contradicted", "unverified"];
+
+/**
+ * One assistant's block (6 Dec 2026, the user's "fix section 4": it listed 129 statements on the user's own platform, 119
+ * of them matching the website, the 10 to act on among them): whether it knows the business, how its statements stand
+ * against the website, then only what differs from the website or isn't on it, the matching ones folded behind a line
+ * (on the screen only: on paper their count says it), and its answers word for word, folded.
+ */
 function AssistantKnows({ views, report }: { views: BrandView[]; report: Report }) {
   const t = useTranslations("Report.assistants");
   const engineNames = useTranslations("Engines");
@@ -174,53 +184,39 @@ function AssistantKnows({ views, report }: { views: BrandView[]; report: Report 
   // The worst case first: an answer that takes it for another business is the one to act on (as the wrong facts page)
   const known: BrandView["known"] = count("confuses") > 0 ? "confuses" : count("knows") > 0 ? "knows" : "unknown";
   const statements = byTopic(statementsOf(views, locale)).flatMap((group) => group.statements);
+  const toAct = ACT_ORDER.flatMap((check) => statements.filter((statement) => statement.check === check));
+  const matching = statements.filter((statement) => statement.check === "confirmed");
   const questions = brandQuestions(report, views);
   const answered = views.filter((view) => view.text?.trim());
   const { brand, competitors } = report.project;
 
   return (
     <div data-assistant={engine} className="flex flex-col gap-2.5 rounded-[3px] border border-foreground/15 p-3.5 sm:p-4">
-      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 print:break-after-avoid">
-        <span className="text-[0.9375rem] font-semibold">{name}</span>
-        <span className={cn("text-sm font-semibold", KNOWN_TONE[known])}>{t(`status.${known}`, { count: count(known), total: views.length })}</span>
-      </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 print:break-after-avoid">
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span className="text-[0.9375rem] font-semibold">{name}</span>
+          <span className={cn("text-sm font-semibold", KNOWN_TONE[known])}>{t(`status.${known}`, { count: count(known), total: views.length })}</span>
+        </p>
+        {statements.length > 0 && <CheckCounts statements={statements} />}
+      </div>
       {statements.length === 0 ? (
         <p className="text-sm text-pretty text-muted-foreground">{t("saidNothing")}</p>
+      ) : toAct.length === 0 ? (
+        <p className="text-sm font-medium text-pretty text-positive">{t("allMatch")}</p>
       ) : (
-        <ReportCard>
-          <ReportTable
-            head={
-              <>
-                <th className="w-[58%]">{t("columns.says")}</th>
-                <th>{t("columns.check")}</th>
-              </>
-            }
-          >
-            {statements.map((statement, at) => {
-              const mark = CHECK_MARK[statement.check];
-              return (
-                <tr key={at}>
-                  <td className="text-pretty">
-                    <span className="text-xs text-muted-foreground">{t(`topics.${statement.topic}`)} · </span>
-                    {statement.text[locale]}
-                    {statement.answers > 1 && <span className="text-xs whitespace-nowrap text-muted-foreground"> · {t("timesSaid", { count: statement.answers })}</span>}
-                  </td>
-                  <td className="text-pretty">
-                    <span className={cn("inline-flex items-start gap-1.5 font-medium", mark.color)}>
-                      <mark.icon aria-hidden className="mt-0.5 size-3.5 shrink-0" weight="bold" />
-                      {t(`checks.${statement.check}`)}
-                    </span>
-                    {statement.check === "contradicted" && statement.correct && <span className="block text-muted-foreground">{t("website", { text: statement.correct[locale] })}</span>}
-                  </td>
-                </tr>
-              );
-            })}
-          </ReportTable>
-        </ReportCard>
+        <StatementTable statements={toAct} />
+      )}
+      {/* What matches the website, folded: no action, and on paper its count says it */}
+      {matching.length > 0 && (
+        <Fold label={t("matchesShow", { count: matching.length })} hideLabel={t("matchesHide")} buttonClassName="px-0">
+          <div className="hidden pb-2 group-data-[open=true]/fold:block print:hidden">
+            <StatementTable statements={matching} />
+          </div>
+        </Fold>
       )}
       {/* Its answers word for word, on the screen only: the statements above are what the report reads from them */}
       {answered.length > 0 && (
-        <Fold label={t("answersShow", { count: answered.length })} hideLabel={t("answersHide")}>
+        <Fold label={t("answersShow", { count: answered.length })} hideLabel={t("answersHide")} buttonClassName="px-0">
           <div className="hidden flex-col gap-3 pt-1 pb-2 group-data-[open=true]/fold:flex print:hidden">
             {answered.map((view, index) => {
               const number = questions.findIndex((question) => question.text === view.question) + 1;
@@ -240,5 +236,65 @@ function AssistantKnows({ views, report }: { views: BrandView[]; report: Report 
         </Fold>
       )}
     </div>
+  );
+}
+
+/** How statements stand against the website, counted: differs, not on it, matches. `overall`: every assistant's. */
+function CheckCounts({ statements, overall = false }: { statements: Statement[]; overall?: boolean }) {
+  const t = useTranslations("Report.assistants");
+  const counts = { contradicted: 0, unverified: 0, confirmed: 0 };
+  for (const statement of statements) counts[statement.check] += 1;
+  const parts = (["contradicted", "unverified", "confirmed"] as const).map((check) => {
+    const mark = CHECK_MARK[check];
+    return (
+      <span key={check} className={cn("inline-flex items-center gap-1 whitespace-nowrap", counts[check] > 0 ? mark.color : "text-muted-foreground")}>
+        <mark.icon aria-hidden className="size-3.5 shrink-0" weight="bold" />
+        {t(`checks.${check}`)}: <span className="font-semibold tabular-nums">{counts[check]}</span>
+      </span>
+    );
+  });
+  return (
+    <p data-block={overall ? "brand-checks" : undefined} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1", overall ? "text-sm" : "text-xs")}>
+      {overall && <span className="font-semibold">{t("overall")}</span>}
+      {parts}
+    </p>
+  );
+}
+
+/** Statements in a table: what was said (its topic, the answers that said it) and how it stands against the website. */
+function StatementTable({ statements }: { statements: Statement[] }) {
+  const t = useTranslations("Report.assistants");
+  const locale = useLocale() as Locale;
+  return (
+    <ReportCard>
+      <ReportTable
+        head={
+          <>
+            <th className="w-[58%]">{t("columns.says")}</th>
+            <th>{t("columns.check")}</th>
+          </>
+        }
+      >
+        {statements.map((statement, at) => {
+          const mark = CHECK_MARK[statement.check];
+          return (
+            <tr key={at}>
+              <td className="text-pretty">
+                <span className="text-xs text-muted-foreground">{t(`topics.${statement.topic}`)} · </span>
+                {statement.text[locale]}
+                {statement.answers > 1 && <span className="text-xs whitespace-nowrap text-muted-foreground"> · {t("timesSaid", { count: statement.answers })}</span>}
+              </td>
+              <td className="text-pretty">
+                <span className={cn("inline-flex items-start gap-1.5 font-medium", mark.color)}>
+                  <mark.icon aria-hidden className="mt-0.5 size-3.5 shrink-0" weight="bold" />
+                  {t(`checks.${statement.check}`)}
+                </span>
+                {statement.check === "contradicted" && statement.correct && <span className="block text-muted-foreground">{t("website", { text: statement.correct[locale] })}</span>}
+              </td>
+            </tr>
+          );
+        })}
+      </ReportTable>
+    </ReportCard>
   );
 }

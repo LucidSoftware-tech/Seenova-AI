@@ -30,12 +30,26 @@ export const researchShown = (report: Report, scope: "all" | "google" = "all") =
  * reader's language with its original under it, and the words of the answer and the pages stand apart as quotes, each
  * tagged with its language (6 Dec 2026).
  */
-export function Research({ report, look = "paper", scope = "all" }: { report: Report; look?: "paper" | "app"; scope?: "all" | "google" }) {
+export function Research({
+  report,
+  look = "paper",
+  scope = "all",
+  skip,
+}: {
+  report: Report;
+  look?: "paper" | "app";
+  scope?: "all" | "google";
+  /** Questions another section already researches (the report's Google section leaves out section 6's, 6 Dec 2026). */
+  skip?: ReadonlySet<string>;
+}) {
   const t = useTranslations("Report.research");
-  const findings = researchShown(report, scope);
+  const shown = researchShown(report, scope);
+  const findings = shown && skip ? shown.filter((finding) => !skip.has(finding.promptId)) : shown;
+  const skipped = (shown?.length ?? 0) - (findings?.length ?? 0);
   const google = scope === "google";
   if (findings === null) return <p className="text-sm text-pretty text-muted-foreground">{t("notYet")}</p>;
-  if (findings.length === 0) return <p className="text-sm text-pretty text-muted-foreground">{t(google ? "noneGoogle" : "none")}</p>;
+  // Every question left out: the section that skipped them says where they are
+  if (findings.length === 0) return skipped > 0 ? null : <p className="text-sm text-pretty text-muted-foreground">{t(google ? "noneGoogle" : "none")}</p>;
   const compared = findings.filter((finding) => finding.status === "compared");
   const facts = compared.reduce((sum, finding) => sum + (finding.missing?.length ?? 0), 0);
 
@@ -48,7 +62,7 @@ export function Research({ report, look = "paper", scope = "all" }: { report: Re
       {unread ? (
         <p className="text-sm text-pretty">{t("siteUnreadable")}</p>
       ) : (
-        <p className="text-sm text-pretty">{t(google ? "summaryGoogle" : "summary", { compared: compared.length, lost: findings.length, facts })}</p>
+        <p className="text-sm text-pretty">{t(google ? (skipped > 0 ? "summaryGoogleOnly" : "summaryGoogle") : "summary", { compared: compared.length, lost: findings.length, facts })}</p>
       )}
       <ol className="flex flex-col gap-3">
         {researchOrder(findings).map((finding, index) => (
