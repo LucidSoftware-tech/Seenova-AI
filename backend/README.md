@@ -400,9 +400,10 @@ once, by the reading model, and kept on the project (`projects.translations`: th
 languages, a column added at start); the report serves the ones it shows (`Report.translations`), and the frontend
 writes a question in its reader's language with the original set apart under it. Only what has no translation yet is
 asked for: the first step after every check (left out in replay mode), or `python -m app.admin translate <project |
-all>`; under a cent a project. A translation whose numbers differ from its original's is dropped, so the model never
+all>`; about a cent a project ($0.07 for the server's seven projects on 6 Dec 2026). A translation whose numbers differ from its original's is dropped, so the model never
 writes a number the report shows (spec §10). What the assistants and the pages said is never translated: it stays word
-for word as evidence, set apart as a quote. A brand answer keeps its own words too from 6 Dec 2026 (`brandView[].text`),
+for word as evidence, set apart as a quote, and so does the copy suggested for the client's pages, in its site's
+language: a switch over the report hides both for a reader of another language. A brand answer keeps its own words too from 6 Dec 2026 (`brandView[].text`),
 which the report shows under its assistant.
 
 **The website as AI's crawlers read it** (2–3 Dec 2026, the user's point 9: "what AI models in search are seeing in

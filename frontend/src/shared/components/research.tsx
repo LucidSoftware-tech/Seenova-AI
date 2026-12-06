@@ -127,7 +127,9 @@ function FindingCard({ finding, number, look, translations }: { finding: Researc
           {finding.fix && (
             <div className="flex flex-col gap-1">
               <Label>{t("fix")}</Label>
-              <p className="rounded-[3px] border border-dashed bg-muted/40 px-3 py-2 text-pretty whitespace-pre-line">{finding.fix}</p>
+              <Quote lang={languageOf(finding.fix)} className="border border-dashed border-foreground/25 bg-muted/40">
+                <p className="whitespace-pre-line">{finding.fix}</p>
+              </Quote>
               <p className="text-xs text-pretty text-muted-foreground">{t("fixNote")}</p>
             </div>
           )}

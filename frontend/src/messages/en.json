@@ -5353,10 +5353,10 @@
       "en": "English"
     },
     "in": "In {language}:",
-    "hidden": "A quote in {language} is hidden: show quotes at the top of the report.",
-    "label": "Quotes in {languages}",
+    "hidden": "Text in {language} is hidden: show it at the top of the report.",
+    "label": "Text in {languages}",
     "show": "Show",
     "hide": "Hide",
-    "hint": "What the assistants and the pages said, word for word, in the language they said it. Hide them to read the report in English alone. The choice is remembered on this device."
+    "hint": "What the assistants and the pages said, word for word, and the copy suggested for your pages, in their own language. Hide them to read the report in English alone. The choice is remembered on this device."
   }
 }

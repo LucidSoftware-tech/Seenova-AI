@@ -38,7 +38,7 @@ The website's audit and the actions (23 Nov 2026: the SEO audit's checks came af
                                                              model, about half a cent an answer), then the wrong facts
     python -m app.admin translate <project id | all>         the questions, brand questions and topics not translated yet
                                                              put into Uzbek, Russian and English, so the report reads in
-                                                             its reader's language (6 Dec 2026; the reading model, under
+                                                             its reader's language (6 Dec 2026; the reading model, about
                                                              a cent a project); a check does it by itself after
 
 The admin page (25 Nov 2026, `app/superadmin.py`):

@@ -1099,9 +1099,10 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   in `shared/helpers/translations.ts`; untranslated, as written), the original question set apart under it. What the
   assistants and the pages said stays word for word, but always as a `Quote` (`shared/components/quote.tsx`): a tinted
   block with its language's tag, never inside a sentence of ours (an answer's language is its question's; a page's is
-  read from its letters, `languageOf`). Over the paper, `QuotesRoot` asks "Quotes in Russian and Uzbek: Show / Hide"
-  (the languages other than the reader's; the choice kept on the device, shown by default as the evidence); hidden, a
-  quote leaves a line saying so, a question's original nothing. Section 4's B lists the brand questions once, then a
+  read from its letters, `languageOf`); the copy suggested for the client's pages (research and website sections), in
+  its site's language, is a `Quote` too, dashed. Over the paper, `QuotesRoot` asks "Text in Russian and Uzbek: Show /
+  Hide" (the languages other than the reader's; the choice kept on the device, shown by default as the evidence);
+  hidden, a quote leaves a line saying so, a question's original nothing. Section 4's B lists the brand questions once, then a
   block per assistant: whether it knows the business over its answers (`status`), what it said once each with the
   answers that said it (`statementsOf`, moved to `shared/helpers/statements.ts`), each against the website, and its
   answers word for word, folded and on the screen only (`BrandView.text`, from checks of 6 Dec 2026 on). Section 10,

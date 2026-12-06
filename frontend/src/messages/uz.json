@@ -5353,10 +5353,10 @@
       "en": "ingliz"
     },
     "in": "{language} tilida:",
-    "hidden": "Iqtibos yashirilgan ({language} tilida): hisobot boshida koʻrsatish mumkin.",
-    "label": "Iqtiboslar ({languages} tilida)",
+    "hidden": "Matn yashirilgan ({language} tilida): hisobot boshida koʻrsatish mumkin.",
+    "label": "Matn ({languages} tilida)",
     "show": "Koʻrsatish",
     "hide": "Yashirish",
-    "hint": "Assistentlar va sahifalar aytgan soʻzlar, aynan, asl tilida. Hisobotni faqat oʻzbek tilida oʻqish uchun ularni yashiring. Tanlov shu qurilmada eslab qolinadi."
+    "hint": "Assistentlar va sahifalar aytgan soʻzlar, aynan, hamda sahifalaringiz uchun taklif qilingan matnlar, asl tilida. Hisobotni faqat oʻzbek tilida oʻqish uchun ularni yashiring. Tanlov shu qurilmada eslab qolinadi."
   }
 }
