@@ -313,6 +313,7 @@
       "factsTitle": "Wrong facts",
       "none": "No wrong fact was found in this check.",
       "notChecked": "In this check what AI said has not been compared with your website yet.",
+      "unchecked": "{count, plural, one {# answer} other {# answers}} naming you couldn’t be checked against your facts in this check. The wrong facts found before on those questions stay listed until they are checked again.",
       "says": "AI says",
       "correct": "In fact (your website)",
       "where": "Where it was said",
@@ -410,6 +411,7 @@
       "factNew": "New: “{claim}”",
       "factsNone": "No new wrong facts this week.",
       "factsNotChecked": "Wrong facts haven’t been checked yet.",
+      "factsUnchecked": "{count, plural, one {# answer} other {# answers}} couldn’t be checked against your facts this time.",
       "doneNone": "No action was marked done this week.",
       "doneNote": "Their effect shows in the checks after.",
       "sameWay": "Compared with the check of {date}, asked the same way: {answers} answers in each.",
@@ -449,6 +451,7 @@
       "accuracyFacts": "It states {count, plural, one {# wrong fact} other {# wrong facts}} about you.",
       "accuracyClean": "No wrong facts about you were found.",
       "accuracyNotChecked": "Wrong facts haven’t been checked yet.",
+      "accuracyUnchecked": "{count, plural, one {# answer} other {# answers}} couldn’t be checked against your facts.",
       "accuracyNotNamed": "AI doesn’t name you, so there is no tone to measure yet.",
       "smallSample": "A small sample: one answer moves this count a lot.",
       "competitionNobody": "No tracked brand is named in these answers: nobody leads.",
@@ -3814,7 +3817,8 @@
       "correct": "The truth",
       "found": "First found: {date}",
       "fix": "How to fix",
-      "none": "In this check AI said nothing wrong about you."
+      "none": "In this check AI said nothing wrong about you.",
+      "unchecked": "{count, plural, one {# answer} other {# answers}} naming you couldn’t be checked against your facts in this check. The wrong facts found before on those questions stay listed until they are checked again."
     },
     "unverified": {
       "title": "Not on your website — check these",

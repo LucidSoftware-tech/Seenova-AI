@@ -566,6 +566,12 @@ export interface Report {
    * "none found". Absent means checked.
    */
   factsChecked?: boolean;
+  /**
+   * The answers naming the client whose check against its facts failed in this check, after their tries (the audit's
+   * second review, 6 Dec 2026): while any, no page says "none found", and the wrong facts found before on their
+   * questions stay listed. Absent in sample data.
+   */
+  factsUnchecked?: number;
   /** What each assistant said of the business by name at this check; absent in sample data. */
   brandView?: BrandView[];
   /** The assistants that answered in the latest check, whichever the report is filtered to; absent in sample data. */

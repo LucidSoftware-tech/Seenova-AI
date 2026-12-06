@@ -37,21 +37,37 @@ _CITIES: Dict[Tuple[float, float], Tuple[str, ...]] = {
     (40.5283, 72.7985): ("osh", "ош"),
 }
 COORDINATES: Dict[str, Tuple[float, float]] = {spelling: spot for spot, spellings in _CITIES.items() for spelling in spellings}
+# Each spelling's city in English, the first of its spellings ("Ташкент" → "Tashkent")
+ENGLISH: Dict[str, str] = {spelling: spellings[0].title() for spellings in _CITIES.values() for spelling in spellings}
+
+
+def _known(city: Optional[str]) -> Optional[str]:
+    """The spelling of `COORDINATES` a city is written in, whatever the words around it ("Tashkent city"), or None."""
+    words = re.sub(r"[ʻʼ‘’`]", "'", (city or "").lower())
+    for word in [words.strip(), *re.findall(r"[\w']+", words)]:
+        if word in COORDINATES:
+            return word
+        if word.replace("'", "") in COORDINATES:
+            return word.replace("'", "")
+    return None
+
+
+def english(city: Optional[str]) -> str:
+    """A city by its English name when it is one of ours, whatever its spelling; else as written. A project keeps its
+    city as its website writes it ("Ташкент"), and Google's places know it only in English: the weekly checks searched
+    Google from the whole country while the slot log said Ташкент (the audit's second review, 6 Dec 2026)."""
+    known = _known(city)
+    return ENGLISH[known] if known else (city or "").strip()
 
 
 def place(country: str, city: Optional[str]) -> Tuple[str, str, str]:
-    """What a call is told: the country, the city (the project's, else its market's main city, else none) and
-    the country's time zone."""
+    """What a call is told: the country, the city (the project's, else its market's main city, else none), in English
+    when it is one of ours, as the first check has told it since 0.7, and the country's time zone."""
     country = country or ""
-    return country, (city or "").strip() or MAIN_CITY.get(country, ""), TIMEZONES.get(country, "")
+    return country, english(city) or MAIN_CITY.get(country, ""), TIMEZONES.get(country, "")
 
 
 def coordinates(city: Optional[str]) -> Optional[Tuple[float, float]]:
     """A city's latitude and longitude, whatever its spelling or the words around it ("Tashkent city"), or None."""
-    words = re.sub(r"[ʻʼ‘’`]", "'", (city or "").lower())
-    for word in [words.strip(), *re.findall(r"[\w']+", words)]:
-        if word in COORDINATES:
-            return COORDINATES[word]
-        if word.replace("'", "") in COORDINATES:
-            return COORDINATES[word.replace("'", "")]
-    return None
+    known = _known(city)
+    return COORDINATES[known] if known else None

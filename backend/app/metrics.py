@@ -20,7 +20,7 @@ import json
 import re
 import statistics
 from collections import Counter
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from . import domains
 
@@ -622,9 +622,19 @@ def _by_engine(answers: List[Dict[str, Any]]) -> Dict[str, int]:
     return {engine: counted[engine] for engine in [*ENGINE_ORDER, *sorted(set(counted) - set(ENGINE_ORDER))] if counted[engine]}
 
 
+def shared_pairs(wave: Dict[str, Any], before: Dict[str, Any]) -> Set[Tuple[str, str]]:
+    """What two checks are compared on: each (question, assistant) whose buyer question both answered on that assistant,
+    asked in the same words (a check's data object holds each question in the words it was asked: `wave.build`). The
+    audit's second review, 6 Dec 2026: a question reworded between the two checks was compared as the same one."""
+    words_now = {prompt["id"]: prompt.get("text") for prompt in wave["prompts"]}
+    words_then = {prompt["id"]: prompt.get("text") for prompt in before["prompts"]}
+    pairs = {(answer["prompt_id"], answer["engine"]) for answer in _discovery(wave)} & {(answer["prompt_id"], answer["engine"]) for answer in _discovery(before)}
+    return {(prompt, engine) for prompt, engine in pairs if words_now.get(prompt) == words_then.get(prompt)}
+
+
 def change(wave: Dict[str, Any], before: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """This check against the check before it, counted only over the answers both share: the questions asked on the same
-    assistant in both (spec §4.15's matched questions, §9.2). What each check asked (`now`, `before`), whether the two
+    assistant in both, in the same words (`shared_pairs`; spec §4.15's matched questions, §9.2). What each check asked (`now`, `before`), whether the two
     were asked alike (`same_way`: the slot log's settings), and on the shared answers the client's and every tracked
     brand's count with its move in points (signed: `points`, the arrow's way) and whether it is one to tell
     (`material`, `move`), and the sites whose citations moved that much, each over the shared answers that cite a site
@@ -634,7 +644,7 @@ def change(wave: Dict[str, Any], before: Optional[Dict[str, Any]]) -> Optional[D
     if before is None:
         return None
     now_all, then_all = _discovery(wave), _discovery(before)
-    pairs = {(answer["prompt_id"], answer["engine"]) for answer in now_all} & {(answer["prompt_id"], answer["engine"]) for answer in then_all}
+    pairs = shared_pairs(wave, before)
     now = [answer for answer in now_all if (answer["prompt_id"], answer["engine"]) in pairs]
     then = [answer for answer in then_all if (answer["prompt_id"], answer["engine"]) in pairs]
     known_before = {brand["id"] for brand in _tracked(before)}

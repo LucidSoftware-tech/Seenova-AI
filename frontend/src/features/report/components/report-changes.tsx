@@ -130,7 +130,7 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
   const groups = [
     { key: "brands", items: brands, empty: comparable ? "" : t("notCompared"), note: comparable && !rivalsMoved ? t("brandsSteady", { answers: material.answers }) : undefined },
     { key: "sources", items: sites, empty: !comparable ? t("notCompared") : change?.sites.compared === false ? t("sitesNotCompared") : t("sitesNone", { answers: material.answers }) },
-    { key: "facts", items: facts, empty: t(report.factsChecked === false ? "factsNotChecked" : "factsNone") },
+    { key: "facts", items: facts, empty: report.factsUnchecked ? t("factsUnchecked", { count: report.factsUnchecked }) : t(report.factsChecked === false ? "factsNotChecked" : "factsNone") },
     { key: "done", items: done, empty: t("doneNone"), note: done.length > 0 ? t("doneNote") : undefined },
   ] as const;
 

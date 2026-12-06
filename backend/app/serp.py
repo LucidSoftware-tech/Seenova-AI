@@ -30,6 +30,7 @@ import urllib.request
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
+from . import places
 from .config import settings
 
 API = "https://api.dataforseo.com/v3"
@@ -100,9 +101,12 @@ _places: Dict[str, List[Dict[str, Any]]] = {}
 _places_lock = threading.Lock()
 
 
-def location_code(country: str, city: str) -> int:
-    """The place a search is made from: the city in DataForSEO's list for the country (its English name), else the
-    country itself. The list is read once a country (a free call) and kept."""
+def place_of(country: str, city: str) -> Dict[str, Any]:
+    """The place a search is made from: the city in DataForSEO's list for the country (by its English name, whatever
+    spelling it was given in: `places.english`), else the country itself. Its `code`, and where that is as the slot log
+    keeps it: the `country` and the `city`, None when the search is made from the whole country (the audit's second
+    review, 6 Dec 2026: such a search was logged as made from the city). The list is read once a country (a free call)
+    and kept."""
     code = (country or "UZ").lower()
     with _places_lock:
         rows = _places.get(code)
@@ -113,13 +117,20 @@ def location_code(country: str, city: str) -> int:
         rows = _task(answer).get("result") or []
         with _places_lock:
             _places[code] = rows
-    wanted = (city or "").strip().casefold()
+    wanted = places.english(city).casefold()
     cities = [row for row in rows if row.get("location_type") == "City" and wanted and row.get("location_name", "").split(",")[0].casefold() == wanted]
     countries = [row for row in rows if row.get("location_type") == "Country"]
     found = (cities or countries or rows)[:1]
     if not found:
         raise SerpError(f"no place for {country}/{city}")
-    return found[0]["location_code"]
+    row = found[0]
+    in_city = row.get("location_type") == "City"
+    return {"code": row["location_code"], "country": code.upper(), "city": row.get("location_name", "").split(",")[0] if in_city else None}
+
+
+def location_code(country: str, city: str) -> int:
+    """The code of the place a search is made from (`place_of`)."""
+    return place_of(country, city)["code"]
 
 
 # --- the search and its overview --------------------------------------------------------------------------------
@@ -239,25 +250,28 @@ def ask_ai_mode(question: str, language: str, country: str, city: str) -> Dict[s
     overview's are (DataForSEO gives it as an `ai_overview` item), `shown` False when it gave none, the cost."""
     if not ready():
         raise SerpError("No DataForSEO login")
-    body = [{"keyword": question, "location_code": location_code(country, city), "language_code": language or "ru", "device": DEVICE}]
+    where = place_of(country, city)
+    body = [{"keyword": question, "location_code": where["code"], "language_code": language or "ru", "device": DEVICE}]
     answer = _search("/serp/google/ai_mode/live/advanced", body)
     usd = float(_task(answer).get("cost") or answer.get("cost") or 0.0)
     overview = overview_of(answer)
     text = _words(overview) if overview else ""
-    return {"engine": AI_MODE_ENGINE, "model": AI_MODE_MODEL, "text": text, "citations": citations_of(overview) if overview else [], "searches": [question], "usd": usd, "shown": bool(text)}
+    return {"engine": AI_MODE_ENGINE, "model": AI_MODE_MODEL, "text": text, "citations": citations_of(overview) if overview else [], "searches": [question], "usd": usd, "shown": bool(text), "place": where}
 
 
 def ask(question: str, language: str, country: str, city: str) -> Dict[str, Any]:
     """One question searched on Google from the customer's place: the overview's words and cited pages, `shown` False
-    with no words when Google showed none, the results page around it (`page`), the cost."""
+    with no words when Google showed none, the results page around it (`page`), the cost, and the place it was searched
+    from (`place`, `place_of`)."""
     if not ready():
         raise SerpError("No DataForSEO login")
-    body = [{"keyword": question, "location_code": location_code(country, city), "language_code": language or "ru", "device": DEVICE, "load_async_ai_overview": True}]
+    where = place_of(country, city)
+    body = [{"keyword": question, "location_code": where["code"], "language_code": language or "ru", "device": DEVICE, "load_async_ai_overview": True}]
     answer = _search("/serp/google/organic/live/advanced", body)
     usd = float(_task(answer).get("cost") or answer.get("cost") or 0.0)
     page = page_of(answer)
     overview = overview_of(answer)
     if overview is None:
-        return {"engine": ENGINE, "model": MODEL, "text": "", "citations": [], "searches": [question], "usd": usd, "shown": False, "page": page}
+        return {"engine": ENGINE, "model": MODEL, "text": "", "citations": [], "searches": [question], "usd": usd, "shown": False, "page": page, "place": where}
     text = _words(overview)
-    return {"engine": ENGINE, "model": MODEL, "text": text, "citations": citations_of(overview), "searches": [question], "usd": usd, "shown": bool(text), "page": page}
+    return {"engine": ENGINE, "model": MODEL, "text": text, "citations": citations_of(overview), "searches": [question], "usd": usd, "shown": bool(text), "page": page, "place": where}

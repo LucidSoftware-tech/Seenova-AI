@@ -71,6 +71,8 @@ export default async function WrongFactsPage({ params, searchParams }: Props) {
   const wrong = report.wrongFacts;
   // Checked: the brand answers were read against the website, or the answers against the owner's facts
   const checked = views.length > 0 || report.factsChecked !== false;
+  // Answers whose check against the owner's facts failed: never "none found" while any (the audit's second review)
+  const unchecked = report.factsUnchecked ?? 0;
   const factsHref = `${base}/settings/facts`;
   const fixOf = (claim: string) => actions.find((action) => action.kind === "fact" && action.claim === claim);
   const questionOf = (promptId: string) => report.prompts.find((result) => result.prompt.id === promptId)?.prompt.text ?? null;
@@ -104,8 +106,9 @@ export default async function WrongFactsPage({ params, searchParams }: Props) {
 
         {checked && (
           <PageSection tour="wrong" title={tFacts("wrong.title")} description={tFacts("wrong.text")}>
+            {unchecked > 0 && <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-pretty">{tFacts("wrong.unchecked", { count: unchecked })}</p>}
             {wrong.length === 0 ? (
-              <p className="rounded-xl bg-card px-4 py-4 text-sm text-pretty ring-1 ring-foreground/10 sm:px-5">{tFacts("wrong.none")}</p>
+              unchecked === 0 && <p className="rounded-xl bg-card px-4 py-4 text-sm text-pretty ring-1 ring-foreground/10 sm:px-5">{tFacts("wrong.none")}</p>
             ) : (
               <ul className="@container flex flex-col gap-3">
                 {wrong.map((fact) => {

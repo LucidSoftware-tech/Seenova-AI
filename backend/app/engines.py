@@ -321,9 +321,27 @@ def read(instructions: str, content: str, name: str, schema: Dict[str, Any], sec
     return _structured(settings.read_model, instructions, content, name, schema, seconds)
 
 
+# A reading a check can't do without, failed (the reading model and its stand-ins all refused it: a rate limit, a
+# timeout, an empty balance), is asked again after each pause before the check gives up on it (the audit's second
+# review, 6 Dec 2026: one such failure ended a whole check, its answers lost)
+READ_PAUSES = (20, 60)
+
+
+def read_again(instructions: str, content: str, name: str, schema: Dict[str, Any]) -> Any:
+    """`read`, asked again after a pause when it fails, up to `READ_PAUSES` more times: who an answer names, one name for
+    each business, an answer against the client's facts."""
+    for pause in READ_PAUSES:
+        try:
+            return read(instructions, content, name, schema)
+        except EngineError as error:
+            print(f"{name}: reading failed, asked again in {pause}s: {error}")
+            time.sleep(pause)
+    return read(instructions, content, name, schema)
+
+
 def write(instructions: str, content: str, name: str, schema: Dict[str, Any]) -> Any:
     """The same with the writing model: a website's profile and questions, a conclusion, a page's brief."""
     return _structured(settings.write_model, instructions, content, name, schema, WRITE_SECONDS)
 
 
-__all__ = ["ENGINE_NAMES", "EngineError", "ask", "read", "write", "web"]
+__all__ = ["ENGINE_NAMES", "EngineError", "ask", "read", "read_again", "write", "web"]

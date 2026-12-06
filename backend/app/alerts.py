@@ -114,12 +114,18 @@ def openai_empty() -> None:
         print(f"alert: openai_empty not sent: {error!r}")
 
 
-def weekly_failed(project_id: str, error: Optional[str]) -> None:
-    """A project's check by its plan failed: the client gets no report this time."""
+def weekly_failed(project_id: str, error: Optional[str], run_id: Optional[str] = None) -> None:
+    """A project's check by its plan failed: the client gets no report this time. One whose answers were kept when their
+    reading failed ("unread") can still be finished, without asking anyone again: the email says how."""
+    kept = (
+        f"\nIts answers were kept: once the reading model answers again, this reads them and sends the report, asking nobody again:\n  cd /opt/geo-backend && sudo -u geo .venv/bin/python -m app.weekly --reread {run_id}\n"
+        if error == "unread" and run_id
+        else ""
+    )
     try:
         send(
             "weekly_failed",
-            f"A project's check failed ({error or 'unknown'}): project {project_id}.\nIts client gets no report this time. The details are in the server's log:\n"
+            f"A project's check failed ({error or 'unknown'}): project {project_id}.\nIts client gets no report this time.{kept}\nThe details are in the server's log:\n"
             '  journalctl -u geo-weekly --since "1 day ago"',
             key=project_id,
         )

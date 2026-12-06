@@ -766,14 +766,15 @@ def check(draft: Dict[str, Any], confirmed: Dict[str, Any], progress: Progress, 
     view_futures = [view_pool.submit(brand_view, who, site_text, answer) for answer in about_it]
     view_pool.shutdown(wait=False)
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for answer, (read, usd) in zip(answers, pool.map(lambda answer: engines.read(READ_RULES, f"Question: {who['questions'][answer['question']]['text']}\n\nAnswer:\n{answer['text']}", "answer_reading", READ_SCHEMA), answers)):
+        # A reading that fails is asked again after a pause (`engines.read_again`): one that fails for good still ends the check
+        for answer, (read, usd) in zip(answers, pool.map(lambda answer: engines.read_again(READ_RULES, f"Question: {who['questions'][answer['question']]['text']}\n\nAnswer:\n{answer['text']}", "answer_reading", READ_SCHEMA), answers)):
             answer["businesses"] = read["businesses"]
             cost += usd
 
     seen = sorted({business["name"].strip() for answer in answers for business in answer["businesses"] if business["name"].strip()} | {rival["name"] for rival in chosen})
     mapping: Dict[str, str] = {}
     if seen:
-        groups, usd = engines.read(NAMES_RULES, json.dumps({"category": who["category"], "city": who["city"], "names": seen}, ensure_ascii=False), "name_groups", obj(groups=arr(obj(name=STR, spellings=arr(STR)))))
+        groups, usd = engines.read_again(NAMES_RULES, json.dumps({"category": who["category"], "city": who["city"], "names": seen}, ensure_ascii=False), "name_groups", obj(groups=arr(obj(name=STR, spellings=arr(STR)))))
         cost += usd
         mapping = {spelling: group["name"] for group in groups["groups"] for spelling in group["spellings"]}
         # A business the owner confirmed keeps the name they gave it, whatever the answers call it

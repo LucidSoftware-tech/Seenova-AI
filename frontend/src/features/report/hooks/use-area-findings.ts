@@ -17,7 +17,7 @@ export interface AreaFinding {
  * that cite a site, and how it is spoken of (its tone per mention, N/A when it isn't named) with the wrong
  * facts found. Every number is the metrics'; the wrong facts are the report's.
  */
-export function useAreaFindings(report: Pick<Report, "project" | "wrongFacts" | "factsChecked">, metrics: WaveMetrics): Record<ReportArea, AreaFinding> {
+export function useAreaFindings(report: Pick<Report, "project" | "wrongFacts" | "factsChecked" | "factsUnchecked">, metrics: WaveMetrics): Record<ReportArea, AreaFinding> {
   const t = useTranslations("Report.findings");
   const words = useCountWords();
   const seen = metrics.visibility;
@@ -64,7 +64,11 @@ export function useAreaFindings(report: Pick<Report, "project" | "wrongFacts" | 
       : tone.summary === null
         ? t("accuracyFew", { count: tone.mentions, minimum: metrics.brands.tone_summary_from })
         : t("accuracyTone", { tone: words.tone(client).toLowerCase(), count: tone.mentions }),
-    report.wrongFacts.length > 0 ? t("accuracyFacts", { count: report.wrongFacts.length }) : t(report.factsChecked === false ? "accuracyNotChecked" : "accuracyClean"),
+    report.wrongFacts.length > 0
+      ? t("accuracyFacts", { count: report.wrongFacts.length })
+      : report.factsUnchecked
+        ? t("accuracyUnchecked", { count: report.factsUnchecked })
+        : t(report.factsChecked === false ? "accuracyNotChecked" : "accuracyClean"),
   ];
 
   const sentence = (parts: string[]) => parts.filter(Boolean).join(" ");

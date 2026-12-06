@@ -9,10 +9,15 @@
                                             Audit (report spec §6.2; the user's decision, 21 Nov 2026: weekly checks
                                             stay at `RUN_SAMPLES`, 1). The planned answers and their likely cost are
                                             printed first
+    python -m app.weekly --reread <run>     a check that failed "unread" (its answers kept, their reading failed):
+                                            its answers read again, nobody asked again, and its report sent
 
     ask                each tracked question to every assistant with a key, `--runs` or `RUN_SAMPLES` times, a few at a
-                       time; a question that fails is asked again twice, then left out
-    read the answers   which businesses each names, in order, in what tone, and which it recommends
+                       time; a question that fails is asked again twice, then left out. Each answer is saved the
+                       moment it comes, with the pages it cited
+    read the answers   which businesses each names, in order, in what tone, and which it recommends; a reading that
+                       fails is asked again after a pause, and one that still fails ends the check "unread", its
+                       answers kept (the audit's second review, 6 Dec 2026)
     one name each      the spellings of one business brought together, the tracked brands' among them
     the cited sites    their kind, and whether the most cited new ones name the client
 
@@ -32,11 +37,11 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 
 from . import alerts, billing, delivery, engines, firstrun, fixes, places, projects, slots
 from .config import settings
-from .db import Answer, Brand, Citation, Mention, Project, Prompt, Run, SessionLocal, create_tables, now
+from .db import Answer, Brand, Citation, Mention, Project, Prompt, Run, SessionLocal, Slot, create_tables, now
 from .engines import web
 from .firstrun import NAMES_RULES, READ_RULES, READ_SCHEMA, STR, arr, obj
 from .projects import CHECK_DAYS, DEFAULT_COUNTRY, brands_of, prompts_of
@@ -142,21 +147,77 @@ def check(project_id: str, runs: Optional[int] = None) -> Optional[str]:
         except Exception as error:  # a run must never stay "running" for ever
             db.rollback()
             print(f"weekly: project {project_id} failed: {error!r}")
-            run = db.get(Run, run_id)
-            run.status, run.error = "failed", "internal"
+            _failed(db, run_id)
         db.commit()
-        if run.status == "failed":
-            # The client gets no report this time: the team is told (24 Nov 2026)
-            alerts.weekly_failed(project_id, run.error)
-        if run.status == "done":
-            # The sites' types, the cited pages, the research, the website, the actions and five briefs, each step on its
-            # own (`fixes.after_check`); the check itself is saved whatever they do
-            fixes.after_check(project_id, run_id)
-            db.expire_all()
-            run = db.get(Run, run_id)
-        delivered = delivery.deliver(project_id, run_id) if run.status == "done" else "no_report"
-        print(f"weekly: project {project_id}: report {delivered}")
+        _after(db, project_id, run_id)
         return run_id
+
+
+def _failed(db: Any, run_id: str) -> None:
+    """A check that broke off, after its transaction was rolled back: "unread" when every answer had come and was saved
+    and their reading failed (`reread` finishes it without asking anyone again), else "internal" (one that broke off
+    while asking stays failed: its questions weren't all asked); what its calls cost, from its slots. The caller
+    commits."""
+    run = db.get(Run, run_id)
+    kept = run.status == "analyzing" and (db.scalar(select(func.count()).select_from(Answer).where(Answer.run_id == run_id)) or 0) > 0
+    run.status, run.error = "failed", ("unread" if kept else "internal")
+    run.cost_usd = round(float(db.scalar(select(func.sum(Slot.cost_usd)).where(Slot.run_id == run_id)) or 0.0), 4)
+
+
+def _after(db: Any, project_id: str, run_id: str) -> None:
+    """What follows a check, done or failed: the team told of a failure, or the steps after it and its report."""
+    run = db.get(Run, run_id)
+    if run.status == "failed":
+        # The client gets no report this time: the team is told (24 Nov 2026), with how to finish one whose answers were kept
+        alerts.weekly_failed(project_id, run.error, run_id)
+    if run.status == "done":
+        # The sites' types, the cited pages, the research, the website, the actions and five briefs, each step on its
+        # own (`fixes.after_check`); the check itself is saved whatever they do
+        fixes.after_check(project_id, run_id)
+        db.expire_all()
+        run = db.get(Run, run_id)
+    delivered = delivery.deliver(project_id, run_id) if run.status == "done" else "no_report"
+    print(f"weekly: project {project_id}: report {delivered}")
+
+
+def reread(run_id: str) -> Optional[str]:
+    """Finishes a check whose answers were saved and whose reading failed (`unread`): its answers read again, nobody
+    asked again, then what follows a check as `check` does (its brand questions asked, its report sent). Returns the
+    check's status, None for no such check. `python -m app.weekly --reread <run>`."""
+    with SessionLocal() as db:
+        run = db.get(Run, run_id)
+        if run is None or (run.status, run.error) != ("failed", "unread"):
+            return run.status if run else None
+        project = db.get(Project, run.project_id)
+        brands = brands_of(db, project.id)
+        prompts = {prompt.id: prompt for prompt in prompts_of(db, project.id)}
+        # Each question in the words it was asked in, should it have been reworded since
+        words = projects.asked_words(db, project, run)
+        rows = [row for row in db.scalars(select(Answer).where(Answer.run_id == run.id)) if row.prompt_id in prompts]
+        cited: Dict[str, List[Citation]] = {}
+        for citation in db.scalars(select(Citation).where(Citation.answer_id.in_([row.id for row in rows])).order_by(Citation.id)):
+            cited.setdefault(citation.answer_id, []).append(citation)
+        answers = [
+            {"row": row, "prompt": prompts[row.prompt_id], "question": words.get(row.prompt_id, (prompts[row.prompt_id].text, ""))[0], "sample": row.sample, "engine": row.engine, "model": row.model, "text": row.text, "searches": row.searches, "citations": [{"url": citation.url, "title": citation.title} for citation in cited.get(row.id, [])]}
+            for row in rows
+        ]
+        if not answers:
+            return run.status
+        # Nothing of a reading that broke off is kept, but a reading again starts from no businesses named all the same
+        db.execute(delete(Mention).where(Mention.answer_id.in_([row.id for row in rows])))
+        run.status, run.error = "analyzing", None
+        db.commit()
+        try:
+            cost = _read(db, project, brands, run, answers, slots.SlotLog(run_id=run.id, db=db))
+            run.status, run.cost_usd = "done", round((run.cost_usd or 0.0) + cost, 4)
+        except Exception as error:
+            db.rollback()
+            print(f"weekly: check {run_id} not read again: {error!r}")
+            _failed(db, run_id)
+        db.commit()
+        _after(db, project.id, run_id)
+        db.expire_all()
+        return db.get(Run, run_id).status
 
 
 def _brand_view(project: Project, client: Brand, run: Run, log: Optional[slots.SlotLog] = None) -> float:
@@ -202,11 +263,21 @@ def _brand_view(project: Project, client: Brand, run: Run, log: Optional[slots.S
     return cost + usd
 
 
+def _save_answer(db: Any, run: Run, prompt: Prompt, sample: int, answer: Dict[str, Any]) -> Answer:
+    """One answer saved the moment it comes, with the pages it cited: what was paid for is kept whatever happens to its
+    reading (the audit's second review, 6 Dec 2026: one reading that failed rolled the whole check back, its answers
+    lost while the slot log said they had come)."""
+    row = Answer(run_id=run.id, prompt_id=prompt.id, sample=sample, engine=answer["engine"], model=answer["model"], text=answer["text"], searches=answer["searches"])
+    db.add(row)
+    db.flush()
+    db.add_all(Citation(answer_id=row.id, url=citation["url"], domain=web.domain_of(citation["url"]), title=citation.get("title")) for citation in answer["citations"])
+    return row
+
+
 def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: List[Tuple[Prompt, str, int]], log: Optional[slots.SlotLog] = None, light: bool = False) -> float:
-    """Asks the jobs, reads the answers and saves them under `run`, with what is known of the cited sites. `light` (a
-    rerun, `app/rerun.py`): the answers alone, without the wrong facts and the brand questions. Returns the cost."""
+    """Asks the jobs, saves each answer under `run` as it comes, then reads them (`_read`). `light` (a rerun,
+    `app/rerun.py`): the answers alone, without the wrong facts and the brand questions. Returns the cost."""
     cost = 0.0
-    client = next(brand for brand in brands if brand.own)
     answers: List[Dict[str, Any]] = []
     country = project.country or DEFAULT_COUNTRY
     # The slot log: every call written before anything is asked, and kept whatever happens to the check after
@@ -230,10 +301,11 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
                 if log:
                     log.close(slot, "excluded", attempts=attempts, reason=engines.nothing_shown(engine), answer=answer)
             elif answer:
-                answers.append({"prompt": prompt, "sample": sample, "slot": slot, **answer})
+                row = _save_answer(db, run, prompt, sample, answer)
+                answers.append({"prompt": prompt, "question": prompt.text, "sample": sample, "row": row, **answer})
                 cost += answer["usd"] or 0.0
                 if log:
-                    log.close(slot, "completed", attempts=attempts, answer=answer)
+                    log.close(slot, "completed", attempts=attempts, answer=answer, answer_id=row.id)
             elif log:
                 log.close(slot, "failed", attempts=attempts, reason=reason, detail=detail)
             run.answered = len(answers)
@@ -250,14 +322,25 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
 
     run.status = "analyzing"
     db.commit()
+    return cost + _read(db, project, brands, run, answers, log, light)
+
+
+def _read(db: Any, project: Project, brands: List[Brand], run: Run, answers: List[Dict[str, Any]], log: Optional[slots.SlotLog] = None, light: bool = False) -> float:
+    """Reads a check's saved answers (each with its `row`, `prompt`, the `question` as asked, its text and citations):
+    which businesses each names, in order and tone, one name for each business, the client where only the text holds
+    its name, what is known of the cited sites; for a full check (not `light`) the wrong facts and the brand questions.
+    A reading that fails is asked again after a pause (`engines.read_again`); one that still fails raises, the answers
+    staying saved for `reread`. Returns the cost."""
+    cost = 0.0
+    client = next(brand for brand in brands if brand.own)
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for answer, (read, usd) in zip(answers, pool.map(lambda answer: engines.read(READ_RULES, f"Question: {answer['prompt'].text}\n\nAnswer:\n{answer['text']}", "answer_reading", READ_SCHEMA), answers)):
+        for answer, (read, usd) in zip(answers, pool.map(lambda answer: engines.read_again(READ_RULES, f"Question: {answer['question']}\n\nAnswer:\n{answer['text']}", "answer_reading", READ_SCHEMA), answers)):
             answer["businesses"] = read["businesses"]
             cost += usd
 
     # One name for each business; the tracked brands' names go in, so their spellings gather under them
     seen = sorted({business["name"].strip() for answer in answers for business in answer["businesses"] if business["name"].strip()} | {brand.name for brand in brands})
-    groups, usd = engines.read(NAMES_RULES, json.dumps({"category": project.category, "city": project.city, "names": seen}, ensure_ascii=False), "name_groups", obj(groups=arr(obj(name=STR, spellings=arr(STR)))))
+    groups, usd = engines.read_again(NAMES_RULES, json.dumps({"category": project.category, "city": project.city, "names": seen}, ensure_ascii=False), "name_groups", obj(groups=arr(obj(name=STR, spellings=arr(STR)))))
     cost += usd
     mapping: Dict[str, str] = {}
     for group in groups["groups"]:
@@ -268,13 +351,8 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
         return next((brand for brand in brands if name.casefold() == brand.name.casefold() or web.names(name, [brand.name, *(brand.aliases or [])])), None)
 
     cited: Dict[str, Counter] = {}
-    attached: Dict[str, str] = {}
     for answer in answers:
-        row = Answer(run_id=run.id, prompt_id=answer["prompt"].id, sample=answer["sample"], engine=answer["engine"], model=answer["model"], text=answer["text"], searches=answer["searches"])
-        db.add(row)
-        db.flush()
-        if answer["slot"]:
-            attached[answer["slot"]] = row.id
+        row = answer["row"]
         mentions: List[Mention] = []
         for business in answer["businesses"]:
             written = mapping.get(business["name"].strip(), business["name"].strip())
@@ -287,10 +365,9 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
             mentions.append(Mention(answer_id=row.id, brand_id=client.id, name=client.name, position=len(mentions) + 1, tone="neutral", recommended=False))
         db.add_all(mentions)
         answer["names_client"] = any(mention.brand_id == client.id for mention in mentions)
+        # The pages it cited were saved with it (`_save_answer`)
         for citation in answer["citations"]:
-            domain = web.domain_of(citation["url"])
-            db.add(Citation(answer_id=row.id, url=citation["url"], domain=domain, title=citation.get("title")))
-            cited.setdefault(domain, Counter())[citation["url"]] += 1
+            cited.setdefault(web.domain_of(citation["url"]), Counter())[citation["url"]] += 1
 
     # What is known about each cited site: from the checks before, and for the most cited new ones a look at the page
     known: Dict[str, Any] = {}
@@ -299,8 +376,6 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
     # A site's type is read from `domains` whenever the report is made (Phase 0 item 0.4): only what was found is kept
     sources = {domain: known.get(domain) or {"brandListed": False} for domain in cited}
     run.sources = sources
-    if log:
-        log.attach(attached)
     if not light:
         cost += fixes.check_facts(db, project, run, answers)
         cost += _brand_view(project, client, run, log)
@@ -313,10 +388,15 @@ def main() -> None:
     parser.add_argument("--project", help="one project's id, paid or not")
     parser.add_argument("--all", action="store_true", help="every paid project, whatever the day")
     parser.add_argument("--runs", type=int, help=f"with --project: each question asked this many times on each assistant (1 to {RUNS_MAX})")
+    parser.add_argument("--reread", metavar="RUN", help="a check whose answers were kept when reading them failed: read them again and finish it, nobody asked again")
     chosen = parser.parse_args()
     if chosen.runs is not None and (not chosen.project or not 1 <= chosen.runs <= RUNS_MAX):
         parser.error(f"--runs goes with --project, from 1 to {RUNS_MAX}")
     create_tables()
+    if chosen.reread:
+        status = reread(chosen.reread)
+        print(f"check {chosen.reread}: {status or 'no such check'}")
+        return
     today = now().weekday()
     with SessionLocal() as db:
         # A project paying through Stripe is read again from Stripe first (`billing.refresh`): a missed webhook must

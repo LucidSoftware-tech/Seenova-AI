@@ -3,8 +3,7 @@ closed with what came of it. The report's scope card counts from this log, never
 
     SlotLog(first_run_id=…) or SlotLog(run_id=…, db=…)   one check's log
       .plan([...])                       every planned call, and every one left out, with why
-      .close(slot_id, status, …)          one call's outcome: its answer, or why it failed
-      .attach({slot_id: answer_id})       the answer's row, once it is saved
+      .close(slot_id, status, …)          one call's outcome: its answer (and its saved row), or why it failed
       .flush()                            what is still to be written
 
 A check's results arrive on one thread (its loop over the finished calls), so the log needs no lock. It writes
@@ -61,6 +60,12 @@ def location(engine: str, country: str, city: str, timezone: str, vertex: Option
     return {"country": country if told else None, "city": city if told else None, "timezone": None, "set": False, "how": "instruction" if told else None}
 
 
+def searched_from(place: Dict[str, Any]) -> Dict[str, Any]:
+    """Where a Google search was made from, as `serp.place_of` found it: the city when DataForSEO's list has it, else
+    the whole country (city None)."""
+    return {"country": place.get("country") or None, "city": place.get("city") or None, "timezone": None, "set": True, "how": "serp_location"}
+
+
 def searched(answer: Dict[str, Any]) -> bool:
     """Whether an answer came with a web search behind it: a search the tool reported, or a page it cited."""
     return bool(answer.get("searches") or answer.get("citations"))
@@ -89,22 +94,22 @@ class SlotLog:
             self._write(lambda db: db.execute(Slot.__table__.insert(), rows))
         return [row["id"] for row in rows]
 
-    def close(self, slot_id: Optional[str], status: str, *, attempts: int = 1, answer: Optional[Dict[str, Any]] = None, reason: Optional[str] = None, detail: Optional[str] = None) -> None:
-        """One call's outcome: "completed" with its answer, or "failed" with a reason and the error's words."""
+    def close(self, slot_id: Optional[str], status: str, *, attempts: int = 1, answer: Optional[Dict[str, Any]] = None, reason: Optional[str] = None, detail: Optional[str] = None, answer_id: Optional[str] = None) -> None:
+        """One call's outcome: "completed" with its answer (and its saved row, `answer_id`, when it is saved at once),
+        or "failed" with a reason and the error's words. A Google search says where it was really made from (`place`):
+        the slot keeps that, the whole country when DataForSEO has no such city (the audit's second review, 6 Dec 2026)."""
         if slot_id is None:
             return
         values: Dict[str, Any] = {"status": status, "attempts": attempts, "reason": reason, "detail": (detail or "")[:500] or None, "finished_at": now()}
         if answer is not None:
             values.update(model=answer.get("model"), cost_usd=answer.get("usd"), searched=searched(answer))
+            if answer.get("place"):
+                values["location"] = searched_from(answer["place"])
+        if answer_id is not None:
+            values["answer_id"] = answer_id
         self._pending.setdefault(slot_id, {}).update(values)
         if len(self._pending) >= BATCH:
             self.flush()
-
-    def attach(self, answers: Dict[str, str]) -> None:
-        """The saved answer of each completed slot."""
-        for slot_id, answer_id in answers.items():
-            self._pending.setdefault(slot_id, {})["answer_id"] = answer_id
-        self.flush()
 
     def flush(self) -> None:
         if not self._pending:

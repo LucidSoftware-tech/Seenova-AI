@@ -86,7 +86,11 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-audit`, merged, pushed and deployed, the user's platform rechecked, looked at
+**The latest work (6 Dec), on the branch `process-integrity`, not committed:** the audit's second review (`docs/`, updated by
+its author the same day) checked against the code and the live data, its four failures in how a check runs and its
+reworded-question point reproduced by tests that failed first, and fixed ("Done", 6 Dec).
+
+**The work before it (6 Dec), on the branch `report-audit`, merged, pushed and deployed, the user's platform rechecked, looked at
 live:** an audit of the report the user had (`docs/`, not in git) checked against the code and the live report of the
 user's platform, its six findings reproduced by tests that failed first, and fixed ("Done", 6 Dec).
 
@@ -353,6 +357,42 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 6 December 2026)
+
+- **Built, waiting for the user's look: the audit's second review checked and made true (6 Dec), on the branch
+  `process-integrity`, not committed.** The user: "The md file seenova-report-audit.md is updated look at it". Its new
+  section, a second review of `89dc788`, confirmed the morning's six fixes and reported four failures in how a check runs;
+  each was reproduced by a test that failed on the code before, and the user chose "Fix all five". Found: (1) a weekly
+  check saved its answers only after reading them, so one reading that failed (the reading model, its stand-in and OpenAI
+  all refusing) rolled the whole check back: the slot log said 10 answered, 0 answers were kept, the money was spent and
+  the client got no report; the free check had the same weakness, one such answer ending the visitor's check (the audit
+  missed it); (2) a reading against the owner's facts that failed recorded a clean check ("No wrong fact was found"), and
+  a wrong fact found before left the report as if corrected (Pro with typed facts only; none yet); (3) Google's searches:
+  a project keeps its city as its website writes it ("Ташкент": two of the live projects), DataForSEO knows "Tashkent", so
+  their weekly checks would search Google from the whole country while the slot log said Ташкент, and their second report
+  would say "asked another way" (their first checks recorded "Tashkent"); a city DataForSEO doesn't list was searched from
+  the country and logged as the city; the user's platform (no city, told Tashkent, which DataForSEO lists) not affected;
+  (4) a done action's before and after compared different questions on the same assistant ("0 of 1 → 1 of 1"), a gap in
+  the morning's fix; (5) a question reworded between two checks was still compared in "what changed" and the digest.
+  Fixed: (1) each answer saved the moment it comes, with its cited pages (`weekly._save_answer`), and read after
+  (`_read`); a reading that fails is asked again after 20 and 60 s (`engines.read_again`: the weekly check, the free check,
+  the facts); one that still fails ends the check "unread", its answers kept, the team's alert giving `python -m app.weekly
+  --reread <run>`, which reads them, asks nobody again and sends the report; a check that broke off while asking stays
+  "internal"; (2) `runs.facts_unchecked` (a new column, added at start) and `Report.factsUnchecked`: the report's accuracy
+  section, its summary, "what changed" and the Wrong facts page say how many answers couldn't be checked against the
+  facts (new texts in the three languages), never "none found", and the check before's wrong facts on those questions
+  stay listed; the brand answers' website check no longer makes such a check clean; (3) every call is told a city of ours
+  by its English name (`places.english`), as the first check always was, DataForSEO's place is found by it
+  (`serp.place_of`), and the slot log keeps where a Google search was really made from (`slots.searched_from`: the
+  country with no city when DataForSEO lists no such city); (4) the proof over the questions both checks answered on the
+  same assistant, asked in the same words; (5) one rule for "what changed" and the digest (`metrics.shared_pairs`): a
+  question compared only when asked in the same words. Not changed, the audit's suggestions on what works as designed: a
+  first check that couldn't save itself is saved from its page; the email sends the link without a PDF until the server
+  prints; a check with answers missing finishes, its scope card saying what's missing; a client found only by its name in
+  an answer's text counted with a "neutral" tone; an old report reading today's competitors and actions (the bigger
+  "freeze each report" work). Tests: `pytest` 162 pass (8 new, `tests/test_process_integrity.py`: 7 failing on the code
+  before, the eighth guarding the "unread" rule), `-m page` 22 pass (1 new, failing first); type check and linter clean;
+  11,931 messages parse in the three languages. No new variable. Not deployed: the backend (a new column, made at start)
+  and the frontend go together.
 
 - **Built, waiting for the user's look: the audit's findings checked and made true (6 Dec), on the branch `report-audit`;
   merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** The user asked me to read `docs/seenova-report-audit.md` (written that morning by another tool beside

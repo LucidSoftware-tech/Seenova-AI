@@ -204,6 +204,9 @@ class Run(Base):
     # Whether this run's answers were checked against the client's facts: an empty list of wrong facts
     # means "none found" only then
     facts_checked: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    # The answers naming the client whose check against its facts failed, after their tries (`fixes.check_facts`): while
+    # any, the report never says "none found" (the audit's second review, 6 Dec 2026). Added at start
+    facts_unchecked: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # What each assistant said of the business when asked by name, as `firstrun.brand_view` gives it
     brand_view: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
     # Why AI names others and not the client, per lost question (`research`, report spec §4.5): {at, model, cost,

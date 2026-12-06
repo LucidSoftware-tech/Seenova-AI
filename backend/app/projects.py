@@ -636,6 +636,8 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
         "wrongFacts": wrong,
         # False: nobody checked this run's answers against the client's facts, so an empty list is not "none found"
         "factsChecked": bool(full and full.run.facts_checked),
+        # The answers naming the client whose check against its facts failed: while any, never "none found"
+        "factsUnchecked": (full.run.facts_unchecked or 0) if full else 0,
         # What each assistant said of the business by name at this check; [] when no brand question was asked
         "brandView": [view for view in (full.run.brand_view if full else None) or [] if not engine or view.get("engine") == engine],
         # Its questions, brand questions and topics in the three languages, as `translate` keeps them: the report shows
