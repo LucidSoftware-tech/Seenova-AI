@@ -6,7 +6,7 @@ import { shortUrl, siteHref } from "@/shared/helpers/domain";
 import { formatPercent } from "@/shared/helpers/numbers";
 import type { Action, Source } from "@/shared/types/api";
 import type { SeriesBrand } from "@/shared/types/scores";
-import { type PagePresence, type PresenceRow, type SitePresence } from "../helpers/presence";
+import { type PagePresence, type PresenceRow, presenceOf, type SitePresence } from "../helpers/presence";
 import { BrandChips, Initial, TypePill } from "./parts";
 
 export const PRESENCE_COLORS: Record<SitePresence | PagePresence, string> = {
@@ -18,6 +18,7 @@ export const PRESENCE_COLORS: Record<SitePresence | PagePresence, string> = {
   rivals: "var(--negative)",
   nobody: "var(--rival-strong)",
   unknown: "var(--border)",
+  unread: "var(--border)",
 };
 
 /** The sites (or pages) to start with: the most cited of those that leave the client out. */
@@ -77,7 +78,8 @@ export function PresenceSummary({
   const targets: Target[] =
     scope === "sites"
       ? sources
-          .filter((source) => source.type !== "own" && source.type !== "competitor" && !source.brandListed)
+          // The sites known to leave the client out: one whose cited pages weren't read isn't known to (6 Dec 2026)
+          .filter((source) => presenceOf(source) === "missing")
           .slice(0, FIRST)
           .map((source) => ({
             key: source.domain,

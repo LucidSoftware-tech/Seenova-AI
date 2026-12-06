@@ -25,8 +25,9 @@ The website's audit and the actions (23 Nov 2026: the SEO audit's checks came af
     python -m app.admin recheck <project id>                 the website read again by rule alone, no model asked (6 Dec
                                                              2026): its pages, their language and problems, what to change,
                                                              and the site checks behind the actions judged again on every
-                                                             page read; what AI looks for stays as the check kept it; then
-                                                             the actions brought in line (free)
+                                                             page read; what AI looks for stays as the check kept it; the
+                                                             pages AI cited read again (a page that can't be read is "not
+                                                             read"); then the actions brought in line (free)
     python -m app.admin google <project id>                  Google's results page (its ranks and Google Maps block) around
                                                              each question the latest full check searched for its AI
                                                              Overview, searched again and kept on the check (5 Dec 2026;
@@ -218,6 +219,8 @@ def main(arguments: list) -> None:
             kept = website.recheck(project_id, run_id)
             if kept is None:
                 sys.exit("Nothing to read again: the latest check has no website reading (python -m app.admin website)")
+            # The pages AI cited, read again by the rule of 6 Dec 2026 (one per site first; a login screen is not read)
+            fixes.read_pages(project_id, run_id, again=True)
             db.expire_all()
             project = db.get(Project, project_id)
             fixes.sync(db, project)
@@ -225,7 +228,10 @@ def main(arguments: list) -> None:
             cache.touch(project_id)
             after = fixes.listed(db, project)
             failed = [check["check"] for check in project.site_checks or [] if not check["passed"]]
-            print(f"{project_id}: {len(kept['pages'])} pages, {len(kept['changes'])} changes; site checks failed: {', '.join(failed) or 'none'}; actions {len(before)} -> {len(after)}, $0")
+            cited = projects.report(db, project, run_id=run_id)["topSources"]
+            placeable = [source for source in cited if source["domainType"] in domains.PLACEABLE]
+            unread = [source["domain"] for source in placeable if not source["checked"]]
+            print(f"{project_id}: {len(kept['pages'])} pages, {len(kept['changes'])} changes; site checks failed: {', '.join(failed) or 'none'}; cited sites read {len(placeable) - len(unread)} of {len(placeable)} (not read: {', '.join(unread) or 'none'}); actions {len(before)} -> {len(after)}, $0")
         elif arguments[:1] == ["after"] and len(arguments) == 2:
             project = db.get(Project, arguments[1])
             run = _latest(db, project) if project else None

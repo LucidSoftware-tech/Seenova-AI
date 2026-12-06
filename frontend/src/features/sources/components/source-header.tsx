@@ -80,7 +80,8 @@ export function SourceHeader({
                 key: "listed",
                 label: t("facts.listed"),
                 hint: t("hints.listed"),
-                value: <Mark value={source.brandListed} yes={sources("isListed")} no={sources("notListed")} className="text-[0.9375rem] [&>svg]:size-4" />,
+                // Not known when its cited pages weren't read (6 Dec 2026, the audit)
+                value: <Mark value={source.brandListed ? true : source.checked === false ? null : false} yes={sources("isListed")} no={sources("notListed")} unknown={sources("notRead")} className="text-[0.9375rem] [&>svg]:size-4" />,
               }
             : {
                 key: "owner",

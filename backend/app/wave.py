@@ -140,6 +140,8 @@ class DomainRecord(BaseModel):
     route: Optional[Dict[str, str]]
     review: str
     listed: bool
+    # Whether its cited pages were read (6 Dec 2026): `listed` False on a site not read says nothing
+    checked: bool = True
     rivals: List[str]
 
 
@@ -226,7 +228,20 @@ def _rebuilt_first(project: Project, run: Run, rows: List[Answer], prompts: Dict
     planned = set(came) if first.total == len(came) else {(q, engine) for engine in asked for q in firstrun.questions_for(engine, asked, len(questions))}
     country = result.get("country") or project.country or projects.DEFAULT_COUNTRY
     place = (country, profile.get("cityEn") or profile.get("city") or "", firstrun.TIMEZONES.get(country, ""))
-    prompt_of = {q: prompt for q, question in enumerate(questions) for prompt in prompts.values() if projects._same(prompt.text, question["text"])}
+    # Each of its questions is the project's question its answers were saved under (their words are the same), and one
+    # without an answer the question in its words: matched by its words alone, a question reworded later lost its
+    # answers (6 Dec 2026, the audit: 15 answers became 13)
+    by_answer = {(row.engine, row.text): row.prompt_id for row in rows}
+    prompt_of: Dict[int, Prompt] = {}
+    for (q, engine), answer in came.items():
+        found_id = by_answer.get((engine, answer.get("text")))
+        if isinstance(q, int) and found_id in prompts:
+            prompt_of.setdefault(q, prompts[found_id])
+    for q, question in enumerate(questions):
+        if q not in prompt_of:
+            match = next((prompt for prompt in prompts.values() if projects._same(prompt.text, question["text"])), None)
+            if match is not None:
+                prompt_of[q] = match
     saved = {(row.prompt_id, row.engine): row for row in rows}
     found: List[SlotRecord] = []
     for engine in asked:
@@ -415,6 +430,8 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
     found.sort(key=lambda slot: (slot.group != "discovery", _engine_order(slot.engine), prompts[slot.prompt_id].position if slot.prompt_id in prompts else 0, slot.run_index))
 
     slot_of = {slot.answer_id: slot for slot in found if slot.answer_id}
+    # Each question in the words this check asked it, which a question reworded since no longer has (6 Dec 2026)
+    words = projects.asked_words(db, project, run)
     # Each cited site's type (0.4); a name an answer wrote that is a directory's, a medium's or a platform's own is that
     # site, not a business it named (`domains.NOT_A_BUSINESS`, 5 Dec 2026)
     check = projects._Check(run, [row for row in rows if row.prompt_id in prompts], mentions, citations)
@@ -433,7 +450,7 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
                 id=row.id,
                 prompt_id=row.prompt_id,
                 slot_id=slot.id if slot else None,
-                lang=prompt.language,
+                lang=(words.get(row.prompt_id) or ("", ""))[1] or prompt.language,
                 engine=row.engine,
                 model=row.model or (slot.model if slot else None),
                 run_index=runs[(row.prompt_id, row.engine)],
@@ -447,7 +464,11 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
         )
 
     asked_prompts = {slot.prompt_id for slot in found if slot.group == "discovery"}
-    records = [PromptRecord(id=prompt.id, text=prompt.text, lang=prompt.language, group="discovery", topic=prompt.topic) for prompt in sorted(prompts.values(), key=lambda prompt: prompt.position) if prompt.id in asked_prompts]
+    records = [
+        PromptRecord(id=prompt.id, text=(words.get(prompt.id) or ("", ""))[0] or prompt.text, lang=(words.get(prompt.id) or ("", ""))[1] or prompt.language, group="discovery", topic=prompt.topic)
+        for prompt in sorted(prompts.values(), key=lambda prompt: prompt.position)
+        if prompt.id in asked_prompts
+    ]
     asked_named = {slot.prompt_id for slot in found if slot.group == "branded"}
     languages = {slot.prompt_id: slot.lang for slot in found if slot.group == "branded"}
     records += [PromptRecord(id=key, text=text, lang=languages[key], group="branded", topic="") for text in named for key in [branded_ids[text.casefold()]] if key in asked_named]
@@ -476,7 +497,7 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
         slots=found,
         answers=answers,
         # Each cited site's type by the spec (0.4)
-        domains=[DomainRecord(domain=site["domain"], type=site["domainType"], control=site["control"], route=site["route"], review=site["review"], listed=bool(site["brandListed"]), rivals=site["rivals"]) for site in typed],
+        domains=[DomainRecord(domain=site["domain"], type=site["domainType"], control=site["control"], route=site["route"], review=site["review"], listed=bool(site["brandListed"]), checked=bool(site["checked"]), rivals=site["rivals"]) for site in typed],
         branded=[BrandedView(engine=str(view.get("engine") or ""), lang=str(view.get("language") or ""), question=str(view.get("question") or ""), known=str(view.get("known") or "unknown"), statements=list(view.get("statements") or [])) for view in run.brand_view or []],
         google=_google(run.google, asked_prompts, [brand.domain for brand in brands if brand.domain]) if run.google else None,
     )

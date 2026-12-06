@@ -86,7 +86,11 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-true`, merged, pushed and deployed, the user's platform rechecked, looked at
+**The latest work (6 Dec), on the branch `report-audit`, not committed:** an audit of the report the user had (`docs/`,
+not in git) checked against the code and the live report of the user's platform, its six findings reproduced by tests that
+failed first, and fixed ("Done", 6 Dec).
+
+**The work before it (6 Dec), on the branch `report-true`, merged, pushed and deployed, the user's platform rechecked, looked at
 live:** every line of the report made true on the live report of the user's
 platform: what changed counted on the answers both checks share, the businesses not tracked counted wherever the report says
 who leads, the plan's site actions judged on the whole website, a page declaring the wrong language flagged ("Done", 6 Dec).
@@ -349,6 +353,37 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 6 December 2026)
+
+- **Built, waiting for the user's look: the audit's findings checked and made true (6 Dec), on the branch `report-audit`,
+  not committed.** The user asked me to read `docs/seenova-report-audit.md` (written that morning by another tool beside
+  this session's work, on the working tree; not in git), then: "Yes fix them but first check whether the audit is
+  correctly done, and the issues is really exist". Checked against the code, the live report of the user's platform and
+  tests that failed first: its findings hold (its line numbers had moved; two it saw fixed that morning, the missing texts
+  and "#8"); of its two "P0", the comparison is a real bug, "old reports change" real in part (freezing a report whole is
+  bigger work it ranks too high). Reproduced: (1) "what changed" took a move's way from its count: a check of 3 runs a
+  question against one of 1 gave a competitor 9 of 30, then 5 of 10, shown falling, in green (not on the platform's
+  report, 15 and 15 there; on every First Audit client's second report), and a site was "new" against a check citing
+  none; (2) the top finding said "the shelf is open to whoever gets there first" where AI named a business not tracked in
+  every answer (a page test; on the summary and the Free Snapshot); (3) a cited site whose pages weren't read read "No",
+  its listing "The pages it cited there don't name you": on the platform's report 4 of the 15 such sites never read (15
+  pages a check, two a site in order), Facebook's page read as 1 word and Instagram's as its login screen, both "No"; and
+  section 11's lead still gave the rule before 23 Nov ("with a known way onto them"); (4) a question archived after its
+  check left the report's lists (15 answers became 13) while the data object counted 15, a section 10 card then said no
+  tracked business named, and a question reworded showed its new words over answers to the old (a first check before the
+  slot log lost its answers); (5) a done action's before and after read a fall to "0 of 0" when a later check didn't ask
+  its questions, and mixed assistants; (6) the answers' CSV downloaded as `….csv.csv`, and a cell starting with "-" or "="
+  broke in Excel. Fixed: (1) `metrics.move`: signed `points` give the way, the 2 answers counted on the smaller check,
+  `sites.compared`; the digest the same rule; (2) `Report.topFinding.openOthers`, the open shelf only when AI named no
+  business; (3) a page not read is null (`fixes._on_page`: no answer, a network that shows posts only after a login, under
+  60 words), `checked` per site, 30 pages read, the first of every site first, "Not read" in section 11 (table, target
+  list, note), a listing's reason, the app's Sources table, a site's header and verdict and the presence bar; `recheck`
+  reads them again; (4) a check's own report holds every question it asked, in the words asked (`projects.asked_words`);
+  the report's page and Hisobotlar read the data object first, then that check's report, so a page never shows two checks;
+  a first check before the slot log is matched by its answers; (5) `_proof` over the assistants in both, none without
+  answers; (6) `toCsv`. Found by parsing every message: the AI task for a weak title held `<title>` and `<h1>` as tags the
+  message library can't read (the step showed its key); quoted now. Tests: `pytest` 154 pass (9 new, each failing on the
+  code before), `-m page` 21 pass (1 new, failing first); type check and linter clean; the 11,919 messages parse in the three languages.
+  No new variable. Not done yet: commit, deploy, `recheck` on the platform, a look at the live report.
 
 - **Built, waiting for the user's look: every line of the report true (6 Dec), on the branch `report-true`; merged, pushed
   and deployed the same day (the user chose "Make it all true": no paid calls, deployed after).** Asked "what

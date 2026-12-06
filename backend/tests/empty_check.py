@@ -1,10 +1,12 @@
 """A made-up project whose one check has nothing to show (Phase 0 item 0.9): three buyer questions answered with
 plain text, no business named, no page cited, no brand question asked. The report's empty states are read on it.
-Its rows go into the tests' database beside the baseline and are taken out after."""
+Its rows go into the tests' database beside the baseline and are taken out after. `others` and `cites` (6 Dec 2026,
+the audit): businesses not tracked that every answer names, and pages every answer cites."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Sequence
+from urllib.parse import urlparse
 
 from sqlalchemy import delete, select
 
@@ -17,7 +19,7 @@ QUESTIONS = [
 ]
 
 
-def make(db: Any, user_id: str) -> str:
+def make(db: Any, user_id: str, others: Sequence[str] = (), cites: Sequence[str] = ()) -> str:
     """The empty project, its competitor, questions and one finished check; its id."""
     project = Project(user_id=user_id, category="stand-ins", country="UZ", city="", plan="start", paid=False, brand_questions=[])
     db.add(project)
@@ -28,7 +30,12 @@ def make(db: Any, user_id: str) -> str:
     run = Run(project_id=project.id, kind="weekly", status="done", collected_at=now(), method={"engine": "ChatGPT", "model": "", "webSearch": True, "samples": 1}, sources={}, brand_view=[], answered=3, total=3)
     db.add(run)
     db.flush()
-    db.add_all([Answer(run_id=run.id, prompt_id=prompt.id, engine="chatgpt", sample=1, model="stand-in", text=f"There are many shops. {prompt.text} Compare a few.", searches=[]) for prompt in prompts])
+    answers = [Answer(run_id=run.id, prompt_id=prompt.id, engine="chatgpt", sample=1, model="stand-in", text=f"There are many shops. {prompt.text} Compare a few. {' '.join(others)}", searches=[]) for prompt in prompts]
+    db.add_all(answers)
+    db.flush()
+    for answer in answers:
+        db.add_all([Mention(answer_id=answer.id, brand_id=None, name=name, position=index, tone="neutral", recommended=False) for index, name in enumerate(others, start=1)])
+        db.add_all([Citation(answer_id=answer.id, url=url, domain=(urlparse(url).hostname or "").removeprefix("www."), title=None) for url in cites])
     db.commit()
     return project.id
 

@@ -274,6 +274,11 @@ export interface Source {
   count: number;
   /** Whether the project's brand is listed on this source. */
   brandListed: boolean;
+  /**
+   * Whether its cited pages were read: false when none could be (it didn't answer, showed a login screen or next to
+   * nothing) or none was among those read, so `brandListed` false says nothing (6 Dec 2026, the audit).
+   */
+  checked?: boolean;
   /** The domain's pages the answers cite, most cited first. */
   pages: CitedPage[];
   /** Its type by the report spec, who controls it, the route onto it, who typed it (a real project's report). */
@@ -507,6 +512,8 @@ export type Action = ActionBase &
         answers: number;
         /** Tracked competitors named in those answers, most named first. */
         competitorIds: string[];
+        /** Whether the site's cited pages were read (6 Dec 2026): false, the reason says to look, not "they don't name you". */
+        checked?: boolean;
         /** Google Business Profile (5 Dec 2026): the searches whose Google Maps block shows businesses, and those without the client. */
         maps?: { shown: number; missing: number };
       }
@@ -826,7 +833,7 @@ export interface Wave {
     citations: { url: string; title: string | null; domain: string }[];
   }[];
   /** The sites the buyers' answers cite, with their kind and whether they list the client (as typed before item 0.4). */
-  domains: { domain: string; type: DomainType; control: DomainControl; route: DomainRoute | null; review: DomainReview; listed: boolean; rivals: string[] }[];
+  domains: { domain: string; type: DomainType; control: DomainControl; route: DomainRoute | null; review: DomainReview; listed: boolean; checked?: boolean; rivals: string[] }[];
   branded: { engine: string; lang: string; question: string; known: string; statements: Record<string, unknown>[] }[];
 }
 
@@ -975,6 +982,8 @@ export interface WaveSource {
   review: DomainReview;
   route: DomainRoute | null;
   listed: boolean;
+  /** Whether its cited pages were read (6 Dec 2026): false, `listed` false says nothing ("not read"). */
+  checked?: boolean;
   /** How many tracked competitors are beside it. */
   rivals: number;
   /** The answers citing it, once an answer. */
@@ -1112,10 +1121,14 @@ export interface WaveChange {
   same_way: boolean;
   /** The questions asked on the same assistant in both, by assistant, and each check's answers on them. */
   shared: { questions: number; engines: Record<string, number>; answers: number; answers_before: number; ids: string[] };
-  /** Every tracked brand known to both checks, on the shared answers. */
-  brands: { id: string; name: string; own: boolean; now: number; before: number; material: boolean }[];
-  /** The sites whose citations moved materially, each over the shared answers that cite a site. */
-  sites: { cited: number; cited_before: number; rows: { domain: string; now: number; before: number }[] };
+  /**
+   * Every tracked brand known to both checks, on the shared answers: its share's move in whole points, signed (the
+   * arrow's way: two checks of different sizes can move their count one way and their share the other), and whether
+   * it is one to tell. `points` is null when a check has nothing to count over.
+   */
+  brands: { id: string; name: string; own: boolean; now: number; before: number; points: number | null; material: boolean }[];
+  /** The sites whose citations moved materially, each over the shared answers that cite a site; `compared` false when one check's cite none. */
+  sites: { cited: number; cited_before: number; compared: boolean; rows: { domain: string; now: number; before: number; points: number }[] };
   material: { answers: number; points: number };
 }
 

@@ -38,10 +38,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ReportsPage({ params }: Props) {
   const { locale: segment, id } = await params;
   const locale = setPageLocale(segment);
-  const [report, wave, actions, settings, t, tReports] = await Promise.all([
-    orNotFound(api.getReport(id)),
-    // The latest check's data object and metrics: the counts at the top (no score since Phase 0 item 0.2)
-    orNull(api.getWave(id, "latest")),
+  // The latest check's data object and metrics: the counts at the top (no score since Phase 0 item 0.2). Then that
+  // check's own report, so the register counts each check as its report does, a question archived since included
+  // (6 Dec 2026, the audit)
+  const wave = await orNull(api.getWave(id, "latest"));
+  const [report, actions, settings, t, tReports] = await Promise.all([
+    orNotFound(wave ? api.getRunReport(id, wave.wave.wave.id) : api.getReport(id)),
     orNotFound(api.getActions(id)),
     orNotFound(api.getReportSettings(id)),
     getTranslations({ locale, namespace: "Sidebar" }),

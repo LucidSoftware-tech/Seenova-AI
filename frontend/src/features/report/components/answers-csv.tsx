@@ -45,5 +45,5 @@ export function AnswersCsv({ wave, brands, youId }: { wave: Wave; brands: Brand[
     }),
   ];
 
-  return <CsvButton filename={`seenova-answers-${date}.csv`} label={t("label")} hint={t("hint")} rows={rows} className="print:hidden" />;
+  return <CsvButton filename={`seenova-answers-${date}`} label={t("label")} hint={t("hint")} rows={rows} className="print:hidden" />;
 }

@@ -45,7 +45,11 @@ export default async function ReportPage({ params, searchParams }: Props) {
   const { locale: segment, id } = await params;
   setPageLocale(segment);
   const query = await searchParams;
-  const [report, actions, wave] = await Promise.all([getReport(id, runOf(query)), orNotFound(api.getActions(id)), getWave(id, runOf(query))]);
+  // One check for the whole page (6 Dec 2026, the audit): the data object's, the latest found once, then that check's
+  // own report, which keeps every question the check asked. Read side by side, a check finishing between the two could
+  // put two checks on one page, and the latest report left out a question archived since, which the data object counts
+  const [wave, actions] = await Promise.all([getWave(id, runOf(query)), orNotFound(api.getActions(id))]);
+  const report = await getReport(id, wave?.wave.wave.id ?? runOf(query));
 
   return (
     // Its chart, tools and appendix translate in the browser; nothing here saves, so no data cache

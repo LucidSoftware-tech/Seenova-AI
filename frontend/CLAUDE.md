@@ -1145,6 +1145,16 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   language from its words and flags a page whose code declares another (`wrong_lang`), and links between language
   versions (`no_hreflang`); the site checks behind the plan's actions are judged on every page that reading read. A
   quote's language guess knows Uzbek's q and its endings ("Aloqa uzilsa javoblar saqlanadi" read English).
+- **What the audit of 6 Dec 2026 found, made true.** A move's arrow, tone and highlight follow its share, signed
+  (`WaveChange.brands[].points`, `sites.rows[].points`), never its count: two checks of different sizes (a First Audit
+  of 3 runs, then a weekly check of 1) can move them apart. Sites aren't compared when one check's answers cite none
+  (`sites.compared`, "Not compared …"). The top finding names the businesses AI named instead when no tracked one is
+  named (`openOthers`); "the shelf is open to whoever gets there first" only when AI named no business. A cited site
+  whose pages weren't read is "Not read" (`checked` false: section 11's table and target list, a listing's reason, the
+  app's Sources table, a site's header and verdict, the presence bar's "Sites not read"), never "No". The report's page
+  and Hisobotlar read the data object first, then that check's own report (`getRunReport`), so a page never shows two
+  checks and a question archived since stays in it, in the words the check asked it. The answers' CSV is no longer
+  `….csv.csv`, and a cell that starts like a formula keeps a leading apostrophe (`toCsv`).
 
 The sections are drawn by one component (`ReportBody`), so the shared report and Hisobotlar's report page never
 differ.

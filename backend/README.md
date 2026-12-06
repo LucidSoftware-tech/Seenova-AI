@@ -186,14 +186,19 @@ day: the user's own site from 16 Nov, none since 22 Nov 2026, when it went back 
 so the report names the next check.
 
 **Fixes** (`app/fixes.py`, 15 Nov 2026). After a project is made and after every check, the most cited pages
-on sites a business can be listed on are opened (plain HTTP, up to 15, no model) and it is kept which tracked
-brands each names: `Source.brandListed` and `CitedPage.mentions`. Then the actions are made by rule from the
+on sites a business can be listed on are opened (plain HTTP, up to 30, the first page of every site before the second
+of any, no model) and it is kept which tracked brands each names: `Source.brandListed` and `CitedPage.mentions`. A page
+that didn't answer, showed a login screen (Instagram, Facebook and the other networks that show a post only to a
+logged-in reader) or next to nothing (under 60 words) is a page not read (`mentions` null), unless it names the client;
+a site none of whose pages was read is `checked` false, and the report, the app's Sources pages and a listing's reason
+say "not read" where they said the client isn't there (6 Dec 2026, the audit). Then the actions are made by rule from the
 latest check: a listing for each cited site without the client (news, directories and social pages; any other
 site only when a page of it names two or more tracked competitors; at most eight), a page to write for each
 topic whose questions name competitors and never the client, a fix for each failed site check, a correction
 for each wrong fact. An action's `key` never changes, so the client's status survives the next check; an
 untouched suggestion that is no longer called for goes. Proof: the client's visibility on the action's
-questions in the last check before it was done and in the latest one. Two parts use a model and run only
+questions in the last check before it was done and in the latest one, over the assistants that answered them in both,
+and none while either check has no such answer (6 Dec 2026: a check that didn't ask them read as a fall to 0 of 0). Two parts use a model and run only
 inside a live weekly check: the briefs of content actions (also when a page is added by hand), which first ran
 in the live check of 16 Nov, and wrong facts against the owner's facts (each answer that names the client, read
 against the facts in Sozlamalar › Faktlar; `Report.factsChecked` says whether it happened), which **has never
@@ -266,7 +271,10 @@ report, until the project changes. Tested on the baseline client's check and wit
 (spec §4.15's matched questions). What each check asked, whether the two were asked alike (the settings hash), and on
 the shared answers the client's and every tracked brand's count and the sites whose citations moved, a move told only
 when material: 2 answers and 10 points, the digest's rule (`MATERIAL_ANSWERS`, `MATERIAL_POINTS`, kept here and read by
-`digest.py`). The report's "what changed", its highlights and its risks register read it: they compared the whole of a
+`digest.py`). A move goes by its share (`move`: signed `points`, the arrow's way), its 2 answers counted on the smaller
+of the two checks: a check of three runs a question against one of one (30 answers and 10) gave a competitor 9 of 30
+then 5 of 10, a count down and a share up, and the report showed it falling (the audit of 6 Dec 2026). Sites are
+compared only when both checks' shared answers cite some (`sites.compared`). The report's "what changed", its highlights and its risks register read it: they compared the whole of a
 check on two assistants (15 answers) with the whole of one on four (40) and told "You rose to 4th place". Each point of a
 report's `history` also says its answers by assistant (`engines`) and what it asked (`asked`, the same for two checks
 that put the same questions to the same assistants as often), so the reports' register doesn't compare unlike checks
@@ -448,8 +456,17 @@ ones its actions come from (`site_checks_of`: `firstrun.site_checks` on every pa
 counted on any page), and keeps them on the project, so the plan follows the latest reading: the first check reads a few
 pages, and the user's platform kept "No prices were found on your site" and "Add a page of questions and answers" while
 its pricing page states both. `python -m app.admin recheck <project id>` reads the website again by rule alone, no model
-asked (free): the pages, their language and problems, what to change, the site checks, then the actions brought in
-line; what AI looks for stays as the check kept it.
+asked (free): the pages, their language and problems, what to change, the site checks, the pages AI cited (by the rule
+of the cited pages above), then the actions brought in line; what AI looks for stays as the check kept it.
+
+**A check's report is the check as it was** (6 Dec 2026, the audit). A check's own report (`GET
+/projects/{id}/reports/{run}`, `projects.report(run_id=…)`, `asked`) holds every question the check asked, archived
+since or not, as its data object does: a question archived after its check left the report's lists (15 answers became
+13) while the data object counted 15, so one page counted both. Each question reads in the words the check asked it
+(`projects.asked_words`: the slot log's, or a first check's own list matched to the project's questions by their
+answers), not as reworded since; a first check before the slot log matched its questions by their words, so a question
+reworded later lost its answers. The report's page and Hisobotlar read the data object first and then that check's own
+report, so a page never shows two checks. The app's pages still read the latest check without the archived questions.
 
 **The user's test of 23 Nov 2026.** A check that ends is saved as its account's project in the same transaction
 (`main._finish_and_save`, `projects.first_run_body`), and its `GET /first-runs/{id}` says `projectId`, so the page opens

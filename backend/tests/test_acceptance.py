@@ -296,6 +296,22 @@ def test_a_check_with_nothing_to_show_says_why(db: Any, site: Any, baseline: Dic
 
 
 @page
+def test_a_check_naming_only_businesses_not_tracked_says_who(db: Any, site: Any, baseline: Dict[str, Any]) -> None:
+    """The audit of 6 Dec 2026: where the answers named businesses the client doesn't track and no tracked one, the
+    summary's top finding (on the Free Snapshot too) said "the shelf is open to whoever gets there first"."""
+    import empty_check
+
+    project_id = empty_check.make(db, baseline["tables"]["projects"][0]["user_id"], others=["Zeta Shop"])
+    try:
+        shown = site.page(f"/en/projects/{project_id}/report")
+        finding = shown.block("top-finding").text
+        assert "Zeta Shop (3)" in finding and "of 3 answers" in finding
+        assert "whoever gets there first" not in shown.text and "a chance to be the first" not in shown.text
+    finally:
+        empty_check.remove(db, project_id)
+
+
+@page
 def test_the_pdf_numbers_its_sections_without_gaps(site: Any, baseline: Dict[str, Any], tmp_path: Any) -> None:
     """The printed report (0.9 checks the paper too): its section titles, written in capitals, run 1, 2, 3...
     without a gap, read from the PDF Chrome prints of the report's page."""

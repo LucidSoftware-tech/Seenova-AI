@@ -284,8 +284,8 @@
       "typesLabel": "How the cited sites split by type: {parts}",
       "typesNote": "Each site is typed from our own checked list, the websites of the business and its competitors, a review by hand, or by AI (marked “automated”). A site none of these can type is “unclassified”, and nothing is suggested for it.",
       "targetsTitle": "Sites you can get onto",
-      "targetsLead": "Directories, media and community sites with a known way onto them, where the answers name your competitors and not you.",
-      "targetsNone": "None yet. A site comes here only when it is a directory, media or community site, the way onto it is known, and the answers citing it name your competitors and not you. The rest are in the table below, to watch.",
+      "targetsLead": "Directories, media and community sites AI cites whose cited pages don’t name you, or that we couldn’t read (marked “not read”: check them yourself). The way onto a site is given where we know it.",
+      "targetsNone": "None yet. A site comes here when it is a directory, media or community site that AI cites and its cited pages don’t name you, or couldn’t be read. The rest are in the table below, to watch.",
       "route": {
         "listing_page": "Add your business",
         "form": "Fill in the form",
@@ -296,7 +296,10 @@
       "rivals": "Competitors beside it",
       "notChecked": "Not checked",
       "notCheckedHint": "Nothing is suggested for a site of this type, so whether its cited pages name you isn’t checked.",
+      "notRead": "Not read",
+      "notReadHint": "We couldn’t read the pages AI cited on this site: it didn’t answer, showed a login screen or next to nothing, or its pages weren’t among the 30 read. Whether they name you isn’t known: open them and see.",
       "dashNote": "A dash under “On its cited pages?”: not checked, since nothing is suggested for a site of that type.",
+      "notReadNote": "“Not read”: the pages AI cited on that site couldn’t be read, so whether they name you isn’t known.",
       "noSites": "No data: no answer in this check cited a site."
     },
     "accuracy": {
@@ -403,6 +406,7 @@
       "siteUp": "{site} is cited more: {before} of {ofBefore} → {now} of {of} answers that cite a site.",
       "siteDown": "{site} is cited less: {before} of {ofBefore} → {now} of {of} answers that cite a site.",
       "sitesNone": "No site’s citations moved by {answers} answers or more.",
+      "sitesNotCompared": "Not compared: the answers of one of the two checks cite no site.",
       "factNew": "New: “{claim}”",
       "factsNone": "No new wrong facts this week.",
       "factsNotChecked": "Wrong facts haven’t been checked yet.",
@@ -696,6 +700,7 @@
     "topFinding": {
       "title": "Top finding",
       "open": "No tracked business is named in any buyer answer yet: the shelf is open to whoever gets there first.",
+      "openOthers": "No tracked business is named in any buyer answer. AI named others instead: {names} of {answers} answers (not tracked, unverified).",
       "meta": "{lang} · {answers, plural, one {# answer} other {# answers}}",
       "competitor": "Named: {names}. {brand}: absent.",
       "shared": "Named: {names}, and {brand} in {named} of {answers}.",
@@ -1051,6 +1056,7 @@
     "why": {
       "listing": "AI relied on {domain} in {answers, plural, one {# answer} other {# answers}}. The pages it cited there name {competitors}, not you.",
       "listingAlone": "AI relied on {domain} in {answers, plural, one {# answer} other {# answers}}. The pages it cited there don’t name you.",
+      "listingUnread": "AI relied on {domain} in {answers, plural, one {# answer} other {# answers}}. We couldn’t read the pages it cited there, so check whether they name you.",
       "factSaid": "AI says",
       "factCorrect": "Correct",
       "content": "{count, plural, one {In # question} other {In # questions}} AI named competitors and not you.",
@@ -1500,9 +1506,9 @@
         },
         "weak_meta": {
           "task": "My home page’s title, meta description or H1 is missing or too short.",
-          "s1": "Set the home page’s <title> to the business’s name, what it does and where ({category}, {place}), in 50–60 characters.",
+          "s1": "Set the home page’s '<title>' to the business’s name, what it does and where ({category}, {place}), in 50–60 characters.",
           "s2": "Add a meta description of 120–155 characters (whom it serves, the main services, why choose it), and og:title and og:description with the same text.",
-          "s3": "Make sure the page has exactly one <h1> stating what the business does; keep the other headings as h2 and h3.",
+          "s3": "Make sure the page has exactly one '<h1>' stating what the business does; keep the other headings as h2 and h3.",
           "done": "the home page has a title, a meta description and one h1."
         },
         "one_language": {
@@ -1588,6 +1594,7 @@
     },
     "isListed": "Named",
     "notListed": "Not named",
+    "notRead": "Not read",
     "outreachProfile": "Competitor’s page",
     "csv": "Download CSV",
     "csvHint": "Download this table as a CSV file",
@@ -1743,6 +1750,7 @@
         "own": "Your site",
         "listed": "Sites that name you",
         "missing": "Sites that leave you out",
+        "unread": "Sites not read",
         "competitor": "Competitors’ sites",
         "you": "Name you",
         "rivals": "Only competitors",
@@ -1753,6 +1761,7 @@
         "own": "AI’s citations of your own website.",
         "listed": "Citations of sites whose pages AI cited name you: AI finds you there.",
         "missing": "Citations of sites whose pages AI cited leave you out: get onto those pages and AI can find you there too.",
+        "unread": "Citations of sites whose cited pages we couldn’t read or didn’t read: whether they name you is unknown.",
         "competitor": "Citations of the tracked competitors’ own websites.",
         "you": "Citations of pages that name you.",
         "rivals": "Citations of pages that name competitors and not you: the pages to get onto.",
@@ -1801,7 +1810,8 @@
       "own": "Your site",
       "competitor": "A competitor's site",
       "listed": "Named on its cited pages",
-      "missing": "Left out of its cited pages"
+      "missing": "Left out of its cited pages",
+      "unread": "Its cited pages not read"
     }
   },
   "Prompts": {
@@ -3856,6 +3866,7 @@
     "competitorSite": "{name}, a competitor",
     "verdict": {
       "missing": "AI relies on {domain} in {share} of its answers, and the pages it cited there leave you out.",
+      "unread": "AI relies on {domain} in {share} of its answers. We couldn’t read the pages it cited there, so whether they name you isn’t known.",
       "rivals": "Named there: {rivals}.",
       "action": "How to get listed",
       "listed": "The pages AI cited on {domain} name you. Of the {citing, plural, one {# answer that cites it} other {# answers that cite it}}, AI names you in {named}.",

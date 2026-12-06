@@ -1,4 +1,3 @@
-import { shareOf } from "@/shared/hooks/use-count-words";
 import type { HistoryPoint, Project, SourceHistoryPoint, WaveChange } from "@/shared/types/api";
 
 /** What a week's row tells: the event, good or bad news for the client (or neither), and its numbers. */
@@ -106,8 +105,8 @@ function askedOther(now: Pick<HistoryPoint, "answers" | "engines">, before: Pick
   };
 }
 
-/** A move's size in points, by the one rounding rule. */
-const pointsMoved = (now: number, of: number, before: number, ofBefore: number) => Math.abs((shareOf(now, of) ?? 0) - (shareOf(before, ofBefore) ?? 0));
+/** Which way a move goes: its share's, signed (`metrics.move`), never its count's. */
+const up = (row: { points: number | null }) => (row.points ?? 0) > 0;
 
 /**
  * The latest check's highlights, from its comparison with the check before over the answers both share (`metrics.change`,
@@ -124,15 +123,17 @@ export function changeEvents(change: WaveChange, { now, before, factDates, doneD
   if (!same) events.push(askedOther({ answers: change.now.answers, engines: change.now.engines }, { answers: change.before.answers, engines: change.before.engines }));
   const counts = { of: shared.answers, ofBefore: shared.answers_before };
   const client = change.brands.find((row) => row.own && row.material);
-  if (client) events.push({ kind: client.now > client.before ? "youUp" : "youDown", tone: client.now > client.before ? "good" : "bad", values: { now: client.now, before: client.before, ...counts } });
+  // Which way a move goes is its share's, signed (`points`), never its count's: two checks of different sizes can move
+  // them apart (6 Dec 2026, the audit)
+  if (client) events.push({ kind: up(client) ? "youUp" : "youDown", tone: up(client) ? "good" : "bad", values: { now: client.now, before: client.before, ...counts } });
   const facts = factDates.filter(inWeek).length;
   if (facts > 0) events.push({ kind: "factsNew", tone: "bad", values: { count: facts } });
   const done = doneDates.filter(inWeek).length;
   if (done > 0) events.push({ kind: "done", tone: "good", values: { count: done } });
   const rivals = change.brands
     .filter((row) => !row.own && row.material)
-    .sort((a, b) => pointsMoved(b.now, shared.answers, b.before, shared.answers_before) - pointsMoved(a.now, shared.answers, a.before, shared.answers_before));
-  for (const row of rivals) events.push({ kind: row.now > row.before ? "rivalUp" : "rivalDown", tone: row.now > row.before ? "bad" : "good", values: { name: row.name, now: row.now, before: row.before, ...counts } });
+    .sort((a, b) => Math.abs(b.points ?? 0) - Math.abs(a.points ?? 0));
+  for (const row of rivals) events.push({ kind: up(row) ? "rivalUp" : "rivalDown", tone: up(row) ? "bad" : "good", values: { name: row.name, now: row.now, before: row.before, ...counts } });
   for (const site of change.sites.rows.filter((row) => row.before === 0)) events.push({ kind: "siteNew", tone: "neutral", values: { site: site.domain } });
   return events;
 }

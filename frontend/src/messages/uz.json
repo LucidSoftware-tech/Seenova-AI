@@ -284,8 +284,8 @@
       "typesLabel": "Keltirilgan saytlar turlari boʻyicha: {parts}",
       "typesNote": "Saytning turi bizning tekshirilgan roʻyxatimizdan, biznes va raqobatchilari saytlaridan, qoʻlda tekshiruvdan yoki AI orqali («avtomatik» belgisi bilan) olinadi. Turini aniqlab boʻlmagan sayt — «turi aniqlanmagan», unga hech narsa taklif qilinmaydi.",
       "targetsTitle": "Siz joylasha oladigan saytlar",
-      "targetsLead": "Joylashish yoʻli maʼlum boʻlgan kataloglar, OAV va hamjamiyatlar: ularga havola bergan javoblar raqobatchilaringizni tilga oladi, sizni emas.",
-      "targetsNone": "Hozircha yoʻq. Sayt bu yerga faqat katalog, OAV yoki hamjamiyat boʻlsa, unga joylashish yoʻli maʼlum boʻlsa va unga havola bergan javoblar sizni emas, raqobatchilaringizni tilga olsa tushadi. Qolganlari quyidagi jadvalda, kuzatish uchun.",
+      "targetsLead": "AI havola beradigan, keltirilgan sahifalarida siz tilga olinmagan yoki biz oʻqiy olmagan («oʻqilmadi» deb belgilangan: oʻzingiz tekshiring) kataloglar, OAV va hamjamiyatlar. Joylashish yoʻli bizga maʼlum boʻlsa, koʻrsatilgan.",
+      "targetsNone": "Hozircha yoʻq. Sayt bu yerga AI havola beradigan katalog, OAV yoki hamjamiyat boʻlsa va uning keltirilgan sahifalarida siz tilga olinmagan yoki ularni oʻqib boʻlmagan boʻlsa tushadi. Qolganlari quyidagi jadvalda, kuzatish uchun.",
       "route": {
         "listing_page": "Biznesingizni qoʻshish",
         "form": "Shaklni toʻldirish",
@@ -296,7 +296,10 @@
       "rivals": "Yonidagi raqobatchilar",
       "notChecked": "Tekshirilmagan",
       "notCheckedHint": "Bu turdagi saytga hech narsa taklif qilinmaydi, shuning uchun uning keltirilgan sahifalari sizni tilga olishi tekshirilmaydi.",
+      "notRead": "Oʻqilmadi",
+      "notReadHint": "AI keltirgan bu saytdagi sahifalarni oʻqiy olmadik: sayt javob bermadi, kirish oynasini yoki deyarli boʻsh sahifani koʻrsatdi yoki uning sahifalari oʻqilgan 30 ta sahifaga kirmadi. Ularda siz tilga olinganmisiz, nomaʼlum: ochib tekshiring.",
       "dashNote": "«Keltirilgan sahifalarida bormisiz?» ustunidagi chiziqcha: tekshirilmagan, chunki bu turdagi saytga hech narsa taklif qilinmaydi.",
+      "notReadNote": "«Oʻqilmadi»: AI keltirgan u saytdagi sahifalarni oʻqib boʻlmadi, shuning uchun ularda siz tilga olinganmisiz, nomaʼlum.",
       "noSites": "Maʼlumot yoʻq: bu tekshiruvda hech bir javob saytga havola bermagan."
     },
     "accuracy": {
@@ -403,6 +406,7 @@
       "siteUp": "{site} koʻproq keltirildi: {ofBefore} tadan {before} → havola keltirgan {of} ta javobdan {now}.",
       "siteDown": "{site} kamroq keltirildi: {ofBefore} tadan {before} → havola keltirgan {of} ta javobdan {now}.",
       "sitesNone": "Hech bir saytning keltirilishi {answers} ta javob yoki undan koʻproqqa oʻzgarmadi.",
+      "sitesNotCompared": "Solishtirilmaydi: ikki tekshiruvdan birining javoblari hech qanday saytga havola bermagan.",
       "factNew": "Yangi: “{claim}”",
       "factsNone": "Bu hafta yangi notoʻgʻri fakt topilmadi.",
       "factsNotChecked": "Notoʻgʻri faktlar hali tekshirilmagan.",
@@ -696,6 +700,7 @@
     "topFinding": {
       "title": "Asosiy xulosa",
       "open": "Hali hech bir javobda kuzatilayotgan biznes tilga olinmagan: javoblardagi joy birinchi kelganniki boʻladi.",
+      "openOthers": "Hech bir javobda kuzatilayotgan biznes tilga olinmagan. AI ularning oʻrniga boshqalarni tilga oldi: {answers} ta javobdan {names} (kuzatilmaydi, tekshirilmagan).",
       "meta": "{lang} · {answers} ta javob",
       "competitor": "Tilga olingan: {names}. {brand}: yoʻq.",
       "shared": "Tilga olingan: {names}, {brand} esa {answers} tadan {named} tasida.",
@@ -1051,6 +1056,7 @@
     "why": {
       "listing": "AI {answers} ta javobda {domain} saytiga tayangan. U keltirgan sahifalarda {competitors} tilga olingan, siz esa tilga olinmagansiz.",
       "listingAlone": "AI {answers} ta javobda {domain} saytiga tayangan. U keltirgan sahifalarda siz tilga olinmagansiz.",
+      "listingUnread": "AI {answers} ta javobda {domain} saytiga tayangan. U keltirgan sahifalarni oʻqiy olmadik: ularda siz tilga olinganmisiz, tekshiring.",
       "factSaid": "AI aytmoqda",
       "factCorrect": "Toʻgʻrisi",
       "content": "{count} ta savolda AI raqobatchilarni aytdi, sizni emas.",
@@ -1500,9 +1506,9 @@
         },
         "weak_meta": {
           "task": "Saytim bosh sahifasida title, meta description yoki H1 yoʻq yoki juda qisqa.",
-          "s1": "Bosh sahifaning <title>’ini biznes nomi, nima qilishi va qayerdaligi ({category}, {place}) bilan 50–60 belgida yozing.",
+          "s1": "Bosh sahifaning '<title>'’ini biznes nomi, nima qilishi va qayerdaligi ({category}, {place}) bilan 50–60 belgida yozing.",
           "s2": "120–155 belgili meta description qoʻshing (kimga xizmat qiladi, asosiy xizmatlar, nega aynan u), shuningdek xuddi shu matn bilan og:title va og:description.",
-          "s3": "Sahifada biznes nima qilishini aytadigan aynan bitta <h1> boʻlsin; qolgan sarlavhalar h2 va h3 boʻlsin.",
+          "s3": "Sahifada biznes nima qilishini aytadigan aynan bitta '<h1>' boʻlsin; qolgan sarlavhalar h2 va h3 boʻlsin.",
           "done": "bosh sahifada title, meta description va bitta h1 bor."
         },
         "one_language": {
@@ -1588,6 +1594,7 @@
     },
     "isListed": "Tilga oladi",
     "notListed": "Tilga olmaydi",
+    "notRead": "Oʻqilmadi",
     "outreachProfile": "Raqobatchi sahifasi",
     "csv": "CSV yuklab olish",
     "csvHint": "Shu jadvalni CSV faylda yuklab olish",
@@ -1743,6 +1750,7 @@
         "own": "Sizning saytingiz",
         "listed": "Sizni tilga olgan saytlar",
         "missing": "Sizni tilga olmagan saytlar",
+        "unread": "Oʻqilmagan saytlar",
         "competitor": "Raqobatchilar saytlari",
         "you": "Sizni tilga oladi",
         "rivals": "Faqat raqobatchilarni",
@@ -1753,6 +1761,7 @@
         "own": "AI sizning rasmiy saytingizga bergan havolalar.",
         "listed": "Keltirilgan sahifalari sizni tilga olgan saytlarga havolalar: u yerda AI sizni topadi.",
         "missing": "Keltirilgan sahifalari sizni tilga olmagan saytlarga havolalar: shu sahifalarga chiqsangiz, AI u yerda sizni ham topadi.",
+        "unread": "Keltirilgan sahifalarini oʻqiy olmagan yoki oʻqimagan saytlarga havolalar: ularda siz tilga olinganmisiz, nomaʼlum.",
         "competitor": "Siz kuzatayotgan raqobatchilarning oʻz saytlariga havolalar.",
         "you": "Sizni nomi bilan tilga olgan sahifalarga havolalar.",
         "rivals": "Raqobatchilarni tilga olgan, sizni esa yoʻq sahifalarga havolalar: shu sahifalarga qoʻshilish kerak.",
@@ -1801,7 +1810,8 @@
       "own": "Sizning saytingiz",
       "competitor": "Raqobatchi sayti",
       "listed": "Sizni tilga oladi",
-      "missing": "Sizni tilga olmaydi"
+      "missing": "Sizni tilga olmaydi",
+      "unread": "Sahifalari oʻqilmagan"
     }
   },
   "Prompts": {
@@ -3856,6 +3866,7 @@
     "competitorSite": "{name} (raqobatchi)",
     "verdict": {
       "missing": "AI javoblarining {share} qismida {domain} saytiga tayanadi, lekin u keltirgan sahifalarda siz tilga olinmagansiz.",
+      "unread": "AI javoblarining {share} qismida {domain} saytiga tayanadi. U keltirgan sahifalarni oʻqiy olmadik, shuning uchun ularda siz tilga olinganmisiz, nomaʼlum.",
       "rivals": "U yerda bor: {rivals}.",
       "action": "Qanday qoʻshilish",
       "listed": "AI keltirgan {domain} sahifalari sizni tilga oladi. Unga havola bergan {citing} ta javobdan {named} tasida AI sizni tilga oldi.",

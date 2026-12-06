@@ -97,7 +97,9 @@ export function outlook(report: Report, actions: Action[], wave: WaveResponse): 
   // The comparison with the check before, over the answers both share (`metrics.change`); none for a first check
   const change = metrics.change && metrics.change.shared.answers > 0 ? metrics.change : null;
   const sharedIds = new Set(change?.shared.ids ?? []);
-  const moved = (row: { now: number; before: number }) => Math.abs(points(row.now, change?.shared.answers ?? 0) - points(row.before, change?.shared.answers_before ?? 0));
+  // A move's size and way are its share's, in points (`metrics.move`), never its count's: two checks of different sizes
+  // can move them apart (6 Dec 2026, the audit)
+  const moved = (row: { points: number | null }) => Math.abs(row.points ?? 0);
 
   const risks: Risk[] = [];
   const [firstFact] = report.wrongFacts;
@@ -135,11 +137,11 @@ export function outlook(report: Report, actions: Action[], wave: WaveResponse): 
   // move (6 Dec 2026: the register read "lost 8 points this week" from a check on two assistants against one on four)
   if (change && client) {
     const counts = { of: change.shared.answers, ofBefore: change.shared.answers_before };
-    const rising = change.brands.filter((row) => !row.own && row.material && row.now > row.before).sort((a, b) => moved(b) - moved(a))[0];
+    const rising = change.brands.filter((row) => !row.own && row.material && (row.points ?? 0) > 0).sort((a, b) => moved(b) - moved(a))[0];
     if (rising) {
       risks.push({ kind: "rivalRising", level: moved(rising) >= HIGH_MOVE ? "high" : "medium", name: rising.name, now: rising.now, before: rising.before, ...counts, action: null, evidence: where((answer) => sharedIds.has(answer.id) && names(answer, [rising.id])) });
     }
-    const own = change.brands.find((row) => row.own && row.material && row.now < row.before);
+    const own = change.brands.find((row) => row.own && row.material && (row.points ?? 0) < 0);
     if (own) {
       risks.push({ kind: "falling", level: moved(own) >= HIGH_MOVE ? "high" : "medium", now: own.now, before: own.before, ...counts, action: null, evidence: where((answer) => sharedIds.has(answer.id)) });
     }
@@ -225,7 +227,7 @@ export function outlook(report: Report, actions: Action[], wave: WaveResponse): 
   if (change && client) {
     // A competitor named more often than the client in this check, losing ground on the answers both checks share
     const ahead = new Set(rows.filter((row) => !row.own && row.named > client.named).map((row) => row.id));
-    const falling = change.brands.filter((row) => ahead.has(row.id) && row.material && row.now < row.before).sort((a, b) => moved(b) - moved(a))[0];
+    const falling = change.brands.filter((row) => ahead.has(row.id) && row.material && (row.points ?? 0) < 0).sort((a, b) => moved(b) - moved(a))[0];
     if (falling) {
       opportunities.push({
         kind: "rivalFalling",

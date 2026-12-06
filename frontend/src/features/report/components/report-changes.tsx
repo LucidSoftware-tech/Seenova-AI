@@ -15,6 +15,12 @@ import { ReportCard } from "./report-parts";
 import type { AppIcon } from "@/shared/types/icon";
 import { factIn } from "@/shared/helpers/facts";
 
+/**
+ * Which way a move goes: its share's, never its count's (6 Dec 2026, the audit: a check of 30 answers against one of 10
+ * gave a competitor 9 of 30, then 5 of 10, its count down and its share up, and it read as falling, in green).
+ */
+const up = (row: { points: number | null }) => (row.points ?? 0) > 0;
+
 /** Whether a change is good or bad news for the client; a site's move is neither by itself. */
 type Tone = "good" | "bad" | "neutral";
 
@@ -78,8 +84,8 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
             ? [
                 {
                   key: "you",
-                  icon: client.material ? (client.now > client.before ? ArrowUp : ArrowDown) : Minus,
-                  tone: (client.material ? (client.now > client.before ? "good" : "bad") : "neutral") as Tone,
+                  icon: client.material ? (up(client) ? ArrowUp : ArrowDown) : Minus,
+                  tone: (client.material ? (up(client) ? "good" : "bad") : "neutral") as Tone,
                   text: t("you", { now: client.now, of, before: client.before, ofBefore }),
                 },
               ]
@@ -89,10 +95,10 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
             .map(
               (row): Item => ({
                 key: `moved-${row.id}`,
-                icon: row.now > row.before ? ArrowUp : ArrowDown,
+                icon: up(row) ? ArrowUp : ArrowDown,
                 // A competitor gaining is bad news for the client
-                tone: row.now > row.before ? "bad" : "good",
-                text: t(row.now > row.before ? "competitorUp" : "competitorDown", { name: row.name, now: row.now, of, before: row.before, ofBefore }),
+                tone: up(row) ? "bad" : "good",
+                text: t(up(row) ? "competitorUp" : "competitorDown", { name: row.name, now: row.now, of, before: row.before, ofBefore }),
               }),
             ),
         ]
@@ -104,9 +110,9 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
       ? change.sites.rows.map(
           (site): Item => ({
             key: `site-${site.domain}`,
-            icon: site.before === 0 ? Plus : site.now > site.before ? ArrowUp : ArrowDown,
+            icon: site.before === 0 ? Plus : up(site) ? ArrowUp : ArrowDown,
             tone: "neutral",
-            text: t(site.before === 0 ? "siteNew" : site.now > site.before ? "siteUp" : "siteDown", { site: site.domain, now: site.now, of: change.sites.cited, before: site.before, ofBefore: change.sites.cited_before }),
+            text: t(site.before === 0 ? "siteNew" : up(site) ? "siteUp" : "siteDown", { site: site.domain, now: site.now, of: change.sites.cited, before: site.before, ofBefore: change.sites.cited_before }),
           }),
         )
       : [];
@@ -123,7 +129,7 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
   const material = change?.material ?? { answers: 2, points: 10 };
   const groups = [
     { key: "brands", items: brands, empty: comparable ? "" : t("notCompared"), note: comparable && !rivalsMoved ? t("brandsSteady", { answers: material.answers }) : undefined },
-    { key: "sources", items: sites, empty: comparable ? t("sitesNone", { answers: material.answers }) : t("notCompared") },
+    { key: "sources", items: sites, empty: !comparable ? t("notCompared") : change?.sites.compared === false ? t("sitesNotCompared") : t("sitesNone", { answers: material.answers }) },
     { key: "facts", items: facts, empty: t(report.factsChecked === false ? "factsNotChecked" : "factsNone") },
     { key: "done", items: done, empty: t("doneNone"), note: done.length > 0 ? t("doneNote") : undefined },
   ] as const;

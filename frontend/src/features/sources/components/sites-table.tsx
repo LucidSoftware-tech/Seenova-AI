@@ -24,10 +24,12 @@ import { BrandChips, Heading, Initial, Mark, SearchBox, Table, TableCard, TypePi
 
 type TypeFilter = SourceType | "";
 /** The order of "are you there?" as a filter: where to act first. */
-const PRESENCE_ORDER: SitePresence[] = ["missing", "listed", "competitor", "own"];
+const PRESENCE_ORDER: SitePresence[] = ["missing", "unread", "listed", "competitor", "own"];
 
 /** The client's own website, or a competitor's: "listed?" and "who it names" go without saying there. */
 const isBrandSite = (source: Source) => source.type === "own" || source.type === "competitor";
+/** Named, not named, or not known: its cited pages weren't read (6 Dec 2026, the audit: it read "Not named"). */
+const listedOf = (source: Source): boolean | null => (source.brandListed ? true : source.checked === false ? null : false);
 
 /**
  * Every site ChatGPT cites, as Peec's Domains table: the section's heading with the gap switch, then the
@@ -91,7 +93,7 @@ export function SitesTable({
       totalAnswers ? Math.round((source.count / totalAnswers) * 100) : 0,
       source.count,
       source.count ? Math.round((source.pages.reduce((sum, page) => sum + page.count, 0) / source.count) * 10) / 10 : null,
-      isBrandSite(source) ? null : source.brandListed ? t("isListed") : t("notListed"),
+      isBrandSite(source) ? null : source.brandListed ? t("isListed") : source.checked === false ? t("notRead") : t("notListed"),
     ]),
   ];
 
@@ -215,7 +217,7 @@ export function SitesTable({
                       {isBrandSite(source) ? (
                         <span className="text-xs text-muted-foreground">{status(presenceOf(source))}</span>
                       ) : (
-                        <Mark value={source.brandListed} yes={t("isListed")} no={t("notListed")} />
+                        <Mark value={listedOf(source)} yes={t("isListed")} no={t("notListed")} unknown={t("notRead")} />
                       )}
                     </span>
                   </span>
@@ -235,7 +237,7 @@ export function SitesTable({
                     {isBrandSite(source) ? (
                       <span className="text-xs text-muted-foreground">{status(presenceOf(source))}</span>
                     ) : (
-                      <Mark value={source.brandListed} yes={t("isListed")} no={t("notListed")} className="font-medium" />
+                      <Mark value={listedOf(source)} yes={t("isListed")} no={t("notListed")} unknown={t("notRead")} className="font-medium" />
                     )}
                     {presenceOf(source) === "missing" && listing(source.domain) && actionsHref && (
                       <Link

@@ -32,7 +32,11 @@ from .engines import web
 from .firstrun import STR, arr, obj
 
 MAX_LISTINGS = 8
-PAGES_TO_READ = 15
+# The cited pages read a check, the first page of every site before the second of any (30 since 6 Dec 2026: 15 left a
+# quarter of the sites a business can be listed on unread, each said not to name the client)
+PAGES_TO_READ = 30
+# Sites that show a post only to a reader who is logged in: their page read without a login is the login screen
+LOGIN_ONLY = ("instagram.com", "facebook.com", "tiktok.com", "linkedin.com", "x.com", "twitter.com", "threads.net")
 STEP_COUNT = 3  # `ACTION_STEP_COUNT` in the frontend
 STATUSES = ("new", "in_progress", "done", "declined")
 IMPACTS = ["high", "medium", "low"]
@@ -59,9 +63,25 @@ CHECK_IMPACT = {
 # --- the cited pages -----------------------------------------------------------------------------------
 
 
-def read_pages(project_id: str, run_id: str) -> None:
-    """Reads the run's most cited pages on sites a business can be listed on (`domains.PLACEABLE`), and keeps
-    who each names: whether the client is there, and which competitors are."""
+def _on_page(page: Optional[Tuple[str, Any, str]], domain: str, brands: List[Brand], client: Brand) -> Optional[List[str]]:
+    """The tracked brands a cited page names, or None when it wasn't read: it didn't answer, or it showed a login screen
+    or next to nothing without JavaScript (under `website.THIN_PAGE_WORDS` words, the website reading's rule), so it
+    says nothing of who is on it. The client named is found however short the page."""
+    if page is None:
+        return None
+    named = [brand.id for brand in brands if web.names(page[0], [brand.name, *(brand.aliases or [])])]
+    if client.id in named:
+        return named
+    login = any(domain == site or domain.endswith(f".{site}") for site in LOGIN_ONLY)
+    return None if login or len(page[0].split()) < website.THIN_PAGE_WORDS else named
+
+
+def read_pages(project_id: str, run_id: str, again: bool = False) -> None:
+    """Reads the run's most cited pages on sites a business can be listed on (`domains.PLACEABLE`), the first page of
+    every site before the second of any, PAGES_TO_READ at most, and keeps who each names: whether the client is there,
+    and which competitors are; None for a page that couldn't be read (`_on_page`). 6 Dec 2026, the audit: a site past
+    the pages read, one that didn't answer and a login screen each read as a site whose pages don't name the client.
+    `again`: the pages read before are read again (`python -m app.admin recheck`)."""
     with SessionLocal() as db:
         project, run = db.get(Project, project_id), db.get(Run, run_id)
         if project is None or run is None:
@@ -69,9 +89,12 @@ def read_pages(project_id: str, run_id: str) -> None:
         brands = projects.brands_of(db, project_id)
         client = next(brand for brand in brands if brand.own)
         report = projects.report(db, project, run_id=run_id)
-        pages = [(source["domain"], page["url"]) for source in report["topSources"] if source["domainType"] in domains.PLACEABLE for page in source["pages"][:2]]
+        sites = [source for source in report["topSources"] if source["domainType"] in domains.PLACEABLE]
+        pages = [(source["domain"], source["pages"][rank]["url"]) for rank in range(2) for source in sites if len(source["pages"]) > rank]
         known = dict(run.sources or {})
-        pages = [(domain, url) for domain, url in pages if url not in ((known.get(domain) or {}).get("pages") or {})][:PAGES_TO_READ]
+        if not again:
+            pages = [(domain, url) for domain, url in pages if url not in ((known.get(domain) or {}).get("pages") or {})]
+        pages = pages[:PAGES_TO_READ]
     if not pages:
         return
     with ThreadPoolExecutor(max_workers=5) as pool:
@@ -82,7 +105,7 @@ def read_pages(project_id: str, run_id: str) -> None:
         for (domain, url), page in zip(pages, fetched):
             # A site's type is read from `domains` whenever the report is made: only what was found is kept here
             site = sources.setdefault(domain, {"brandListed": False})
-            named = [brand.id for brand in brands if web.names(page[0], [brand.name, *(brand.aliases or [])])] if page else None
+            named = _on_page(page, domain, brands, client)
             site["pages"] = {**(site.get("pages") or {}), url: named}
             if named and client.id in named:
                 site["brandListed"] = True
@@ -177,7 +200,8 @@ def suggested(db: Db, project: Project, report: Dict[str, Any]) -> List[Dict[str
             {
                 "key": f"listing:{domain}",
                 "kind": "listing",
-                "details": {"domain": domain, "sourceType": source["type"], "domainType": source["domainType"], "route": source["route"], "answers": source["count"], "competitorIds": [brand_id for brand_id, _ in beside.most_common()]},
+                # `checked`: whether its cited pages were read (6 Dec 2026): one that wasn't says to look, not "they don't name you"
+                "details": {"domain": domain, "sourceType": source["type"], "domainType": source["domainType"], "route": source["route"], "answers": source["count"], "competitorIds": [brand_id for brand_id, _ in beside.most_common()], "checked": bool(source["checked"])},
                 # A site cited by a tenth of the answers or more is worth the most
                 "impact": "high" if share >= 0.1 else "medium" if share >= 0.05 else "low",
                 "promptIds": [result["prompt"]["id"] for result in citing],
@@ -263,7 +287,10 @@ def sync(db: Db, project: Project) -> None:
 
 
 def _proof(db: Db, project: Project, action: Action, runs: List[Run], client: Brand) -> Optional[Dict[str, Any]]:
-    """Fix → proof: the client's visibility on the action's questions in the last check before it was done, and in the latest one."""
+    """Fix → proof: the client's visibility on the action's questions in the last check before it was done, and in the
+    latest one, over the assistants that answered them in both; none while either check has no such answer. 6 Dec 2026,
+    the audit: a later check that didn't ask the questions read as a fall to 0% (0 of 0), and one asked on another
+    assistant compared other answers."""
     if action.status != "done" or action.done_at is None or not action.prompt_ids:
         return None
     before = [run for run in runs if run.collected_at <= action.done_at]
@@ -271,18 +298,23 @@ def _proof(db: Db, project: Project, action: Action, runs: List[Run], client: Br
     if not before or not after:
         return None
 
-    def counted(run: Run) -> Tuple[int, int]:
-        """The answers to the action's questions in a check, and those naming the client."""
-        answers = list(db.scalars(select(Answer.id).where(Answer.run_id == run.id, Answer.prompt_id.in_(action.prompt_ids))))
-        if not answers:
-            return 0, 0
-        named = set(db.scalars(select(Mention.answer_id).where(Mention.answer_id.in_(answers), Mention.brand_id == client.id)))
-        return len(named), len(answers)
+    def answers_of(run: Run) -> List[Tuple[str, str]]:
+        return [(row.id, row.engine) for row in db.scalars(select(Answer).where(Answer.run_id == run.id, Answer.prompt_id.in_(action.prompt_ids)))]
 
-    (was, of_was), (now, of_now) = counted(before[-1]), counted(after[-1])
-    share = lambda named, answers: round(named / answers, 4) if answers else 0.0  # noqa: E731
+    then, latest = answers_of(before[-1]), answers_of(after[-1])
+    engines = {engine for _, engine in then} & {engine for _, engine in latest}
+    if not engines:
+        return None
+
+    def counted(answers: List[Tuple[str, str]]) -> Tuple[int, int]:
+        """The answers on those assistants, and those naming the client."""
+        ids = [answer_id for answer_id, engine in answers if engine in engines]
+        named = set(db.scalars(select(Mention.answer_id).where(Mention.answer_id.in_(ids), Mention.brand_id == client.id)))
+        return len(named), len(ids)
+
+    (was, of_was), (now, of_now) = counted(then), counted(latest)
     # The counts too since 21 Nov 2026 (report spec Phase 0 item 0.3): the report shows each share beside its count
-    return {"before": share(was, of_was), "after": share(now, of_now), "runs": len(after), "counts": {"before": [was, of_was], "after": [now, of_now]}}
+    return {"before": round(was / of_was, 4), "after": round(now / of_now, 4), "runs": len(after), "counts": {"before": [was, of_was], "after": [now, of_now]}}
 
 
 def _allowed_now(db: Db, project: Project, actions: List[Action], brands: List[Brand]) -> List[Action]:
