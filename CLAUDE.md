@@ -86,7 +86,7 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `process-integrity`, not committed:** the audit's second review (`docs/`, updated by
+**The latest work (6 Dec), on the branch `process-integrity`, merged, pushed and deployed, looked at live:** the audit's second review (`docs/`, updated by
 its author the same day) checked against the code and the live data, its four failures in how a check runs and its
 reworded-question point reproduced by tests that failed first, and fixed ("Done", 6 Dec).
 
@@ -359,7 +359,7 @@ that is committed.
 ## Done (newest first; the latest of 6 December 2026)
 
 - **Built, waiting for the user's look: the audit's second review checked and made true (6 Dec), on the branch
-  `process-integrity`, not committed.** The user: "The md file seenova-report-audit.md is updated look at it". Its new
+  `process-integrity`; merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** The user: "The md file seenova-report-audit.md is updated look at it". Its new
   section, a second review of `89dc788`, confirmed the morning's six fixes and reported four failures in how a check runs;
   each was reproduced by a test that failed on the code before, and the user chose "Fix all five". Found: (1) a weekly
   check saved its answers only after reading them, so one reading that failed (the reading model, its stand-in and OpenAI
@@ -391,8 +391,13 @@ that is committed.
   an answer's text counted with a "neutral" tone; an old report reading today's competitors and actions (the bigger
   "freeze each report" work). Tests: `pytest` 162 pass (8 new, `tests/test_process_integrity.py`: 7 failing on the code
   before, the eighth guarding the "unread" rule), `-m page` 22 pass (1 new, failing first); type check and linter clean;
-  11,931 messages parse in the three languages. No new variable. Not deployed: the backend (a new column, made at start)
-  and the frontend go together.
+  11,931 messages parse in the three languages. No new variable. Deployed (the server's previous `app/` kept as
+  `app.bak-before-process-integrity`; nothing was running; `runs.facts_unchecked` made at start). On the server, against
+  DataForSEO's own list of places (a free call): "Ташкент" and "Toshkent" now find Tashkent, where "Ташкент" fell back to
+  the whole country; Samarkand and Chirchiq aren't in the list, so their searches are made from Uzbekistan, and the slot
+  log now says so. Looked at live on the user's platform's report in English, Russian and Uzbek (390px): as before, no
+  answer left unchecked ("No wrong fact was found"), the four sites "Not read", its data object 40 answers, "what changed"
+  on the 15 shared; nothing wider than the screen.
 
 - **Built, waiting for the user's look: the audit's findings checked and made true (6 Dec), on the branch `report-audit`;
   merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** The user asked me to read `docs/seenova-report-audit.md` (written that morning by another tool beside
