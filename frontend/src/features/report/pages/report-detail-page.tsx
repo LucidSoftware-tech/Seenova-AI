@@ -12,6 +12,7 @@ import { formatLongDate, formatShortDate } from "@/shared/helpers/dates";
 import { REPORT_PARTS, sectionNumber, type ReportSectionKey } from "../constants";
 import { ReportBody } from "../components/report-body";
 import { ReportContents, type ContentsPart } from "../components/report-contents";
+import { ReportFrame } from "../components/report-frame";
 import { ReportShare } from "../components/report-share";
 
 type Props = PageProps<"/[locale]/projects/[id]/reports/[runId]">;
@@ -67,36 +68,32 @@ export default async function ReportDetailPage({ params }: Props) {
   }));
 
   return (
-    <Page
-      title={tReports("detail.title", { date })}
-      crumbs={crumbs}
-      engines={!report.engines}
-      tour="reportDetail"
-      bleed
-      toolbar={
-        <>
-          <p className="mr-auto text-sm text-muted-foreground tabular-nums">
-            {tReport("number", { number: report.history.length })} · {before ? tReport("meta.periodRange", { from: formatShortDate(before, locale, TIME_ZONE), to: date }) : date}
-          </p>
-          <ReportShare path={shared} text={tReports("share.text", { brand: project.brand.name, date })} projectId={project.id} runId={runId} />
-        </>
-      }
-    >
-      {/* The gray ground the report's paper lies on. The contents stand beside it once the panel is wide enough; it narrows when GEO AI is open */}
-      <div className="@container flex flex-1 flex-col bg-muted/60 p-3 sm:p-4">
-        {/* The contents and the paper take the panel's whole width (the user: "make little bit fuller"); only a very wide screen leaves them in the middle */}
+    <Page title={tReports("detail.title", { date })} crumbs={crumbs} engines={!report.engines} tour="reportDetail" bleed fit>
+      {/* The strip and the title bar stay; only the report scrolls under them, or fills the screen (6 Dec 2026) */}
+      <ReportFrame
+        strip={
+          <>
+            <p className="mr-auto text-sm text-muted-foreground tabular-nums">
+              {tReport("number", { number: report.history.length })} · {before ? tReport("meta.periodRange", { from: formatShortDate(before, locale, TIME_ZONE), to: date }) : date}
+            </p>
+            <ReportShare path={shared} text={tReports("share.text", { brand: project.brand.name, date })} projectId={project.id} runId={runId} />
+          </>
+        }
+      >
+        {/* The contents stand beside the paper once there is room for both (the frame narrows when GEO AI is open).
+            Both take the panel's whole width (the user: "make little bit fuller"); only a very wide screen leaves them
+            in the middle */}
         <div className="mx-auto grid w-full max-w-440 gap-4 @5xl:grid-cols-[15rem_minmax(0,1fr)]">
           <aside className="hidden @5xl:block">
-            <div className="sticky top-[3.75rem]">
+            <div className="sticky top-4">
               <ReportContents parts={parts} />
             </div>
           </aside>
-          {/* Clear of the page's sticky title when the contents jump to a section */}
-          <div className="min-w-0 [&_section]:scroll-mt-16">
+          <div className="min-w-0">
             <ReportBody report={report} wave={wave} actions={actions} fill />
           </div>
         </div>
-      </div>
+      </ReportFrame>
     </Page>
   );
 }

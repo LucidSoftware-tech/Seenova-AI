@@ -4349,7 +4349,11 @@
     },
     "detail": {
       "title": "{date} hisoboti",
-      "contents": "Mundarija"
+      "contents": "Mundarija",
+      "fullScreen": "Toʻliq ekran",
+      "exitFullScreen": "Toʻliq ekrandan chiqish",
+      "fullScreenHint": "Faqat hisobot, butun ekranda: menyu va sahifaning yuqori paneli yashiriladi. Chiqish: Esc.",
+      "exitFullScreenHint": "Ilovadagi hisobotga qaytish (Esc)."
     },
     "digest": {
       "title": "Ushbu tekshiruv Telegram uchun",

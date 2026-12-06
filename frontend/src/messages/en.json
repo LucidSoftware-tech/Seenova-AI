@@ -4349,7 +4349,11 @@
     },
     "detail": {
       "title": "Report of {date}",
-      "contents": "Contents"
+      "contents": "Contents",
+      "fullScreen": "Full screen",
+      "exitFullScreen": "Exit full screen",
+      "fullScreenHint": "Only the report, on the whole screen: the menu and the page's bar are hidden. Esc leaves it.",
+      "exitFullScreenHint": "Back to the report inside the app (Esc)."
     },
     "digest": {
       "title": "This check for Telegram",

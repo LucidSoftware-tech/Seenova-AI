@@ -86,7 +86,10 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (5 Dec), on the branch `after-check-steps`, merged, pushed and deployed:** a page that breaks off read
+**The latest work (6 Dec), on the branch `report-full-screen`, merged and pushed:** a report's page in the app keeps its top in
+place and scrolls only the report, with a full-screen view ("Done", 6 Dec).
+
+**The work before it (5 Dec), on the branch `after-check-steps`, merged, pushed and deployed:** a page that breaks off read
 as far as it came, and each step after a check run on its own, found on a new check of the user's own IELTS platform
 ("Done", 5 Dec).
 
@@ -321,7 +324,26 @@ that is committed.
    time: a branch for the work, a commit, a merge into `main`, and a push of both. Before any commit, check
    that no key and no client's name is in it.
 
-## Done (newest first; the latest of 5 December 2026)
+## Done (newest first; the latest of 6 December 2026)
+
+- **Built, waiting for the user's look: a report's page with its top in place and a full-screen view (6 Dec), on the
+  branch `report-full-screen`; merged and pushed the same day, when the user chose "Commit and push" (frontend only, so
+  no deploy to the server).** The user, with a screenshot of their platform's report
+  in the app: "report make the Top sticky and scroll only the body and add full screen only report page". The page's
+  title bar stuck, but the strip under it (the report's number and period, the link, Telegram, PDF) scrolled away with
+  the panel. Now, from `lg`, the panel is the page's height (`Page`'s `fit`): the title bar and the strip stay, and only
+  the gray ground under them scrolls, the contents beside the paper as tall as that frame (`ReportFrame`, a size
+  container: the contents take `100cqh`, a section the contents jump to stops 16px under the frame's top). On a phone
+  the panel scrolls as before, the title bar sticking: a fixed strip would take a third of its screen. "Full screen" in
+  the strip (an icon alone on a phone) lays the strip and the report over the whole window, the sidebar and the title
+  bar hidden, and asks the browser for its own full screen (not offered on an iPhone, where the report still fills the
+  window); "Exit full screen" or Esc leaves both, and the report keeps its place (one element in both views). The menus,
+  windows and hints stay above it (z-40 under their z-50). Texts in the three languages (`Reports.detail`). Checked: type
+  check and linter clean; the new texts formatted as ICU messages in the three languages; the dev server's stylesheet
+  has every new class, the `lg:` ones after the defaults. Not looked at in a browser: the permission check refused my
+  way of logging in on this computer. No new variable, no backend change. Asked at the same time, on the server: the
+  three page briefs of the user's own IELTS platform that Gemini's 429 had refused on 5 Dec (`python -m app.admin
+  briefs`, about a cent each; no refusal this time): 6 of its 6 pages to write have a brief.
 
 - **Built, waiting for the user's look: a page that breaks off read as far as it came, and each step after a check on
   its own (5 Dec), on the branch `after-check-steps`; merged, pushed and deployed the same day (the user: "Fix, deploy,

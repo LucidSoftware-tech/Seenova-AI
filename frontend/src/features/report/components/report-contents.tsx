@@ -21,7 +21,8 @@ export interface ContentsPart {
  * spacing, and no separation"): a heading, then the parts one under another with a line between them, each
  * numbered section a tight row (no status since the score went, 21 Nov 2026). The one being read is marked
  * with a bar at its edge as the page scrolls, and a click goes to it.
- * A panel taller than the screen scrolls on its own.
+ * A panel taller than the report's frame scrolls on its own: its height is the frame's (`ReportFrame`, a size
+ * container: `cqh`; the window's where there is none).
  */
 export function ReportContents({ parts }: { parts: ContentsPart[] }) {
   const t = useTranslations("Reports.detail");
@@ -50,7 +51,7 @@ export function ReportContents({ parts }: { parts: ContentsPart[] }) {
   }, [sections]);
 
   return (
-    <nav aria-label={t("contents")} data-tour="contents" className="flex max-h-[calc(100svh-5.5rem)] flex-col overflow-hidden rounded-xl bg-card text-sm shadow-xs ring-1 ring-foreground/10">
+    <nav aria-label={t("contents")} data-tour="contents" className="flex max-h-[100cqh] flex-col overflow-hidden rounded-xl bg-card text-sm shadow-xs ring-1 ring-foreground/10">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-muted/50 py-2.5 pr-2.5 pl-3.5">
         <p className="font-semibold">{t("contents")}</p>
       </div>

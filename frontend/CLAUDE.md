@@ -1099,7 +1099,12 @@ the answers naming the client of that check's answers with who was named most (t
 happened that week (`weekEvents`), its PDF; a row opens its report; CSV with the same counts. Last, one line on where the report goes, with Telegram in one click and the rest (email, language, the
 agency's name on the Agency plan) in a window. A report's page (`/projects/[id]/reports/[runId]`) is the document
 inside the workspace: its number, period and ways out in the strip under the title, its contents beside it, then
-the paper. The contents are a panel of their own (`ReportContents`; the user's correction the same day: "too many
+the paper. Since 6 Dec 2026 (the user: "make the Top sticky and scroll only the body and add full screen only report
+page") the title bar and that strip stay in place from `lg`, and only the gray ground under them scrolls, the contents
+standing beside the paper as tall as the frame allows (`ReportFrame`, a size container, so the contents take `100cqh`;
+`Page`'s `fit`); on a phone the panel scrolls as before. "Full screen" (in the strip) lays the strip and the report
+over the whole window, hiding the sidebar and the title bar, and asks the browser for its own full screen where it
+allows one (not on an iPhone); the button or Esc leaves both, and the report keeps its place. The contents are a panel of their own (`ReportContents`; the user's correction the same day: "too many
 spacing, and no separation"): a white card with a heading that carries the report's overall status, the parts one
 under another with a line between them, each section a tight row with its area's status as a dot, and the one
 being read marked with a bar at its edge. A past report's actions show today's status. The pages keep the app's
