@@ -1,8 +1,8 @@
-import { rankedBrands, scoreOf } from "@/shared/helpers/scores";
 import { shareOf } from "@/shared/hooks/use-count-words";
-import type { Action, Report, WaveResponse, WrongFact } from "@/shared/types/api";
+import type { Action, Report, WaveGroup, WaveResponse, WrongFact } from "@/shared/types/api";
 import { orderedAnswers, type WaveAnswer } from "./evidence";
 import { openActions } from "./report";
+import { mostNamed } from "./untracked";
 
 /** How much a risk can cost, or an opportunity can bring. */
 export type Level = "high" | "medium" | "low";
@@ -19,10 +19,11 @@ interface Entry {
 export type Risk = Entry &
   (
     | { kind: "facts"; count: number; fact: WrongFact }
-    | { kind: "lostTopics"; topics: string[]; leaders: string[] }
+    | { kind: "lostTopics"; topics: string[]; leaders: string[]; untracked: string[] }
     | { kind: "leaderGap"; leader: string; leaderNamed: number; you: number; answers: number }
-    | { kind: "rivalRising"; name: string; points: number; named: number; answers: number }
-    | { kind: "falling"; points: number; named: number; answers: number }
+    // On the answers both checks share (6 Dec 2026): `of` and `ofBefore` are each check's answers on them
+    | { kind: "rivalRising"; name: string; now: number; before: number; of: number; ofBefore: number }
+    | { kind: "falling"; now: number; before: number; of: number; ofBefore: number }
     | { kind: "tone"; negative: number; mentions: number }
   );
 
@@ -30,9 +31,9 @@ export type Risk = Entry &
 export type Opportunity = Entry &
   (
     | { kind: "listings"; count: number; answers: number; sites: { domain: string; cited: number }[] }
-    | { kind: "closeTopics"; topics: string[]; gap: number }
+    | { kind: "closeTopics"; topics: string[]; gap: number; leaders: string[]; untracked: string[]; leaderNamed: number; you: number; answers: number }
     | { kind: "ownSite"; you: number; rivals: string[]; rivalCited: number; answers: number }
-    | { kind: "rivalFalling"; name: string; id: string; points: number }
+    | { kind: "rivalFalling"; name: string; id: string; now: number; before: number; of: number; ofBefore: number }
     | { kind: "language"; weak: string; weakNamed: number; weakAnswers: number; strong: string; strongNamed: number; strongAnswers: number }
   );
 
@@ -42,8 +43,8 @@ const LOST_FROM = 50;
 const CLOSE_WITHIN = 34;
 /** The leader's lead, in points, that is a risk, and one that is a high risk. */
 const GAP = { medium: 10, high: 30 };
-/** A week's change of visibility, in points, worth telling, and a large one. */
-const MOVE = { medium: 3, high: 8 };
+/** A change on the answers both checks share, in points, that is a high risk (a material one is a medium one). */
+const HIGH_MOVE = 30;
 /** The client's own site against a competitor's, and one question language against the other: points apart worth telling. */
 const SITE_GAP = 5;
 const LANGUAGE_GAP = 10;
@@ -58,6 +59,8 @@ const byLevel = <T extends Entry>(entries: T[]) => [...entries].sort((a, b) => O
 
 /** A count's share in whole points by the one rounding rule, 0 when there is nothing to count over. */
 const points = (k: number, n: number) => shareOf(k, n) ?? 0;
+/** The most any business but the client is named in a group, a tracked competitor or one not tracked (6 Dec 2026). */
+const rivalCount = (group: WaveGroup) => mostNamed(group.rivals, group.others).value;
 
 /**
  * The report's register of risks and opportunities, made from the check's counts (its data object, Phase 0
@@ -71,7 +74,7 @@ const points = (k: number, n: number) => shareOf(k, n) ?? 0;
  */
 export function outlook(report: Report, actions: Action[], wave: WaveResponse): { risks: Risk[]; opportunities: Opportunity[] } {
   const { metrics } = wave;
-  const { brand, competitors } = report.project;
+  const { competitors } = report.project;
   const open = openActions(actions);
   const numberOf = (matches: (action: Action) => boolean) => {
     const index = open.findIndex(matches);
@@ -82,15 +85,19 @@ export function outlook(report: Report, actions: Action[], wave: WaveResponse): 
   const client = rows.find((row) => row.own);
   const rowOf = (id: string) => rows.find((row) => row.id === id);
   const nameOf = (id: string) => rowOf(id)?.name ?? id;
-  const compared = report.history.length > 1;
   // The evidence: the buyer answers that meet a test, by id
   const buyerAnswers = orderedAnswers(wave.wave);
   const topicOf = new Map(wave.wave.prompts.map((prompt) => [prompt.id, prompt.topic]));
   const where = (test: (answer: WaveAnswer) => boolean) => buyerAnswers.filter(test).map((answer) => answer.id);
   const names = (answer: WaveAnswer, ids: string[]) => answer.mentions.some((mention) => mention.brand_id !== null && ids.includes(mention.brand_id));
   const rivalIds = competitors.map((competitor) => competitor.id);
+  // A business but the client: a tracked competitor, or one not tracked (its mention has no brand)
+  const namesOthers = (answer: WaveAnswer) => answer.mentions.some((mention) => mention.brand_id === null || rivalIds.includes(mention.brand_id));
   const cites = (answer: WaveAnswer, domains: string[]) => answer.citations.some((citation) => domains.includes(citation.domain));
-  const trend = (id: string) => Math.round((scoreOf(report.scores, id)?.trend ?? 0) * 100);
+  // The comparison with the check before, over the answers both share (`metrics.change`); none for a first check
+  const change = metrics.change && metrics.change.shared.answers > 0 ? metrics.change : null;
+  const sharedIds = new Set(change?.shared.ids ?? []);
+  const moved = (row: { now: number; before: number }) => Math.abs(points(row.now, change?.shared.answers ?? 0) - points(row.before, change?.shared.answers_before ?? 0));
 
   const risks: Risk[] = [];
   const [firstFact] = report.wrongFacts;
@@ -98,17 +105,20 @@ export function outlook(report: Report, actions: Action[], wave: WaveResponse): 
 
   // Only a topic with enough answers to judge (spec §6.3, Phase 0 item 0.9): one answer is never a lost topic
   const judged = metrics.topics.filter((topic) => metrics.topic_ranking.eligible.includes(topic.key));
-  const lost = judged.filter((topic) => topic.named === 0 && topic.rivals.value > 0 && points(topic.rivals.value, topic.answers) >= LOST_FROM);
+  // Lost to a tracked competitor or to a business not tracked: the client is never named there either way
+  const lost = judged.filter((topic) => topic.named === 0 && rivalCount(topic) > 0 && points(rivalCount(topic), topic.answers) >= LOST_FROM);
   const [worst] = lost;
   if (worst) {
     const keys = lost.map((topic) => topic.key);
+    const most = mostNamed(worst.rivals, worst.others);
     risks.push({
       kind: "lostTopics",
       level: "high",
       topics: keys.slice(0, NAMED),
-      leaders: worst.rivals.ids.map(nameOf),
+      leaders: most.tracked.map(nameOf),
+      untracked: most.untracked,
       action: numberOf((action) => action.kind === "content" && keys.includes(action.topic)),
-      evidence: where((answer) => keys.includes(topicOf.get(answer.prompt_id) ?? "") && names(answer, rivalIds)),
+      evidence: where((answer) => keys.includes(topicOf.get(answer.prompt_id) ?? "") && namesOthers(answer)),
     });
   }
 
@@ -121,17 +131,17 @@ export function outlook(report: Report, actions: Action[], wave: WaveResponse): 
     }
   }
 
-  if (compared && client) {
-    const rising = competitors
-      .map((competitor) => ({ id: competitor.id, points: trend(competitor.id) }))
-      .sort((a, b) => b.points - a.points)[0];
-    const row = rising && rowOf(rising.id);
-    if (rising && row && rising.points >= MOVE.medium) {
-      risks.push({ kind: "rivalRising", level: rising.points >= MOVE.high ? "high" : "medium", name: row.name, points: rising.points, named: row.named, answers, action: null, evidence: where((answer) => names(answer, [row.id])) });
+  // A competitor gaining and the client losing ground, only on the answers both checks share and only by a material
+  // move (6 Dec 2026: the register read "lost 8 points this week" from a check on two assistants against one on four)
+  if (change && client) {
+    const counts = { of: change.shared.answers, ofBefore: change.shared.answers_before };
+    const rising = change.brands.filter((row) => !row.own && row.material && row.now > row.before).sort((a, b) => moved(b) - moved(a))[0];
+    if (rising) {
+      risks.push({ kind: "rivalRising", level: moved(rising) >= HIGH_MOVE ? "high" : "medium", name: rising.name, now: rising.now, before: rising.before, ...counts, action: null, evidence: where((answer) => sharedIds.has(answer.id) && names(answer, [rising.id])) });
     }
-    const fell = -trend(brand.id);
-    if (fell >= MOVE.medium) {
-      risks.push({ kind: "falling", level: fell >= MOVE.high ? "high" : "medium", points: fell, named: client.named, answers, action: null, evidence: where((answer) => names(answer, [client.id])) });
+    const own = change.brands.find((row) => row.own && row.material && row.now < row.before);
+    if (own) {
+      risks.push({ kind: "falling", level: moved(own) >= HIGH_MOVE ? "high" : "medium", now: own.now, before: own.before, ...counts, action: null, evidence: where((answer) => sharedIds.has(answer.id)) });
     }
   }
 
@@ -173,20 +183,28 @@ export function outlook(report: Report, actions: Action[], wave: WaveResponse): 
 
   const close = judged
     .flatMap((topic) => {
-      const gap = points(topic.rivals.value, topic.answers) - points(topic.named, topic.answers);
-      return topic.named > 0 && topic.rivals.value > topic.named && gap <= CLOSE_WITHIN ? [{ key: topic.key, gap }] : [];
+      const rival = rivalCount(topic);
+      const gap = points(rival, topic.answers) - points(topic.named, topic.answers);
+      return topic.named > 0 && rival > topic.named && gap <= CLOSE_WITHIN ? [{ topic, gap }] : [];
     })
     .sort((a, b) => a.gap - b.gap);
   const [nearest] = close;
   if (nearest) {
-    const keys = close.map((topic) => topic.key);
+    const keys = close.map((entry) => entry.topic.key);
+    const most = mostNamed(nearest.topic.rivals, nearest.topic.others);
+    // In counts, never in points (Phase 0 item 0.3): the nearest topic's leader and the client
     opportunities.push({
       kind: "closeTopics",
       level: "medium",
       topics: keys.slice(0, NAMED),
       gap: nearest.gap,
+      leaders: most.tracked.map(nameOf),
+      untracked: most.untracked,
+      leaderNamed: most.value,
+      you: nearest.topic.named,
+      answers: nearest.topic.answers,
       action: numberOf((action) => action.kind === "content" && keys.includes(action.topic)),
-      evidence: where((answer) => keys.includes(topicOf.get(answer.prompt_id) ?? "") && names(answer, rivalIds)),
+      evidence: where((answer) => keys.includes(topicOf.get(answer.prompt_id) ?? "") && namesOthers(answer)),
     });
   }
 
@@ -204,15 +222,24 @@ export function outlook(report: Report, actions: Action[], wave: WaveResponse): 
     });
   }
 
-  if (compared) {
-    // A competitor ahead of the client that is losing ground
-    const ranked = rankedBrands(report);
-    const place = ranked.findIndex((row) => row.isYou);
-    const falling = ranked
-      .slice(0, Math.max(0, place))
-      .map((row) => ({ name: row.brand.name, id: row.brand.id, points: -trend(row.brand.id) }))
-      .sort((a, b) => b.points - a.points)[0];
-    if (falling && falling.points >= MOVE.medium) opportunities.push({ kind: "rivalFalling", level: "low", ...falling, action: null, evidence: where((answer) => names(answer, [falling.id])) });
+  if (change && client) {
+    // A competitor named more often than the client in this check, losing ground on the answers both checks share
+    const ahead = new Set(rows.filter((row) => !row.own && row.named > client.named).map((row) => row.id));
+    const falling = change.brands.filter((row) => ahead.has(row.id) && row.material && row.now < row.before).sort((a, b) => moved(b) - moved(a))[0];
+    if (falling) {
+      opportunities.push({
+        kind: "rivalFalling",
+        level: "low",
+        name: falling.name,
+        id: falling.id,
+        now: falling.now,
+        before: falling.before,
+        of: change.shared.answers,
+        ofBefore: change.shared.answers_before,
+        action: null,
+        evidence: where((answer) => sharedIds.has(answer.id) && names(answer, [falling.id])),
+      });
+    }
   }
 
   const languages = [...metrics.languages].sort((a, b) => points(a.named, a.answers) - points(b.named, b.answers));

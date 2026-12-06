@@ -17,15 +17,16 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session as Db
 
-from . import fixes, wave
+from . import fixes, metrics, wave
 from .db import Project, Run
 from .engines import ENGINE_NAMES
 
 # A change the digest reports: a tracked brand's count on the same questions moved by 2 answers or more and its share by
 # 10 points or more (the user's choice, 22 Nov 2026, after the first 3-run check called "1/30, was 1/10" the biggest
-# change: one answer either way). Anything less is "no material change" (spec §4.15).
-MATERIAL_ANSWERS = 2
-MATERIAL_POINTS = 10
+# change: one answer either way). Anything less is "no material change" (spec §4.15). The report's "what changed" uses
+# the same rule since 6 Dec 2026 (`metrics.change`), so the two are kept in one place
+MATERIAL_ANSWERS = metrics.MATERIAL_ANSWERS
+MATERIAL_POINTS = metrics.MATERIAL_POINTS
 
 WORDS: Dict[str, Dict[str, Any]] = {
     "en": {
@@ -213,6 +214,8 @@ def for_run(db: Db, project: Project, run_id: str, language: str, link: str) -> 
     found = wave.payload(db, project, run_id)
     done = list(db.scalars(select(Run).where(Run.project_id == project.id, Run.status == "done").order_by(Run.collected_at)))
     index = next((at for at, run in enumerate(done) if run.id == found["wave"]["wave"]["id"]), None)
-    previous = wave.payload(db, project, done[index - 1].id) if index else None
+    # The check before, without its own comparison (`wave.payload` would build the one before it too)
+    then = wave.build(db, project, done[index - 1].id) if index else None
+    previous = {"wave": then, "metrics": metrics.compute(then)} if then else None
     action = next((item for item in fixes.listed(db, project) if item["status"] in ("new", "in_progress")), None)
     return render(found["wave"], found["metrics"], language, link, previous, action)

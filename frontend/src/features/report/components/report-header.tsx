@@ -4,7 +4,7 @@ import { Logo } from "@/shared/components/logo";
 import { TIME_ZONE } from "@/shared/constants";
 import { formatLongDate } from "@/shared/helpers/dates";
 import { labelFor, placeLabel } from "@/shared/helpers/labels";
-import type { Report, WaveScope } from "@/shared/types/api";
+import type { Report, WaveChange, WaveScope } from "@/shared/types/api";
 import { ReportTools } from "./report-tools";
 import { ScopeCard } from "./scope-card";
 
@@ -25,7 +25,7 @@ export function ReportToolbar({ projectId, runId }: { projectId: string; runId: 
  * check this is, who was asked and how, and every answer planned against what came back, from the slot log
  * alone (Phase 0 item 0.1, 21 Nov 2026: it replaced a table that counted the answers shown).
  */
-export function ReportLetterhead({ report, scope }: { report: Report; scope: WaveScope }) {
+export function ReportLetterhead({ report, scope, change }: { report: Report; scope: WaveScope; change?: WaveChange | null }) {
   const t = useTranslations("Report");
   const messages = useMessages();
   const locale = useLocale();
@@ -63,7 +63,7 @@ export function ReportLetterhead({ report, scope }: { report: Report; scope: Wav
         </p>
       </div>
 
-      <ScopeCard scope={scope} />
+      <ScopeCard scope={scope} change={change} />
     </header>
   );
 }

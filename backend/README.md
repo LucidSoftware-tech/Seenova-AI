@@ -261,6 +261,20 @@ every count of the buyers' answers). A done action's proof carries its counts (`
 report, until the project changes. Tested on the baseline client's check and with stand-in assistants:
 `tests/test_wave.py`, `tests/test_metrics.py`, `tests/test_domains.py`.
 
+**The check against the one before** (6 Dec 2026, `metrics.change`, served in the wave's metrics as `change`; the user's
+"Make it all true"): counted only over the answers both checks share, the questions asked on the same assistant in both
+(spec §4.15's matched questions). What each check asked, whether the two were asked alike (the settings hash), and on
+the shared answers the client's and every tracked brand's count and the sites whose citations moved, a move told only
+when material: 2 answers and 10 points, the digest's rule (`MATERIAL_ANSWERS`, `MATERIAL_POINTS`, kept here and read by
+`digest.py`). The report's "what changed", its highlights and its risks register read it: they compared the whole of a
+check on two assistants (15 answers) with the whole of one on four (40) and told "You rose to 4th place". Each point of a
+report's `history` also says its answers by assistant (`engines`) and what it asked (`asked`, the same for two checks
+that put the same questions to the same assistants as often), so the reports' register doesn't compare unlike checks
+either. The metrics also count, beside the tracked brands, the businesses not tracked named most (as the answers wrote
+them, unverified: spec rule 7) per assistant and per topic and language (`others`), and every business a question's
+answers name (`shelf.questions[].names`): section 4 said Google AI Mode "names nobody" where it named businesses not
+tracked in 10 of its 10 answers. Tests: `tests/test_metrics.py`.
+
 **The cited sites' types** (0.4, 21 Nov 2026; `app/domains.py`, table `domain_types`): each cited site in the object
 (`domains`) has the spec's type (§4.6: `client_owned`, `client_managed`, `competitor_site`, `directory`, `media`,
 `ugc`, `telegram`, `reference`, `platform_docs`, `unclassified`), who controls it (`owned`, `managed`, `earned`,
@@ -424,6 +438,18 @@ pages' titles, descriptions, H1s, structured data, llms.txt. Run after a project
 after every weekly check, after the research; `python -m app.admin website <project id>`. The crawl costs nothing (40
 pages in about 7 s); the two calls a few cents. In replay the pages are read and the model isn't asked (`criteriaStatus`
 "skipped"). Tests: `tests/test_website.py`.
+Since 6 Dec 2026 (the user's "Make it all true"): a page's language is read from its words (`spoken`: Uzbek by its own
+small words or letters, Russian by its Cyrillic, English by neither; "" when too few or too mixed), its code's own
+(`<html lang>`) kept as `declared`, and a page whose code declares another language than its words are in has the
+problem `wrong_lang` ("Declare each page's language", medium); a site with pages in two languages or more and no page
+linking to its versions in the others gets `no_hreflang`. The user's own platform declared English on its 8 Russian and
+Uzbek pages, and the report listed all 40 as English. The same reading judges again the first check's site checks, the
+ones its actions come from (`site_checks_of`: `firstrun.site_checks` on every page read, a page's structured data
+counted on any page), and keeps them on the project, so the plan follows the latest reading: the first check reads a few
+pages, and the user's platform kept "No prices were found on your site" and "Add a page of questions and answers" while
+its pricing page states both. `python -m app.admin recheck <project id>` reads the website again by rule alone, no model
+asked (free): the pages, their language and problems, what to change, the site checks, then the actions brought in
+line; what AI looks for stays as the check kept it.
 
 **The user's test of 23 Nov 2026.** A check that ends is saved as its account's project in the same transaction
 (`main._finish_and_save`, `projects.first_run_body`), and its `GET /first-runs/{id}` says `projectId`, so the page opens

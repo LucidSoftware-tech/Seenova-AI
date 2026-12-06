@@ -141,7 +141,8 @@
       "brandedValue": "{completed} ta javob, alohida tekshiriladi: yuqoridagi hech bir raqamga kirmaydi",
       "brands": "Brendlar",
       "brandsValue": "{tracked} tasi kuzatiladi · {others, plural, =0 {javoblarda boshqa nom yoʻq} other {javoblarda yana # ta nom, koʻrib chiqilmagan}}",
-      "rebuilt": "Bu tekshiruv har bir rejalangan javob yozib borilishidan (2026-yil 21-noyabr) oldin qilingan: uning rejasi saqlangan javoblardan tiklandi."
+      "rebuilt": "Bu tekshiruv har bir rejalangan javob yozib borilishidan (2026-yil 21-noyabr) oldin qilingan: uning rejasi saqlangan javoblardan tiklandi.",
+      "laterOther": "Oldingi tekshiruv bilan solishtiriladi, u boshqacha soʻralgan ({assistants}: {answers} ta javob); oʻzgarishlar ikkala tekshiruvdagi umumiy {shared} ta javob boʻyicha"
     },
     "sections": {
       "summary": "Qaror uchun xulosa",
@@ -163,7 +164,7 @@
     },
     "summary": {
       "highlights": "Hafta yangiliklari",
-      "highlightsQuiet": "Bu hafta sezilarli oʻzgarish boʻlmadi.",
+      "highlightsQuiet": "Oʻsha savollarda sezilarli oʻzgarish yoʻq.",
       "highlightsFirst": "Bu birinchi hisobot. Keyingisidan boshlab hafta oʻzgarishlari shu yerda koʻrinadi.",
       "decisions": "Qaror talab qiladi",
       "more": "Toʻliq reja — {section}-boʻlimda.",
@@ -177,9 +178,9 @@
       "worthTracking": "«Kuzatilmaydi» — nomlar AI yozganidek, tekshirilmagan. Siz bilan raqobatlashadiganlarini har bir tekshiruvda kuzatish uchun «Raqobatchilar» boʻlimida qoʻshing."
     },
     "scorecard": {
-      "lead": "Shu tekshiruv raqamlari, har biri nimadan hisoblangani bilan: sizniki va eng kuchli raqobatchiniki yonma-yon. Teng brendlar birga koʻrsatiladi.",
+      "lead": "Shu tekshiruv raqamlari, har biri nimadan hisoblangani bilan: sizniki va eng kuchli kuzatilayotgan raqobatchiniki yonma-yon. Teng brendlar birga koʻrsatiladi.",
       "metric": "Koʻrsatkich",
-      "best": "Eng kuchli raqobatchi",
+      "best": "Eng kuchli kuzatilayotgan raqobatchi",
       "about": {
         "visibility": "Sizni tilga olgan xaridor javoblari, barchasidan",
         "coverage": "Kamida bitta javobi sizni tilga olgan savollar",
@@ -221,7 +222,8 @@
       "tone": "Baho",
       "position": "Javobdagi oʻrni",
       "shareOfVoice": "Ovoz ulushi",
-      "noShareOfVoice": "hali yoʻq: kuzatilayotgan brendlar jami {mentions} marta tilga olingan, kamida {minimum} marta kerak."
+      "noShareOfVoice": "hali yoʻq: kuzatilayotgan brendlar jami {mentions} marta tilga olingan, kamida {minimum} marta kerak.",
+      "chartAsked": "Tekshiruvlar har xil soʻralgan ({checks}): har bir nuqta oʻz tekshiruvidagi javoblarni hisoblaydi. {section}-boʻlim ikkala tekshiruvdagi umumiy javoblarni solishtiradi."
     },
     "topics": {
       "lead": "AI mijozlaringizning qaysi ehtiyojlari haqida gapirganda sizni tilga oladi, qaysilarida esa faqat raqobatchilarni.",
@@ -236,7 +238,7 @@
       "topic": "Mavzu",
       "questions": "Savollar",
       "youNamed": "Siz tilga olingan javoblar",
-      "rival": "Eng koʻp tilga olingan raqobatchi",
+      "rival": "Eng koʻp tilga olingan",
       "standing": "Holat",
       "ofAnswers": "{named} / {answers}",
       "noRival": "Hech kim tilga olinmagan",
@@ -253,11 +255,13 @@
         "behind": "{rival} sizdan koʻproq tilga olingan. Shu mavzudagi sahifangizni kuchaytiring.",
         "level": "{rival} bilan bir xil tilga olingansiz.",
         "ahead": "Bu mavzuda siz yetakchisiz: borini saqlang.",
-        "nobody": "AI bu yerda hech bir kuzatilayotgan brendni tilga olmadi: birinchi boʻlish imkoniyati."
+        "nobody": "AI bu yerda hech qanday biznesni tilga olmadi: birinchi boʻlish imkoniyati."
       },
       "languageTitle": "Savol tili boʻyicha",
       "language": "Til",
-      "unranked": "Mavzular saralanmaydi: buning uchun kamida {minimumTopics} ta mavzuda {minimumAnswers} tadan javob boʻlishi kerak, bu tekshiruvda esa {topics} ta mavzu, eng kattasida {largest} ta. Har biri oʻz hisobi bilan koʻrsatilgan."
+      "unranked": "Mavzular saralanmaydi: buning uchun kamida {minimumTopics} ta mavzuda {minimumAnswers} tadan javob boʻlishi kerak, bu tekshiruvda esa {topics} ta mavzu, eng kattasida {largest} ta. Har biri oʻz hisobi bilan koʻrsatilgan.",
+      "more": "va yana {count} ta",
+      "trackedMost": "Kuzatilayotganlardan: {names} {named}/{answers}"
     },
     "sources": {
       "lead": "AI havola beradigan saytlar va har birining turi. Sizga ochiqlariga joylashish — javoblarga kirishning eng tez yoʻli.",
@@ -385,7 +389,7 @@
       "lead": "Har bir xaridor savoli bir marta: sizning tilingizda, asli ostida; qaysi assistent sizni tilga oldi va javoblar kimni tilga oldi. Savolni oching: javoblar aynan, har bir assistent alohida varaqda, keltirgan sahifalari bilan; yuqoridagi xulosalar ularni raqami bilan atagan (A1, A2…)."
     },
     "changes": {
-      "lead": "Raqamlar ortidagi voqealar: brendlar orasidagi oʻrningiz, AI tayanadigan saytlar, yangi notoʻgʻri faktlar va bu hafta bajarilgan ishlar. Raqamlarning oʻzi oldingi boʻlimda.",
+      "lead": "Raqamlar ortidagi voqealar: brendlar va AI tayanadigan saytlar (ikkala tekshiruvdagi umumiy javoblar boʻyicha), yangi notoʻgʻri faktlar va bu hafta bajarilgan ishlar. Raqamlarning oʻzi oldingi boʻlimda.",
       "first": "Bu birinchi hisobot: solishtirish uchun oldingi tekshiruv yoʻq. Keyingi hisobotdan boshlab bu yerda nima oʻzgargani koʻrinadi.",
       "groups": {
         "brands": "Brendlar orasida",
@@ -393,22 +397,25 @@
         "facts": "Notoʻgʻri faktlar",
         "done": "Bu hafta bajarilgan ishlar"
       },
-      "placeUp": "Oʻrningiz koʻtarildi: {before}-oʻrindan {now}-oʻringa.",
-      "placeDown": "Oʻrningiz tushdi: {before}-oʻrindan {now}-oʻringa.",
-      "placeSame": "Oʻrningiz oʻzgarmadi: {now}-oʻrin.",
-      "passedYou": "{name} sizdan oʻtib ketdi.",
-      "youPassed": "{name} endi sizdan keyin.",
-      "competitorUp": "{name}: tilga olinish {points} punkt oshdi.",
-      "competitorDown": "{name}: tilga olinish {points} punkt tushdi.",
-      "siteNew": "{site} — yangi: javoblarning {now}%ida keltirildi.",
-      "siteUp": "{site} koʻproq keltirildi: {before}% → {now}%.",
-      "siteDown": "{site} kamroq keltirildi: {before}% → {now}%.",
-      "sitesNone": "Saytlarda sezilarli oʻzgarish yoʻq.",
+      "competitorUp": "{name} oʻsdi: {of} ta javobdan {now} tasida, avval {ofBefore} tadan {before} tasida.",
+      "competitorDown": "{name} pasaydi: {of} ta javobdan {now} tasida, avval {ofBefore} tadan {before} tasida.",
+      "siteNew": "{site} — yangi: havola keltirgan {of} ta javobdan {now} tasida (avval {ofBefore} tadan birortasida ham yoʻq).",
+      "siteUp": "{site} koʻproq keltirildi: {ofBefore} tadan {before} → havola keltirgan {of} ta javobdan {now}.",
+      "siteDown": "{site} kamroq keltirildi: {ofBefore} tadan {before} → havola keltirgan {of} ta javobdan {now}.",
+      "sitesNone": "Hech bir saytning keltirilishi {answers} ta javob yoki undan koʻproqqa oʻzgarmadi.",
       "factNew": "Yangi: “{claim}”",
       "factsNone": "Bu hafta yangi notoʻgʻri fakt topilmadi.",
       "factsNotChecked": "Notoʻgʻri faktlar hali tekshirilmagan.",
       "doneNone": "Bu hafta bajarilgan deb belgilangan harakat yoʻq.",
-      "doneNote": "Ularning taʼsiri keyingi tekshiruvlarda koʻrinadi."
+      "doneNote": "Ularning taʼsiri keyingi tekshiruvlarda koʻrinadi.",
+      "sameWay": "{date} dagi tekshiruv bilan solishtirildi, u xuddi shunday soʻralgan: har birida {answers} ta javob.",
+      "shared": "Ikkala tekshiruvdagi umumiy {answers} ta javob boʻyicha solishtirildi: oʻsha savollar oʻsha assistentga ({sharedList}). {date} dagi tekshiruv {beforeList} soʻragan, jami {before} ta; bu tekshiruv {nowList}, {now} ta. Faqat bu tekshiruvda soʻralgani yuqoridagi boʻlimlarda hisoblangan, bu yerda emas.",
+      "unmatched": "{date} dagi tekshiruv bu savollarning birortasini ham oʻsha assistentga bermagan: solishtiradigan narsa yoʻq.",
+      "unknown": "{date} dagi tekshiruv bilan solishtirildi.",
+      "you": "Siz: {of} ta javobdan {now} tasida tilga olindingiz, avval {ofBefore} tadan {before} tasida.",
+      "brandsSteady": "Hech bir kuzatilayotgan raqobatchi {answers} ta javob yoki undan koʻproqqa oʻzgarmadi.",
+      "notCompared": "Solishtiradigan narsa yoʻq.",
+      "materialNote": "Oʻzgarish kamida {answers} ta javob va {points} punkt boʻlsa koʻrsatiladi: bir javob u yoki bu tomonga tasodif boʻlishi mumkin."
     },
     "number": "№ {number}",
     "parts": {
@@ -461,7 +468,12 @@
       "visibilityUp": "Tilga olinish {points} punkt oshdi",
       "visibilityDown": "Tilga olinish {points} punkt kamaydi",
       "competitorUp": "{name} {points} punkt oʻsdi",
-      "siteNew": "{site} birinchi marta keltirildi"
+      "siteNew": "{site} birinchi marta keltirildi",
+      "askedOther": "Boshqacha soʻralgan: {assistants} ta assistent va {answers} ta javob, avval {assistantsBefore} va {answersBefore}",
+      "youUp": "Siz: oʻsha savollardagi {of} ta javobdan {now} tasida, avval {ofBefore} tadan {before} tasida",
+      "youDown": "Siz: oʻsha savollardagi {of} ta javobdan {now} tasida, avval {ofBefore} tadan {before} tasida",
+      "rivalUp": "{name}: oʻsha savollardagi {of} ta javobdan {now} tasida, avval {ofBefore} tadan {before} tasida",
+      "rivalDown": "{name}: oʻsha savollardagi {of} ta javobdan {now} tasida, avval {ofBefore} tadan {before} tasida"
     },
     "risks": {
       "lead": "Nima mijoz yoʻqotishga olib kelishi mumkin va qayerda yutish mumkin. Har biri yuqoridagi boʻlimlardan kelib chiqadi va rejadagi tegishli harakatni koʻrsatadi.",
@@ -502,11 +514,11 @@
           "detail": "U koʻproq javobda tilga olinadi, shuning uchun mijozlar avval u haqda eshitadi."
         },
         "rivalRising": {
-          "title": "{name} bir haftada {points} punkt oʻsdi va endi {answers} ta javobdan {named} tasida tilga olinadi.",
+          "title": "{name} oʻsha savollarda oʻsdi: {of} ta javobdan {now} tasida, avval {ofBefore} tadan {before} tasida.",
           "detail": "Shu surʼatda davom etsa, bugun sizni tilga olayotgan javoblarni egallaydi."
         },
         "falling": {
-          "title": "Tilga olinishingiz bir haftada {points} punkt tushdi: {answers} ta javobdan {named} tasida.",
+          "title": "Oʻsha savollarda pasaydingiz: {of} ta javobdan {now} tasida, avval {ofBefore} tadan {before} tasida.",
           "detail": "Bir hafta tasodif boʻlishi mumkin; ikkinchi hafta ham tushsa, bu yoʻnalish — chora koʻrish kerak."
         },
         "tone": {
@@ -519,14 +531,14 @@
         },
         "closeTopics": {
           "title": "{topics} {count, plural, one {mavzusida} other {mavzularida}} yetakchiga yaqinsiz.",
-          "detail": "Eng yaqinida farq — {gap} punkt: shu mavzuda bitta kuchli sahifa yetakchilikni olib berishi mumkin."
+          "detail": "Eng yaqini: u yerda {leader} {answers} ta javobdan {leaderNamed} tasida, siz {you} tasida. Shu mavzuda bitta kuchli sahifa yetakchilikni olib berishi mumkin."
         },
         "ownSite": {
           "title": "Saytga havola bergan {answers} ta javobdan AI {you} tasida saytingizni, {rivalCited} tasida {rival} saytini keltiradi.",
           "detail": "Xizmatlar va narxlar aniq yozilgan sahifalarga koʻproq havola beriladi, havola berilgan sayt esa koʻproq tilga olinadi."
         },
         "rivalFalling": {
-          "title": "Sizdan oldinda turgan {name} bu hafta {points} punkt yoʻqotdi.",
+          "title": "Sizdan oldinda turgan {name} oʻsha savollarda pasaydi: {of} ta javobdan {now} tasida, avval {ofBefore} tadan {before} tasida.",
           "detail": "Umumiy mavzularingizda undan oʻtib ketish uchun qulay payt."
         },
         "language": {
@@ -555,7 +567,7 @@
       "named": "{total} tadan {count} · {percent}",
       "leaderNamed": "{total} tadan {count}",
       "youLead": "siz",
-      "nobody": "Hech kim tilga olinmagan",
+      "nobody": "Hech qanday biznesni tilga olmaydi",
       "notYet": "Bu tekshiruvda Google AI Overview soʻralmagan: u 2026-yil 3-dekabrdan boshlab soʻraladi.",
       "knowsTitle": "B. Har bir assistent {brand} haqida nima deydi",
       "notAsked": "Bu tekshiruvda yordamchilardan biznesingiz haqida nomi bilan soʻralmagan. Brend savollarini Sozlamalarda qoʻshing.",
@@ -600,7 +612,9 @@
         "knows": "{count} tasida sizni biladi",
         "confuses": "{count} tasida sizni boshqa biznes bilan adashtiradi",
         "unknown": "{count} tasida sizni bilmaydi"
-      }
+      },
+      "more": "va yana {count} ta",
+      "trackedMost": "Kuzatilayotganlardan: {names} · {total} tadan {count}"
     },
     "pdf": {
       "download": "PDF yuklab olish",
@@ -850,8 +864,10 @@
         "none": "javob yoʻq"
       },
       "named": "Tilga olinganlar:",
-      "nobody": "Kuzatilayotgan biznes tilga olinmadi",
-      "toneLegend": "Baho"
+      "nobody": "Hech qanday biznes tilga olinmadi",
+      "toneLegend": "Baho",
+      "alsoNamed": "Yana tilga olinganlar, kuzatilmaydi:",
+      "namedOthers": "Tilga olinganlar, kuzatilmaydi:"
     }
   },
   "Headline": {
@@ -5333,6 +5349,14 @@
         "no_llms_txt": {
           "title": "llms.txt faylini qoʻshing",
           "text": "Baʼzi AI vositalari saytingiz boʻyicha qisqa yoʻriqnoma sifatida /llms.txt ni oʻqiydi. Majburiy emas, tez qoʻshiladi."
+        },
+        "wrong_lang": {
+          "title": "Har bir sahifaning tilini koʻrsating",
+          "text": "Bu sahifalar bir tilda yozilgan, kodi esa boshqa tilni koʻrsatadi (html tegining lang atributi). Qidiruv tizimlari va AI ularni oʻsha tildagi sahifa deb qabul qiladi. lang’da sahifa yozilgan tilni koʻrsating: rus sahifalarida «ru», oʻzbek sahifalarida «uz»."
+        },
+        "no_hreflang": {
+          "title": "Til versiyalarini bir-biriga bogʻlang",
+          "text": "Saytingizda bir nechta tildagi sahifalar bor, lekin birortasi ham boshqa tillardagi versiyasiga havola bermaydi (hreflang). Bunday havolalar bilan qidiruv tizimlari va AI har bir mijozga sahifani uning tilida koʻrsatadi."
         }
       }
     },
@@ -5359,7 +5383,8 @@
       "short_description": "Tavsif qisqa",
       "no_h1": "H1 yoʻq",
       "duplicate_title": "Sarlavha boshqa sahifaniki bilan bir xil",
-      "no_schema": "Tuzilgan maʼlumot yoʻq"
+      "no_schema": "Tuzilgan maʼlumot yoʻq",
+      "wrong_lang": "Boshqa til koʻrsatilgan"
     },
     "automated": "Avtomatik topildi: sahifalarni robotimiz oʻqidi, sabablarni AI javoblardan oʻqidi va ular javoblar hamda sahifalaringiz bilan soʻzma-soʻz tekshirildi. Hali odam tomonidan koʻrib chiqilmagan."
   },

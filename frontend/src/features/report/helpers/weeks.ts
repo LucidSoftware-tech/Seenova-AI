@@ -1,8 +1,24 @@
-import type { HistoryPoint, Project, SourceHistoryPoint } from "@/shared/types/api";
+import { shareOf } from "@/shared/hooks/use-count-words";
+import type { HistoryPoint, Project, SourceHistoryPoint, WaveChange } from "@/shared/types/api";
 
 /** What a week's row tells: the event, good or bad news for the client (or neither), and its numbers. */
 export interface WeekEvent {
-  kind: "placeUp" | "placeDown" | "passedYou" | "youPassed" | "factsNew" | "done" | "visibilityUp" | "visibilityDown" | "competitorUp" | "siteNew";
+  kind:
+    | "placeUp"
+    | "placeDown"
+    | "passedYou"
+    | "youPassed"
+    | "factsNew"
+    | "done"
+    | "visibilityUp"
+    | "visibilityDown"
+    | "competitorUp"
+    | "siteNew"
+    | "askedOther"
+    | "youUp"
+    | "youDown"
+    | "rivalUp"
+    | "rivalDown";
   tone: "good" | "bad" | "neutral";
   values: Record<string, string | number>;
 }
@@ -42,6 +58,17 @@ export function weekEvents(
   const until = Date.parse(now.collectedAt);
   const inWeek = (date: string) => Date.parse(date) > since && Date.parse(date) <= until;
   const events: WeekEvent[] = [];
+  // Two checks asked another way (other questions or assistants) are never compared as wholes: the row says so, and its
+  // new wrong facts and actions done still count (6 Dec 2026: "You rose to 4th place" from a check on two assistants
+  // against one on four)
+  if (now.asked && before.asked && now.asked !== before.asked) {
+    events.push(askedOther(now, before));
+    const facts = factDates.filter(inWeek).length;
+    if (facts > 0) events.push({ kind: "factsNew", tone: "bad", values: { count: facts } });
+    const done = doneDates.filter(inWeek).length;
+    if (done > 0) events.push({ kind: "done", tone: "good", values: { count: done } });
+    return events;
+  }
 
   if (placeNow < placeBefore) events.push({ kind: "placeUp", tone: "good", values: { now: placeNow } });
   if (placeNow > placeBefore) events.push({ kind: "placeDown", tone: "bad", values: { now: placeNow } });
@@ -67,5 +94,45 @@ export function weekEvents(
   const earlier = new Set(sourceHistory.slice(0, index).flatMap((point) => point.sources.map((source) => source.domain)));
   const fresh = sourceHistory[index]?.sources.find((source) => !earlier.has(source.domain));
   if (fresh && index > 0) events.push({ kind: "siteNew", tone: "neutral", values: { site: fresh.domain } });
+  return events;
+}
+
+/** That a check was asked another way than the one before: its assistants and answers, and the check before's. */
+function askedOther(now: Pick<HistoryPoint, "answers" | "engines">, before: Pick<HistoryPoint, "answers" | "engines">): WeekEvent {
+  return {
+    kind: "askedOther",
+    tone: "neutral",
+    values: { assistants: Object.keys(now.engines ?? {}).length, answers: now.answers, assistantsBefore: Object.keys(before.engines ?? {}).length, answersBefore: before.answers },
+  };
+}
+
+/** A move's size in points, by the one rounding rule. */
+const pointsMoved = (now: number, of: number, before: number, ofBefore: number) => Math.abs((shareOf(now, of) ?? 0) - (shareOf(before, ofBefore) ?? 0));
+
+/**
+ * The latest check's highlights, from its comparison with the check before over the answers both share (`metrics.change`,
+ * 6 Dec 2026): that it was asked another way, the client's move and the competitors' when material, the new wrong facts,
+ * the actions done, the sites cited for the first time on those answers. The most telling first.
+ */
+export function changeEvents(change: WaveChange, { now, before, factDates, doneDates }: { now: HistoryPoint; before: HistoryPoint; factDates: string[]; doneDates: string[] }): WeekEvent[] {
+  const since = Date.parse(before.collectedAt);
+  const until = Date.parse(now.collectedAt);
+  const inWeek = (date: string) => Date.parse(date) > since && Date.parse(date) <= until;
+  const { shared } = change;
+  const events: WeekEvent[] = [];
+  const same = change.same_way && shared.answers === change.now.answers && shared.answers_before === change.before.answers;
+  if (!same) events.push(askedOther({ answers: change.now.answers, engines: change.now.engines }, { answers: change.before.answers, engines: change.before.engines }));
+  const counts = { of: shared.answers, ofBefore: shared.answers_before };
+  const client = change.brands.find((row) => row.own && row.material);
+  if (client) events.push({ kind: client.now > client.before ? "youUp" : "youDown", tone: client.now > client.before ? "good" : "bad", values: { now: client.now, before: client.before, ...counts } });
+  const facts = factDates.filter(inWeek).length;
+  if (facts > 0) events.push({ kind: "factsNew", tone: "bad", values: { count: facts } });
+  const done = doneDates.filter(inWeek).length;
+  if (done > 0) events.push({ kind: "done", tone: "good", values: { count: done } });
+  const rivals = change.brands
+    .filter((row) => !row.own && row.material)
+    .sort((a, b) => pointsMoved(b.now, shared.answers, b.before, shared.answers_before) - pointsMoved(a.now, shared.answers, a.before, shared.answers_before));
+  for (const row of rivals) events.push({ kind: row.now > row.before ? "rivalUp" : "rivalDown", tone: row.now > row.before ? "bad" : "good", values: { name: row.name, now: row.now, before: row.before, ...counts } });
+  for (const site of change.sites.rows.filter((row) => row.before === 0)) events.push({ kind: "siteNew", tone: "neutral", values: { site: site.domain } });
   return events;
 }

@@ -1,5 +1,6 @@
 import { ArrowDownIcon as ArrowDown } from "@phosphor-icons/react/dist/ssr/ArrowDown";
 import { ArrowUpIcon as ArrowUp } from "@phosphor-icons/react/dist/ssr/ArrowUp";
+import { ArrowsLeftRightIcon as ArrowsLeftRight } from "@phosphor-icons/react/dist/ssr/ArrowsLeftRight";
 import { CheckCircleIcon as CircleCheck } from "@phosphor-icons/react/dist/ssr/CheckCircle";
 import { PlusIcon as Plus } from "@phosphor-icons/react/dist/ssr/Plus";
 import { WarningIcon as TriangleAlert } from "@phosphor-icons/react/dist/ssr/Warning";
@@ -20,6 +21,11 @@ const ICONS: Record<WeekEvent["kind"], AppIcon> = {
   visibilityDown: ArrowDown,
   competitorUp: ArrowUp,
   siteNew: Plus,
+  askedOther: ArrowsLeftRight,
+  youUp: ArrowUp,
+  youDown: ArrowDown,
+  rivalUp: ArrowUp,
+  rivalDown: ArrowDown,
 };
 const COLORS: Record<WeekEvent["tone"], string> = { good: "text-better", bad: "text-worse", neutral: "text-muted-foreground" };
 

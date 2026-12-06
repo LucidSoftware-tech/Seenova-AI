@@ -92,7 +92,7 @@ export function ReportBody({
       />
     ),
     scorecard: <Scorecard report={report} metrics={metrics} />,
-    changes: <ReportChanges report={report} actions={actions} />,
+    changes: <ReportChanges report={report} actions={actions} change={wave.metrics.change} />,
     assistants: <Assistants report={report} metrics={metrics} />,
     competitors: <CompetitivePosition report={report} metrics={metrics} wave={wave} />,
     research: <Research report={report} />,
@@ -105,7 +105,7 @@ export function ReportBody({
     actions: <Recommendations report={report} actions={actions} />,
     method: <Method report={report} metrics={metrics} />,
     glossary: <Glossary />,
-    appendix: <Questions report={report} wave={wave.wave} brands={[brand, ...competitors]} youId={brand.id} />,
+    appendix: <Questions report={report} wave={wave.wave} shelf={wave.metrics.shelf} brands={[brand, ...competitors]} youId={brand.id} />,
   };
   // The summary and the definitions say what they are without a line under their title
   const lead = (key: ReportSectionKey) => {
@@ -116,7 +116,7 @@ export function ReportBody({
   return (
     <QuotesRoot languages={quoted}>
     <ReportPaper fill={fill}>
-      <ReportLetterhead report={report} scope={scope} />
+      <ReportLetterhead report={report} scope={scope} change={wave.metrics.change} />
       {REPORT_PARTS.map((part, index) => (
         <Fragment key={part.key}>
           <PartHeading number={index + 1} title={t(`parts.${part.key}`)} />

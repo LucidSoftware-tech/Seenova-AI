@@ -26,7 +26,12 @@ export function topicIn(topic: string, locale: string, labels: Record<string, st
 
 const CYRILLIC = /[Ѐ-ӿ]/;
 // Uzbek in Latin script: its oʻ and gʻ (as typed on a phone too: o', g'), or a word only Uzbek has among ours
-const UZBEK = /[oOgG][ʻʼ'‘’`][a-zʻ]|\b(?:va|uchun|bilan|qanday|qaysi|haqida|yaxshi|kerak|emas|yoki|boʻyicha|hamda|bormi|nima|qayerda)\b/i;
+const UZBEK = /[oOgG][ʻʼ'‘’`][a-zʻ]|\b(?:va|uchun|bilan|qanday|qaysi|haqida|yaxshi|kerak|emas|yoki|boʻyicha|hamda|bormi|nima|qayerda|mumkin|orqali|bepul|sizning|bizning|javob\w*|savol\w*|natija\w*|narx\w*|xizmat\w*)\b/i;
+// Uzbek writes q before a vowel or l, where English writes it before u ("aloqa", "saqlanadi", "qilish"; 6 Dec 2026: "Aloqa
+// uzilsa javoblar saqlanadi" was tagged English and shown in the English report as the reader's own language)
+const UZBEK_Q = /\b[a-z]*q[aeiloy]/;
+// Endings only Uzbek words have among ours ("tayyorgarlik", "javoblarni", "saytdagi")
+const UZBEK_ENDINGS = /\b[a-z]{3,}(?:larni|larga|larda|lardan|dagi|ladi|lik|moqda|ingiz|imiz)\b/;
 
 /**
  * The language a passage is written in, for its tag (`Quote`): Russian when it is in Cyrillic (the markets we serve
@@ -35,5 +40,5 @@ const UZBEK = /[oOgG][ʻʼ'‘’`][a-zʻ]|\b(?:va|uchun|bilan|qanday|qaysi|haqi
  */
 export function languageOf(text: string): Language {
   if (CYRILLIC.test(text)) return "ru";
-  return UZBEK.test(text) ? "uz" : "en";
+  return UZBEK.test(text) || UZBEK_Q.test(text) || UZBEK_ENDINGS.test(text) ? "uz" : "en";
 }

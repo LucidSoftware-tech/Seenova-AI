@@ -1,7 +1,7 @@
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
 import { isEngineKey, TIME_ZONE } from "@/shared/constants";
 import { formatLongDate } from "@/shared/helpers/dates";
-import type { ScopeEngine, SlotTally, WaveScope } from "@/shared/types/api";
+import type { ScopeEngine, SlotTally, WaveChange, WaveScope } from "@/shared/types/api";
 import { useSlotWords } from "../hooks/use-slot-words";
 
 /**
@@ -32,7 +32,7 @@ const languagesIn = (counts: Record<string, number>) => [...LANGUAGE_ORDER.filte
  * answer planned against what came back, what was left out and why. Every number is the slot log's, counted
  * by the backend (`metrics.scope`); nothing here is worked out from the answers shown further down.
  */
-export function ScopeCard({ scope }: { scope: WaveScope }) {
+export function ScopeCard({ scope, change }: { scope: WaveScope; change?: WaveChange | null }) {
   const t = useTranslations("Report.scope");
   const engineNames = useTranslations("Engines");
   const locale = useLocale();
@@ -72,7 +72,8 @@ export function ScopeCard({ scope }: { scope: WaveScope }) {
     {
       key: "check",
       label: t("check"),
-      value: `${t(scope.wave.is_baseline ? "baseline" : "later")} · ${t("collected", { date: formatLongDate(scope.wave.collected_at, locale, timeZone) })}`,
+      // A check asked another way than the one before says so, and how that one was asked (6 Dec 2026)
+      value: `${scope.wave.is_baseline ? t("baseline") : change && !(change.same_way && change.shared.answers === change.now.answers && change.shared.answers_before === change.before.answers) ? t("laterOther", { answers: change.before.answers, assistants: Object.entries(change.before.engines).map(([engine, count]) => `${nameOf(engine)} ${count}`).join(", "), shared: change.shared.answers }) : t("later")} · ${t("collected", { date: formatLongDate(scope.wave.collected_at, locale, timeZone) })}`,
     },
     {
       key: "assistants",

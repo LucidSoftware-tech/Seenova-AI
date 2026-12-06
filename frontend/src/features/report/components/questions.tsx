@@ -9,7 +9,7 @@ import { isEngineKey } from "@/shared/constants";
 import { namedBrands } from "@/shared/helpers/scores";
 import { textIn, topicIn } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
-import type { Brand, Report, Tone, Wave } from "@/shared/types/api";
+import type { Brand, Report, Tone, Wave, WaveShelf } from "@/shared/types/api";
 import { answerLabels, orderedAnswers, type WaveAnswer } from "../helpers/evidence";
 import { slotsByAnswer } from "../hooks/use-slot-words";
 import { AnswerCard } from "./evidence";
@@ -28,7 +28,7 @@ const TONES: Tone[] = ["positive", "neutral", "negative"];
  * every answer prints in full under its question (with several runs, only the questions where a tracked business is
  * named; the others by their beginning, Phase 0 item 0.6), and the answers download as a CSV.
  */
-export function Questions({ report, wave, brands, youId }: { report: Report; wave: Wave; brands: Brand[]; youId: string }) {
+export function Questions({ report, wave, shelf, brands, youId }: { report: Report; wave: Wave; shelf?: WaveShelf; brands: Brand[]; youId: string }) {
   const t = useTranslations("Report.questions");
   const evidence = useTranslations("Report.evidence");
   const engineNames = useTranslations("Engines");
@@ -46,6 +46,9 @@ export function Questions({ report, wave, brands, youId }: { report: Report; wav
   const engines = ENGINE_ORDER.filter((engine) => answers.some((answer) => answer.engine === engine));
   const engineName = (engine: string) => (isEngineKey(engine) ? engineNames(engine) : engine);
   const namesYou = (answer: WaveAnswer) => answer.mentions.some((mention) => mention.brand_id === youId);
+  // Each question's businesses not tracked, counted over its answers in the data object (6 Dec 2026: a card read "no
+  // tracked business named" where its answers named other businesses in every answer)
+  const othersOf = new Map((shelf?.questions ?? []).map((row) => [row.prompt_id, (row.names ?? []).filter((entry) => !entry.tracked)]));
 
   const items: QuestionItem[] = questions.map((prompt, index) => {
     const theirs = answers.filter((answer) => answer.prompt_id === prompt.id);
@@ -53,7 +56,8 @@ export function Questions({ report, wave, brands, youId }: { report: Report; wav
     const result = results.get(prompt.id);
     // Everyone the answers named, the client among them in its own color; the badge reads red when only others were
     const everyone = result ? namedBrands(result, brands, youId) : [];
-    const rivals = everyone.filter((entry) => entry.brand.id !== youId).length;
+    const others = othersOf.get(prompt.id) ?? [];
+    const rivals = everyone.filter((entry) => entry.brand.id !== youId).length + others.length;
     const shown = textIn(prompt.text, locale, report.translations);
     const pages = new Set(theirs.flatMap((answer) => answer.citations.map((citation) => citation.url))).size;
     const topic = prompt.topic ? topicIn(prompt.topic, locale, messages.Topics as Record<string, string>, report.translations) : null;
@@ -124,7 +128,19 @@ export function Questions({ report, wave, brands, youId }: { report: Report; wav
             <NamedBrandChips named={everyone} youId={youId} />
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">{t("nobody")}</p>
+          others.length === 0 && <p className="text-xs text-muted-foreground">{t("nobody")}</p>
+        )}
+        {/* The businesses not tracked its answers named, as they wrote them (unverified), each with its answers */}
+        {others.length > 0 && (
+          <p className="text-xs text-pretty">
+            <span className="text-muted-foreground">{t(everyone.length > 0 ? "alsoNamed" : "namedOthers")} </span>
+            {others.map((entry, at) => (
+              <span key={entry.name}>
+                {at > 0 && ", "}
+                <span className="font-medium">{entry.name}</span> <span className="text-muted-foreground tabular-nums">{entry.answers}/{theirs.length}</span>
+              </span>
+            ))}
+          </p>
         )}
       </div>
     );

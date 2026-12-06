@@ -13,6 +13,7 @@ import { Fold } from "@/shared/components/fold";
 import { BlockTitle, PercentBar, ReportCard, ReportTable, Share } from "./report-parts";
 import { VERSUS_TEXT, versusOf } from "./versus";
 import { isEngineKey } from "@/shared/constants";
+import { mostNamed } from "../helpers/untracked";
 
 type Locale = "uz" | "ru" | "en";
 
@@ -53,6 +54,7 @@ function brandQuestions(report: Report, views: BrandView[]): { text: string; lan
  */
 export function Assistants({ report, metrics }: { report: Report; metrics: WaveMetrics }) {
   const t = useTranslations("Report.assistants");
+  const headline = useTranslations("Report.headline");
   const engineNames = useTranslations("Engines");
   const locale = useLocale() as Locale;
   const words = useCountWords();
@@ -75,40 +77,58 @@ export function Assistants({ report, metrics }: { report: Report; metrics: WaveM
               </>
             }
           >
-            {metrics.assistants.map((row) => (
-              <tr key={row.engine}>
-                <th scope="row" className="text-left font-semibold">
-                  {isEngineKey(row.engine) ? engineNames(row.engine) : row.engine}
-                </th>
-                <td className="text-right tabular-nums">{row.answers}</td>
-                <td>
-                  <span className="flex items-center gap-3">
-                    <PercentBar value={(shareOf(row.named, row.answers) ?? 0)} className="min-w-16 flex-1" />
-                    <Share k={row.named} n={row.answers} className={cn("shrink-0 font-bold whitespace-nowrap", VERSUS_TEXT[versusOf(row.named, row.top.ids.includes(brand.id) ? row.named : row.top.value)])} />
-                  </span>
-                </td>
-                <td className="text-pretty">
-                  {row.top.ids.length > 0 ? (
-                    <>
-                      {/* "(you)" right after the client's name, the client first when tied: after the list it read
-                          "Client and Rival (you)", as if both were the client (the live test of 5 Dec 2026) */}
-                      {words.names(
-                        row.top.ids.includes(brand.id)
-                          ? [`${nameOf(brand.id)} (${t("youLead")})`, ...row.top.ids.filter((id) => id !== brand.id).map(nameOf)]
-                          : row.top.ids.map(nameOf),
-                      )}
-                      <span className={cn("tabular-nums", !row.top.ids.includes(brand.id) && row.top.value > row.named ? "font-semibold text-worse" : "text-muted-foreground")}>
-                        {" "}
-                        · {t("leaderNamed", { count: row.top.value, total: row.answers })}
-                        {row.top.ids.length > 1 && ` · ${t("tied")}`}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">{t("nobody")}</span>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {metrics.assistants.map((row) => {
+              // Who it names most, the businesses not tracked among them (6 Dec 2026: "names nobody" stood where an
+              // assistant named only businesses that aren't tracked)
+              const most = mostNamed(row.top, row.others);
+              const tracked = most.tracked.includes(brand.id)
+                ? [`${nameOf(brand.id)} (${t("youLead")})`, ...most.tracked.filter((id) => id !== brand.id).map(nameOf)]
+                : most.tracked.map(nameOf);
+              const names = [...tracked, ...most.untracked.map((name) => `${name} (${headline("notTracked")})`)];
+              // The client's count against the most named of the others, as before among the tracked brands (itself
+              // when it is at the top), the businesses not tracked beside them
+              const rival = Math.max(row.others?.value ?? 0, row.top.ids.includes(brand.id) ? row.named : row.top.value);
+              return (
+                <tr key={row.engine}>
+                  <th scope="row" className="text-left font-semibold">
+                    {isEngineKey(row.engine) ? engineNames(row.engine) : row.engine}
+                  </th>
+                  <td className="text-right tabular-nums">{row.answers}</td>
+                  <td>
+                    <span className="flex items-center gap-3">
+                      <PercentBar value={shareOf(row.named, row.answers) ?? 0} className="min-w-16 flex-1" />
+                      <Share k={row.named} n={row.answers} className={cn("shrink-0 font-bold whitespace-nowrap", VERSUS_TEXT[versusOf(row.named, rival)])} />
+                    </span>
+                  </td>
+                  <td className="text-pretty">
+                    {most.value > 0 ? (
+                      <>
+                        {/* "(you)" right after the client's name, the client first when tied: after the list it read
+                            "Client and Rival (you)", as if both were the client (the live test of 5 Dec 2026) */}
+                        {words.names(names)}
+                        {most.more > 0 && ` ${t("more", { count: most.more })}`}
+                        <span className={cn("tabular-nums", !most.tracked.includes(brand.id) && most.value > row.named ? "font-semibold text-worse" : "text-muted-foreground")}>
+                          {" "}
+                          · {t("leaderNamed", { count: most.value, total: row.answers })}
+                          {names.length + most.more > 1 && ` · ${t("tied")}`}
+                        </span>
+                        {most.trackedBelow && (
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                            {t("trackedMost", {
+                              names: words.names(most.trackedBelow.ids.map((id) => (id === brand.id ? `${nameOf(id)} (${t("youLead")})` : nameOf(id)))),
+                              count: most.trackedBelow.value,
+                              total: row.answers,
+                            })}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground">{t("nobody")}</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </ReportTable>
         </ReportCard>
         {/* Only for a check Google's AI Overview didn't answer (asked since 3 Dec 2026) */}
@@ -149,7 +169,12 @@ function BrandQuestions({ report, views }: { report: Report; views: BrandView[] 
             <li key={question.text} className="flex gap-2 text-sm">
               <span className="w-4 shrink-0 font-semibold text-muted-foreground tabular-nums">{index + 1}.</span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-medium text-pretty">{shown}</span>
+                <span className="text-pretty">
+                  <span className="font-medium">{shown}</span>{" "}
+                  {/* Its language, as section 10's questions say theirs: two questions asked in two languages can read
+                      the same once translated (6 Dec 2026) */}
+                  <span className="text-xs font-medium text-muted-foreground uppercase">{question.language}</span>
+                </span>
                 {/* The original where the question reads translated; a question in the reader's language is its own */}
                 {shown !== question.text && (
                   <Quote lang={question.language} line placeholder={false}>

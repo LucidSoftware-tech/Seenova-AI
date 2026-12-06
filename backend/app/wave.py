@@ -484,6 +484,11 @@ def build(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
 
 
 def payload(db: Db, project: Project, run_id: str) -> Dict[str, Any]:
-    """What `GET /projects/{id}/waves/{run_id}` serves: the object, and every number computed from it."""
+    """What `GET /projects/{id}/waves/{run_id}` serves: the object, and every number computed from it, with the check
+    against the finished check before it (`change`, over the answers both share; None for the first)."""
     built = build(db, project, run_id)
-    return {"wave": built, "metrics": metrics.compute(built)}
+    computed = metrics.compute(built)
+    done = [run.id for run in db.scalars(select(Run).where(Run.project_id == project.id, Run.status == "done").order_by(Run.collected_at))]
+    index = done.index(built["wave"]["id"]) if built["wave"]["id"] in done else 0
+    computed["change"] = metrics.change(built, build(db, project, done[index - 1])) if index > 0 else None
+    return {"wave": built, "metrics": computed}

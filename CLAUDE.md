@@ -86,7 +86,11 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-include-languages`, merged and pushed (frontend only), looked at live:** the
+**The latest work (6 Dec), on the branch `report-true`:** every line of the report made true on the live report of the user's
+platform: what changed counted on the answers both checks share, the businesses not tracked counted wherever the report says
+who leads, the plan's site actions judged on the whole website, a page declaring the wrong language flagged ("Done", 6 Dec).
+
+**The work before it (6 Dec), on the branch `report-include-languages`, merged and pushed (frontend only), looked at live:** the
 text in other languages left out until the reader includes it, and the last two things the day's changes had cut, back ("Done",
 6 Dec).
 
@@ -344,6 +348,34 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 6 December 2026)
+
+- **Built, waiting for the user's look: every line of the report true (6 Dec), on the branch `report-true`.** Asked "what
+  is left for perfect report", I read the live report of the user's platform end to end in English and Uzbek and checked
+  each line against the data and the website. Wrong: (1) "What changed" compared the whole of the 24 Nov check (15
+  answers, ChatGPT 5 and Gemini 10) with the 5 Dec one (40 on four assistants): "You rose to 4th place", "Visibility up 3
+  points", "<a competitor> lost 8 points", the chart, and percentages without their counts ("cited in 15% of answers",
+  "25 points away"); (2) "who leads" counted the tracked brands alone: section 4 said Google AI Mode "Names nobody" (it
+  named other businesses in 10 of 10 answers), Gemini named most two competitors "· 1 of 10" (it named an AI assistant in
+  4), section 9 "Nobody named: a chance to be the first" in four topics (Speaking practice: two businesses not tracked
+  in 6 of 8 answers); (3) the plan's "Put your prices on your site as text" (high impact, recommended in key figures)
+  and "Add a page of questions and answers": the platform's pricing page states its prices in plain text and carries
+  FAQ structured data, both judged on the first check's few pages and never again; (4) the website section listed all
+  40 pages as English while the platform's 8 Russian and Uzbek pages declare `lang="en"`; (5) an Uzbek quote tagged
+  English. Asked, the user said the report must keep every prompt, answer and analysis ("only in language we made some
+  changes") and chose "Make it all true". Built: the check against the one before over the answers both share, in
+  counts, a move told at 2 answers and 10 points (`metrics.change`, the digest's rule) for section 3, the highlights,
+  the risks register, the register of reports (`history[].asked`), the scope card and the chart's note; the businesses
+  not tracked counted beside the tracked ones per assistant, topic, language and question (`others`,
+  `shelf.questions[].names`) in sections 4, 9, 10 and the register; the first check's site checks judged again on every
+  page the website reading reads (`website.site_checks_of`, after every check) and `python -m app.admin recheck
+  <project>` (free: the website read again by rule, its AI reasons kept, the plan brought in line); a page's language
+  from its words, `wrong_lang` and `no_hreflang`; key figures against the "strongest tracked competitor"; the brand
+  questions tagged with their language. Found by the page tests and fixed: an answer's card (this morning's restore)
+  numbered the businesses "#8", read as a place where the report says "no rank (unordered)"; it lists every business
+  it named in order without numbers, the ones not tracked in a dashed frame. Nothing removed: every question, answer
+  and statement stays. Tried on the platform's real website (free page reads): 8 pages flagged `wrong_lang`, no site
+  check failing, so the two actions go. Tests: `pytest` 145 pass (5 new), `-m page` 20 pass; type check and linter
+  clean; the new texts formatted in the three languages. No new variable.
 
 - **Built, waiting for the user's look: the other languages left out until the reader includes them, and the last of the
   day's cuts back (6 Dec), on the branch `report-include-languages`; merged and pushed the same day (the user: "Commit,

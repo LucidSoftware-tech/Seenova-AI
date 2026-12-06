@@ -357,3 +357,76 @@ def test_topics_are_ranked_from_three_topics_of_three_answers() -> None:
     wave_three = _wave(two + answers("p5", 3, 40))
     wave_three["prompts"][-2]["topic"] = "delivery"
     assert metrics.topic_ranking(wave_three)["ranked"]
+
+
+# --- 6 Dec 2026: the businesses not tracked beside the tracked ones, and the check against the one before ------
+
+
+def test_the_businesses_not_tracked_are_counted_beside_the_tracked_ones() -> None:
+    """The user's own platform: section 4 said Google AI Mode "names nobody" where it named businesses not tracked in 10 of
+    10 answers, and section 9 "nobody named" in topics where AI named them in 6 of 8."""
+    answers = [
+        _answer("a1", "p1", "Zeta and Bolt", [(None, "Zeta", "neutral"), ("bolt", "", "positive")], engine="google_ai_mode"),
+        _answer("a2", "p2", "Zeta and Yara", [(None, "Zeta", "neutral"), (None, "Yara", "neutral")], engine="google_ai_mode"),
+        _answer("a3", "p1", "Acme", [("acme", "", "positive")], engine="chatgpt"),
+    ]
+    rows = {row["engine"]: row for row in metrics.assistants(_wave(answers))}
+    assert rows["google_ai_mode"]["others"] == {"value": 2, "names": ["Zeta"], "tied": 1}
+    assert rows["google_ai_mode"]["top"] == {"value": 1, "ids": ["bolt"]}
+    assert rows["chatgpt"]["others"] == {"value": 0, "names": [], "tied": 0}
+    prices = next(row for row in metrics.groups(_wave(answers), "topic") if row["key"] == "prices")
+    assert prices["others"] == {"value": 2, "names": ["Zeta"], "tied": 1} and prices["rivals"] == {"value": 1, "ids": ["bolt"]}
+    shelf = {row["prompt_id"]: row for row in metrics.shelf(_wave(answers))["questions"]}
+    # No tracked business in its answers, and still two named: every business but the client, the most named first
+    assert shelf["p2"]["status"] == "open"
+    assert shelf["p2"]["names"] == [{"name": "Yara", "tracked": False, "answers": 1}, {"name": "Zeta", "tracked": False, "answers": 1}]
+    assert shelf["p1"]["names"] == [{"name": "Bolt", "tracked": True, "answers": 1}, {"name": "Zeta", "tracked": False, "answers": 1}]
+
+
+def _check(answers: List[Dict[str, Any]], settings: str, when: str) -> Dict[str, Any]:
+    built = _wave(answers)
+    built["wave"] = {"id": f"run-{when}", "collected_at": when, "settings_hash": settings}
+    return built
+
+
+def test_a_change_is_counted_on_the_answers_both_checks_share() -> None:
+    """The report compared a check on two assistants (15 answers) with one on four (40) and told "You rose to 4th place".
+    The check before asked three questions on Gemini; this one the same three, and two on Google AI Mode too."""
+    before = _check(
+        [
+            _answer("b1", "p1", "Bolt", [("bolt", "", "neutral")], cites=["a.uz"]),
+            _answer("b2", "p2", "Bolt", [("bolt", "", "neutral")], cites=["a.uz"]),
+            _answer("b3", "p3", "Bolt", [("bolt", "", "neutral")], cites=["a.uz"]),
+        ],
+        "two",
+        "2026-11-24",
+    )
+    now = _check(
+        [
+            _answer("n1", "p1", "Acme", [("acme", "", "positive")], cites=["b.uz"]),
+            _answer("n2", "p2", "Cora", [("cora", "", "neutral")], cites=["b.uz"]),
+            _answer("n3", "p3", "Cora", [("cora", "", "neutral")], cites=["c.uz"]),
+            # Asked only now: counted in this check, never in its change
+            _answer("m1", "p1", "Bolt", [("bolt", "", "neutral")], engine="google_ai_mode"),
+            _answer("m2", "p2", "Bolt", [("bolt", "", "neutral")], engine="google_ai_mode"),
+        ],
+        "four",
+        "2026-12-05",
+    )
+    found = metrics.change(now, before)
+    assert found is not None and found["same_way"] is False
+    assert found["shared"] == {"questions": 3, "engines": {"gemini": 3}, "answers": 3, "answers_before": 3, "ids": ["n1", "n2", "n3"]}
+    assert found["now"] == {"answers": 5, "engines": {"gemini": 3, "google_ai_mode": 2}} and found["before"]["answers"] == 3
+    brands = {row["id"]: row for row in found["brands"]}
+    # Bolt 3 of 3 before, 0 of 3 now on the same questions (AI Mode's two answers left out): a move to tell
+    assert (brands["bolt"]["before"], brands["bolt"]["now"], brands["bolt"]["material"]) == (3, 0, True)
+    # One answer more is chance, not told
+    assert (brands["acme"]["before"], brands["acme"]["now"], brands["acme"]["material"]) == (0, 1, False)
+    assert (brands["cora"]["now"], brands["cora"]["material"]) == (2, True)
+    assert found["sites"]["cited"] == 3 and found["sites"]["cited_before"] == 3
+    assert {row["domain"]: (row["before"], row["now"]) for row in found["sites"]["rows"]} == {"a.uz": (3, 0), "b.uz": (0, 2)}
+    assert metrics.change(now, None) is None
+    # Nothing asked the same way: nothing to compare, nothing told
+    elsewhere = _check([_answer("x1", "p9", "Bolt", [("bolt", "", "neutral")], engine="chatgpt")], "other", "2026-11-01")
+    nothing = metrics.change(now, elsewhere)
+    assert nothing is not None and nothing["shared"]["answers"] == 0 and not any(row["material"] for row in nothing["brands"])
