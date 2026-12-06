@@ -415,7 +415,8 @@ def test_a_change_is_counted_on_the_answers_both_checks_share() -> None:
     )
     found = metrics.change(now, before)
     assert found is not None and found["same_way"] is False
-    assert found["shared"] == {"questions": 3, "engines": {"gemini": 3}, "answers": 3, "answers_before": 3, "ids": ["n1", "n2", "n3"]}
+    # Each question answered once in each check (`even`); made-up checks keep no slots, so no place is known
+    assert found["shared"] == {"questions": 3, "engines": {"gemini": 3}, "answers": 3, "answers_before": 3, "ids": ["n1", "n2", "n3"], "pairs": 3, "even": True, "left_out": 0, "unknown_place": 3}
     assert found["now"] == {"answers": 5, "engines": {"gemini": 3, "google_ai_mode": 2}} and found["before"]["answers"] == 3
     brands = {row["id"]: row for row in found["brands"]}
     # Bolt 3 of 3 before, 0 of 3 now on the same questions (AI Mode's two answers left out): a move to tell

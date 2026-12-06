@@ -86,7 +86,12 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-issued`, merged, pushed and deployed, looked at live:** each check's report
+**The latest work (6 Dec), on the branch `comparison-recovery`, not committed:** the audit's backlog, its items 1 and 3:
+one rule for comparing two checks (the same question on the same assistant, in the same words and from the same place,
+each question counted once) in "what changed", the digest, a done action's result and the daily rerun; and every paid
+answer committed as it comes, with a command that resumes a check that broke off ("Done", 6 Dec).
+
+**The work before it (6 Dec), on the branch `report-issued`, merged, pushed and deployed, looked at live:** each check's report
 kept as it was issued, the audit's last open finding: its competitors, questions, wrong facts and plan stay as they stood
 once its plan was made ("Done", 6 Dec).
 
@@ -361,6 +366,42 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 6 December 2026)
+
+- **Built, waiting for the user's look: one rule for comparing two checks, and a check that broke off resumed (6 Dec), on
+  the branch `comparison-recovery`, not committed.** The user pasted the audit's ordered backlog (`docs/`, updated by its
+  author at 18:29: "I'd fix three things first: how Seenova measures change, whether an issued report stays accurate
+  over time, and whether a collection failure loses paid answers"). Checked on today's code: (1) holds: one question
+  always naming the client and one never, answered 1 and 3 times then 3 and 1, read "1 of 4 → 3 of 4", +50 points told as
+  material (reproduced); two questions swapping Tashkent and Samarkand were compared and called "asked alike" (the
+  settings hash a set over the whole check; read in the code); the Overview's rerun card summed each question over every
+  assistant, unmatched (read); (2) built and deployed an hour after the audit was written (its probes ran on the code
+  before; its unfinished case, a competitor added later, a test now; left: a calculation version on each report); (3)
+  holds: the check committed its answers five at a time, so a seventh save that failed kept 5 answers and 5 completed
+  slots of 6 paid for (reproduced), and a check that broke off could only be asked again whole; 4–6 are product and
+  testing work (three priorities with their quote and page, Uzbek–Russian pairs, a test check through every output with a
+  delivery log), not built. No finished check on the server has more than one answer to a question on an assistant and
+  no rerun has run, so nothing sent changes. Asked, the user chose "Fix 1 and 3". Built: (1) `metrics.match` (a
+  (question, assistant) compared when both checks answered it in the same words from the same place, `place_key`: told or
+  not, the country, the city, the whole country not its city; unknown compared and counted), `metrics.weigh` (each counts
+  once, its answers sharing its weight, in exact fractions), `metrics.change` on them (the counts stay what came, the move
+  and `material` from the shares, each row's `share` and `share_before`; `shared.pairs`, `even`, `left_out`,
+  `unknown_place`), the settings hash question by question; the digest through `metrics.change` (one rule, its words for
+  "each question counted once"); a done action's result (`fixes._proof`, `even`); the rerun card (`rerun.latest`: the
+  rerun's answer beside the check's first on the same question and assistant, `compared`, `why`, `textBefore`). With one
+  answer a question, as every weekly check asks, every number reads as before. The frontend: "what changed" adds "(each
+  question counted once: X% → Y%)" to each line and says why under its scope when questions were answered unevenly, and
+  says how many answers to questions asked in other words or from another place aren't compared; the plan's done action
+  the same; the rerun card sums only what it compared and says why another isn't (three languages). (3)
+  `weekly._collect` commits each answer with its cited pages and its slot as it comes, Google's results pages with them;
+  `weekly.resume` (`python -m app.weekly --resume <run>`, in the team's alert for "internal" and "no_answers") asks only
+  the calls that didn't come, as planned, never one whose answer is saved, then reads every answer and sends the report;
+  it takes too a check left "running" when its process stopped, once none of its calls has moved for half an hour.
+  Tests: `pytest` 174 pass (7 new: `tests/test_comparison_rule.py`, five failing on the code before and one guarding that
+  a check of one answer a question reads as before; the resume in `tests/test_process_integrity.py`, failing before),
+  `-m page` 24 pass (1 new, failing before); type check and linter clean; 11,961 messages parse. On this computer's local
+  project with two checks the comparison is identical to the code before. Seen on the way: on the code before, a check
+  with one question answered three times against one of one answer each read "asked the same way: 5 answers in each",
+  the first having 3. No new variable, no new column. Not deployed.
 
 - **Built, waiting for the user's look: each check's report kept as it was issued (6 Dec), on the branch `report-issued`;
   merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** After "what is next" the user chose "Freeze each report", the audit's last open finding ("A dated report

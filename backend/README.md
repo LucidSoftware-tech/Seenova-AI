@@ -184,8 +184,15 @@ pages it cited, and read after (`_save_answer`, `_read`); a reading that fails i
 (`engines.read_again`, 20 and 60 s), and one that still fails ends the check "unread", its answers kept, the team's alert
 saying how to finish it: `python -m app.weekly --reread <run>` reads them again, asking nobody, then asks the brand
 questions and sends the report as a check does (6 Dec 2026, the audit's second review: one reading that failed rolled
-the whole check back, its answers paid for and lost while the slot log said they had come). A check that broke off while
-asking stays "internal". The free check reads its answers the same way, asked again after a pause. With
+the whole check back, its answers paid for and lost while the slot log said they had come). Each answer is committed with
+its cited pages and its slot's outcome as it comes (its backlog, the same day: committed five at a time, a save that failed
+took the answer before it with it, 5 answers kept of 6 paid for). A check that broke off while asking ends "internal" (one
+that got no answer, "no_answers"), and the alert gives `python -m app.weekly --resume <run>`: only its calls that didn't
+come (their slots still planned, or failed after their tries) are asked, each in the words and from the city it was
+planned with, never one whose answer is saved; then every answer it saved is read and its report sent. It takes too a
+check left "running" when its process stopped (a restart, the memory run out), once none of its calls has moved for half
+an hour (`STALE`), so a check still asking is never asked twice. The free check
+reads its answers the same way, asked again after a pause. With
 `FIRST_RUN_REPLAY=true` it asks nobody and saves the project's latest check again as a new one: that is how it was first
 tried. On the server
 the timer `geo-weekly` starts it every day at 01:00 UTC (installed 15 Nov; it checks only paid projects due that
@@ -281,8 +288,17 @@ report, until the project changes. Tested on the baseline client's check and wit
 
 **The check against the one before** (6 Dec 2026, `metrics.change`, served in the wave's metrics as `change`; the user's
 "Make it all true"): counted only over the answers both checks share, the questions asked on the same assistant in both,
-in the same words (`shared_pairs`, which the digest uses too; spec §4.15's matched questions; a question reworded between
-the two isn't compared, the audit's second review). What each check asked, whether the two were asked alike (the settings hash), and on
+in the same words and from the same place (`metrics.match`, `shared_pairs`; spec §4.15's matched questions; a question
+reworded between the two isn't compared, the audit's second review; one asked from another city, or from the whole
+country where the other was asked from its city, neither, its backlog). Each (question, assistant) counts once, its
+answers sharing its weight (`metrics.weigh`): one question always naming the client and one never, answered 1 and 3
+times then 3 and 1, read as 1 of 4 → 3 of 4, +50 points, though neither changed; now the counts stay what came and the
+move is each question's (`share`, `share_before`; `shared.even` when every question has as many answers, as every weekly
+check asks: then nothing reads otherwise than before). The digest, a done action's before and after (`fixes._proof`) and
+the daily rerun (`rerun.latest`: the rerun's answer beside the check's first to the same question on the same assistant,
+`compared` and `why` for one asked otherwise) use the same rule. What each check asked, whether the two were asked alike
+(the settings hash, question by question: two questions swapping Tashkent and Samarkand left the check's set of places as
+it was), and on
 the shared answers the client's and every tracked brand's count and the sites whose citations moved, a move told only
 when material: 2 answers and 10 points, the digest's rule (`MATERIAL_ANSWERS`, `MATERIAL_POINTS`, kept here and read by
 `digest.py`). A move goes by its share (`move`: signed `points`, the arrow's way), its 2 answers counted on the smaller

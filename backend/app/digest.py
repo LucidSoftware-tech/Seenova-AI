@@ -12,7 +12,7 @@ hand from Hisobotlar or the Free Snapshot, and opens the report's email (the use
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as Db
@@ -40,6 +40,7 @@ WORDS: Dict[str, Dict[str, Any]] = {
         "instead": "Most named instead of you: {names} {named}/{answers}",
         "nobody": "Most named instead of you: no tracked competitor",
         "change": "Biggest change: {name} {named}/{answers}, was {before}/{of} on the same questions",
+        "byQuestion": " (each question counted once: {before}% → {now}%)",
         "first": "Biggest change: none yet, this is the first check",
         "same": "Biggest change: no material change on the same questions",
         "unmatched": "Biggest change: can't compare, no question was asked the same way in both checks",
@@ -69,6 +70,7 @@ WORDS: Dict[str, Dict[str, Any]] = {
         "instead": "Чаще всего вместо вас: {names} {named}/{answers}",
         "nobody": "Чаще всего вместо вас: ни один отслеживаемый конкурент",
         "change": "Главное изменение: {name} {named}/{answers}, было {before}/{of} на тех же вопросах",
+        "byQuestion": " (каждый вопрос учтён один раз: {before}% → {now}%)",
         "first": "Главное изменение: пока нет, это первая проверка",
         "same": "Главное изменение: на тех же вопросах без заметных изменений",
         "unmatched": "Главное изменение: сравнить нельзя, ни один вопрос не задавали одинаково в обеих проверках",
@@ -98,6 +100,7 @@ WORDS: Dict[str, Dict[str, Any]] = {
         "instead": "Sizning oʻrningizga eng koʻp: {names} {named}/{answers}",
         "nobody": "Sizning oʻrningizga eng koʻp: kuzatilayotgan raqobatchi yoʻq",
         "change": "Eng katta oʻzgarish: {name} {named}/{answers}, oʻsha savollarda avval {before}/{of}",
+        "byQuestion": " (har bir savol bir marta hisoblangan: {before}% → {now}%)",
         "first": "Eng katta oʻzgarish: hali yoʻq, bu birinchi tekshiruv",
         "same": "Eng katta oʻzgarish: oʻsha savollarda sezilarli oʻzgarish yoʻq",
         "unmatched": "Eng katta oʻzgarish: solishtirib boʻlmaydi, ikkala tekshiruvda bir xil soʻralgan savol yoʻq",
@@ -135,16 +138,6 @@ def _title(action: Dict[str, Any], words: Dict[str, Any]) -> str:
     return titles.get(str(action.get("check")), titles["technical"])
 
 
-def _named_on(built: Dict[str, Any], pairs: Set[Tuple[str, str]], brand_id: str) -> int:
-    """The buyer answers on the given (question, assistant) pairs that name a brand, each answer once."""
-    return sum(1 for answer in _buyer_answers(built) if (answer["prompt_id"], answer["engine"]) in pairs and any(mention.get("brand_id") == brand_id for mention in answer["mentions"]))
-
-
-def _buyer_answers(built: Dict[str, Any]) -> List[Dict[str, Any]]:
-    buyers = {prompt["id"] for prompt in built["prompts"] if prompt["group"] == "discovery"}
-    return [answer for answer in built["answers"] if answer["prompt_id"] in buyers]
-
-
 def render(built: Dict[str, Any], computed: Dict[str, Any], language: str, link: str, previous: Optional[Dict[str, Any]] = None, action: Optional[Dict[str, Any]] = None) -> str:
     """The six lines of a check, from its data object (`built`) and metrics (`computed`); `previous` is the check
     before's (`{"wave": its data object, "metrics": its metrics}`), `action` the plan's first open action
@@ -161,10 +154,12 @@ def render(built: Dict[str, Any], computed: Dict[str, Any], language: str, link:
     rows = {row["id"]: row for row in computed["brands"]["rows"]}
 
     lines = [" · ".join(part for part in ("Seenova", brand, date, engines) if part)]
-    if previous:
+    # The check before compared by the report's own rule (`metrics.change`: the same question on the same assistant, in
+    # the same words, from the same place, each counted once), so the digest never tells another number
+    compared = metrics.change(built, previous["wave"]) if previous else None
+    if previous and compared:
         before = previous["metrics"]["visibility"]
-        same_way = previous["wave"]["wave"].get("settings_hash") == built["wave"].get("settings_hash")
-        change = words["was" if same_way else "wasOther"].format(named=before["named"], answers=before["answers"])
+        change = words["was" if compared["same_way"] else "wasOther"].format(named=before["named"], answers=before["answers"])
     else:
         change = words["baseline"]
     lines.append(words["visibility"].format(brand=brand, named=seen["named"], answers=seen["answers"], change=change))
@@ -175,34 +170,22 @@ def render(built: Dict[str, Any], computed: Dict[str, Any], language: str, link:
     else:
         lines.append(words["nobody"])
 
-    if previous is None:
+    if compared is None:
         lines.append(words["first"])
+    elif not compared["shared"]["answers"]:
+        lines.append(words["unmatched"])
     else:
-        # The questions asked on the same assistant in both checks, in the same words (`metrics.shared_pairs`, the report's
-        # rule), and the answers each check has on them
-        then_built = previous["wave"]
-        pairs = metrics.shared_pairs(built, then_built)
-        now_n = sum(1 for answer in _buyer_answers(built) if (answer["prompt_id"], answer["engine"]) in pairs)
-        then_n = sum(1 for answer in _buyer_answers(then_built) if (answer["prompt_id"], answer["engine"]) in pairs)
-        if not pairs:
-            lines.append(words["unmatched"])
+        # The tracked brand whose share moved most, in whole points by the one rounding rule, of those whose move is
+        # material: one answer either way is never a change, and a question answered more often weighs no more
+        moves = [(abs(row["points"]), row["id"]) for row in compared["brands"] if row["material"] and row["points"] is not None]
+        if moves:
+            row = next(row for row in compared["brands"] if row["id"] == max(moves)[1])
+            shared = compared["shared"]
+            line = words["change"].format(name=rows[row["id"]]["name"] if row["id"] in rows else row["name"], named=row["now"], answers=shared["answers"], before=row["before"], of=shared["answers_before"])
+            # Questions answered unevenly: the counts are what came, the move is each question's (`shared.even`)
+            lines.append(line if shared["even"] else line + words["byQuestion"].format(before=row["share_before"], now=row["share"]))
         else:
-            # The tracked brand whose share of those answers moved most, in whole points by the one rounding rule,
-            # of those whose move is material: the report's rule (`metrics.move`, 6 Dec 2026), so two checks of
-            # different sizes compare by their shares and one answer either way is never a change
-            then_rows = {row["id"] for row in previous["metrics"]["brands"]["rows"]}
-            counts = {key: (_named_on(built, pairs, key), _named_on(then_built, pairs, key)) for key in rows if key in then_rows}
-            moves = []
-            for key, (now, then) in counts.items():
-                points, material = metrics.move(now, now_n, then, then_n)
-                if material and points is not None:
-                    moves.append((abs(points), key))
-            moved = max(moves, default=(0, None))
-            if moved[1] is not None:
-                key = moved[1]
-                lines.append(words["change"].format(name=rows[key]["name"], named=counts[key][0], answers=now_n, before=counts[key][1], of=then_n))
-            else:
-                lines.append(words["same"])
+            lines.append(words["same"])
 
     lines.append(words["action"].format(title=_title(action, words), owner=words["owners"].get(action.get("kind", ""), words["owners"]["technical"])) if action else words["monitoring"])
     lines.append(words["report"].format(link=link))

@@ -12,10 +12,10 @@ import dataclasses
 import datetime
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select, update
 
 from app import engines, fixes, metrics, places, projects, serp, slots, weekly
-from app.db import Action, Answer, Citation, Mention, Run, Slot, WrongFact
+from app.db import Action, Answer, Citation, Mention, Run, Slot, WrongFact, now
 from test_wave import BRAND_QUESTIONS, first_check, stand_in_ask, stand_in_model, stand_ins  # noqa: F401  (stand_ins: a fixture)
 
 # The real `engines.ask`, which the stand-ins replace: a Google search goes through it to `serp`
@@ -115,6 +115,69 @@ def test_a_check_that_broke_off_while_asking_is_not_read_again(db: Any, project:
         run = db.get(Run, run_id)
         assert (run.status, run.error) == ("failed", "internal")
         assert weekly.reread(run_id) == "failed"
+    finally:
+        _remove_run(db, run_id)
+
+
+def test_a_check_that_broke_off_keeps_every_answer_and_resumes_asking_only_what_didnt_come(db: Any, project: Any, stand_ins: None, monkeypatch: Any) -> None:  # noqa: F811
+    """The audit's backlog of 6 Dec 2026: the check committed its answers five at a time, so a save that failed (the
+    seventh) took the sixth with it, paid for and gone (5 answers and 5 completed slots kept of 6), and a check that broke
+    off could only be asked again whole. Now each answer is committed with its slot as it comes, and `resume` asks only
+    the calls that didn't come, never one whose answer is saved, then reads them all and sends the report."""
+    save = weekly._save_answer
+    saved: List[str] = []
+    asked: List[str] = []
+    broken = {"on": True}
+
+    def save_some(db_: Any, run: Any, prompt: Any, sample: int, answer: Dict[str, Any]) -> Any:
+        saved.append(prompt.id)
+        if broken["on"] and len(saved) == 7:
+            raise RuntimeError("stand-in database refused")
+        return save(db_, run, prompt, sample, answer)
+
+    def ask(engine: str, question: str, *place: str, language: Optional[str] = None) -> Dict[str, Any]:
+        asked.append(question)
+        return stand_in_ask(engine, question, *place, language=language)
+
+    followed: List[str] = []
+    monkeypatch.setattr(engines, "ask", ask)
+    monkeypatch.setattr(weekly, "_save_answer", save_some)
+    monkeypatch.setattr(weekly, "settings", dataclasses.replace(weekly.settings, openai_key="stand-in", answer_engines=["chatgpt"]))
+    monkeypatch.setattr(weekly.alerts, "weekly_failed", lambda *args: None)
+    monkeypatch.setattr(weekly.fixes, "after_check", lambda project_id, run_id: followed.append(run_id))
+    monkeypatch.setattr(weekly.delivery, "deliver", lambda project_id, run_id: "sent")
+    monkeypatch.setattr(weekly.web, "read_site", lambda *args, **kwargs: [])
+    run_id = weekly.check(project.id)
+    try:
+        db.expire_all()
+        run = db.get(Run, run_id)
+        rows = list(db.scalars(select(Answer).where(Answer.run_id == run_id)))
+        completed = [slot for slot in db.scalars(select(Slot).where(Slot.run_id == run_id, Slot.prompt_group == "discovery")) if slot.status == "completed"]
+        assert (run.status, run.error) == ("failed", "internal")
+        assert len(rows) == len(completed) == 6, f"6 answers paid for, {len(rows)} kept"
+        planned = db.scalar(select(func.count()).select_from(Slot).where(Slot.run_id == run_id, Slot.prompt_group == "discovery"))
+
+        broken["on"] = False
+        # Left "running" with a call that moved a minute ago, a check is still asking: never resumed under it
+        run = db.get(Run, run_id)
+        run.status, run.error = "running", None
+        db.commit()
+        assert weekly.resume(run_id) == "running"
+        # Its process stopped half an hour ago and more: resumed like one that broke off
+        db.execute(update(Slot).where(Slot.run_id == run_id).values(created_at=now() - datetime.timedelta(hours=1), finished_at=None))
+        db.commit()
+        buyers_before = len(asked)
+        assert weekly.resume(run_id) == "done"
+        db.expire_all()
+        again = [question for question in asked[buyers_before:] if question in {slot.question for slot in db.scalars(select(Slot).where(Slot.run_id == run_id, Slot.prompt_group == "discovery"))}]
+        assert len(again) == planned - 6, "only the calls that didn't come are asked"
+        rows = list(db.scalars(select(Answer).where(Answer.run_id == run_id)))
+        assert len(rows) == planned and len({(row.prompt_id, row.engine, row.sample) for row in rows}) == planned
+        assert {slot.status for slot in db.scalars(select(Slot).where(Slot.run_id == run_id, Slot.prompt_group == "discovery"))} == {"completed"}
+        assert db.get(Run, run_id).answered == planned
+        assert followed == [run_id]
+        # A check that isn't waiting to be resumed is left as it is
+        assert weekly.resume(run_id) == "done"
     finally:
         _remove_run(db, run_id)
 

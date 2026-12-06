@@ -18,13 +18,13 @@ from __future__ import annotations
 
 import datetime
 import threading
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import select
 
-from . import cache, engines, slots
+from . import cache, engines, metrics, projects, slots
 from .config import settings
-from .db import Answer, Citation, Mention, Project, Run, SessionLocal, User, now
+from .db import Answer, Citation, Mention, Project, Run, SessionLocal, Slot, User, now
 from .projects import ProjectError, brands_of, iso, prompts_of
 
 # The questions one rerun may ask, and the plans that have it (the user's choice, 30 Nov 2026)
@@ -63,15 +63,27 @@ def allowed(project: Project, user: Optional[User]) -> Optional[str]:
     return None
 
 
-def _answers_of(db: Any, run: Run, prompt_ids: List[str], client_id: str) -> Dict[str, Dict[str, int]]:
-    """Each question's answers in `run` and those naming the client."""
-    answers = list(db.scalars(select(Answer).where(Answer.run_id == run.id, Answer.prompt_id.in_(prompt_ids))))
-    named = {mention.answer_id for mention in db.scalars(select(Mention).where(Mention.answer_id.in_([answer.id for answer in answers]), Mention.brand_id == client_id))} if answers else set()
-    counts: Dict[str, Dict[str, int]] = {prompt_id: {"answers": 0, "named": 0} for prompt_id in prompt_ids}
-    for answer in answers:
-        counts[answer.prompt_id]["answers"] += 1
-        counts[answer.prompt_id]["named"] += answer.id in named
-    return counts
+def _asked_in(db: Any, project: Project, run: Run, prompt_ids: List[str], client_id: str, texts: Dict[str, str]) -> Tuple[List[Dict[str, Any]], Dict[str, str]]:
+    """A check's answers to these questions, each naming the client or not, with its run and where it was asked from,
+    and each question's words as the check asked it (else as it reads now)."""
+    rows = list(db.scalars(select(Answer).where(Answer.run_id == run.id, Answer.prompt_id.in_(prompt_ids))))
+    ids = [row.id for row in rows]
+    named = {mention.answer_id for mention in db.scalars(select(Mention).where(Mention.answer_id.in_(ids), Mention.brand_id == client_id))} if ids else set()
+    places = {slot.answer_id: slot.location for slot in db.scalars(select(Slot).where(Slot.run_id == run.id, Slot.answer_id.in_(ids)))} if ids else {}
+    words = {**texts, **{prompt: text for prompt, (text, _) in projects.asked_words(db, project, run).items() if text}}
+    return [{"id": row.id, "prompt_id": row.prompt_id, "engine": row.engine, "sample": row.sample, "named": row.id in named, "place": places.get(row.id)} for row in rows], words
+
+
+def _first_each(answers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """A check's first answer to each question on each assistant: a rerun asks each once, so it is compared with one."""
+    first: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    for answer in sorted(answers, key=lambda answer: answer["sample"]):
+        first.setdefault((answer["prompt_id"], answer["engine"]), answer)
+    return list(first.values())
+
+
+def _counts(answers: List[Dict[str, Any]]) -> Dict[str, int]:
+    return {"answers": len(answers), "named": sum(1 for answer in answers if answer["named"])}
 
 
 def latest(db: Any, project: Project, user: Optional[User]) -> Dict[str, Any]:
@@ -90,11 +102,39 @@ def latest(db: Any, project: Project, user: Optional[User]) -> Dict[str, Any]:
     if run is None:
         return body
     asked: List[str] = list((run.method or {}).get("promptIds") or [])
-    texts = {prompt.id: prompt for prompt in prompts_of(db, project.id)}
+    texts = {prompt.id: prompt.text for prompt in prompts_of(db, project.id)}
+    languages = {prompt.id: prompt.language for prompt in prompts_of(db, project.id)}
     client_id = next(brand.id for brand in brands_of(db, project.id) if brand.own)
-    now_counts = _answers_of(db, run, asked, client_id) if run.status == DONE else {}
     full = db.scalar(select(Run).where(Run.project_id == project.id, Run.status == "done", Run.collected_at <= run.collected_at).order_by(Run.collected_at.desc()).limit(1))
-    before = _answers_of(db, full, asked, client_id) if full is not None else {}
+    # Each question compared on the assistants both asked it on, in the same words, from the same place (the report's rule,
+    # `metrics.match`): the rerun's answer beside the full check's first. The audit's backlog, 6 Dec 2026: a question
+    # answered by ChatGPT in the check and by Gemini in the rerun read "0/1 → 1/1" side by side
+    now_answers, now_words = _asked_in(db, project, run, asked, client_id, texts) if run.status == DONE else ([], {})
+    then_answers, then_words = _asked_in(db, project, full, asked, client_id, texts) if full is not None else ([], {})
+    then_answers = _first_each(then_answers)
+    pairs, left, _ = metrics.match(
+        metrics.asked_pairs(now_words, now_answers, {answer["id"]: answer["place"] for answer in now_answers}),
+        metrics.asked_pairs(then_words, then_answers, {answer["id"]: answer["place"] for answer in then_answers}),
+    )
+
+    def row(prompt_id: str) -> Dict[str, Any]:
+        mine = [answer for answer in now_answers if answer["prompt_id"] == prompt_id]
+        shared = {pair for pair in pairs if pair[0] == prompt_id}
+        words, words_then = now_words.get(prompt_id) or texts.get(prompt_id, ""), then_words.get(prompt_id)
+        # Why it isn't compared: other words, another place, or no assistant answered it in both
+        why = None if shared or not mine or full is None else "words" if words_then is not None and words_then != words else "place" if any(pair[0] == prompt_id for pair in left) else "engines"
+        return {
+            "promptId": prompt_id,
+            "text": words,
+            # The words the full check asked it in, when they were others
+            "textBefore": words_then if words_then is not None and words_then != words else None,
+            "language": languages.get(prompt_id, ""),
+            "now": (_counts([answer for answer in mine if (prompt_id, answer["engine"]) in shared]) if shared else _counts(mine)) if run.status == DONE else None,
+            "before": _counts([answer for answer in then_answers if (answer["prompt_id"], answer["engine"]) in shared]) if shared else None,
+            "compared": bool(shared),
+            "why": why,
+        }
+
     body["rerun"] = {
         "id": run.id,
         "status": {DONE: "done"}.get(run.status, run.status),
@@ -103,16 +143,7 @@ def latest(db: Any, project: Project, user: Optional[User]) -> Dict[str, Any]:
         "collectedAt": iso(run.collected_at),
         "engines": (run.method or {}).get("engines") or [],
         "before": iso(full.collected_at) if full is not None else None,
-        "questions": [
-            {
-                "promptId": prompt_id,
-                "text": texts[prompt_id].text if prompt_id in texts else "",
-                "language": texts[prompt_id].language if prompt_id in texts else "",
-                "now": now_counts.get(prompt_id),
-                "before": before.get(prompt_id),
-            }
-            for prompt_id in asked
-        ],
+        "questions": [row(prompt_id) for prompt_id in asked],
     }
     return body
 

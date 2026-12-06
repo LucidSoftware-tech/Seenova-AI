@@ -11,10 +11,13 @@
                                             printed first
     python -m app.weekly --reread <run>     a check that failed "unread" (its answers kept, their reading failed):
                                             its answers read again, nobody asked again, and its report sent
+    python -m app.weekly --resume <run>     a check that broke off while asking ("internal") or got no answer
+                                            ("no_answers"): only the calls that didn't come asked, as they were
+                                            planned, then every answer read and its report sent (6 Dec 2026)
 
     ask                each tracked question to every assistant with a key, `--runs` or `RUN_SAMPLES` times, a few at a
                        time; a question that fails is asked again twice, then left out. Each answer is saved the
-                       moment it comes, with the pages it cited
+                       moment it comes, with the pages it cited and its slot, in one commit
     read the answers   which businesses each names, in order, in what tone, and which it recommends; a reading that
                        fails is asked again after a pause, and one that still fails ends the check "unread", its
                        answers kept (the audit's second review, 6 Dec 2026)
@@ -31,6 +34,7 @@ the pages without a paid request.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import time
 from collections import Counter
@@ -190,21 +194,11 @@ def reread(run_id: str) -> Optional[str]:
             return run.status if run else None
         project = db.get(Project, run.project_id)
         brands = brands_of(db, project.id)
-        prompts = {prompt.id: prompt for prompt in prompts_of(db, project.id)}
-        # Each question in the words it was asked in, should it have been reworded since
-        words = projects.asked_words(db, project, run)
-        rows = [row for row in db.scalars(select(Answer).where(Answer.run_id == run.id)) if row.prompt_id in prompts]
-        cited: Dict[str, List[Citation]] = {}
-        for citation in db.scalars(select(Citation).where(Citation.answer_id.in_([row.id for row in rows])).order_by(Citation.id)):
-            cited.setdefault(citation.answer_id, []).append(citation)
-        answers = [
-            {"row": row, "prompt": prompts[row.prompt_id], "question": words.get(row.prompt_id, (prompts[row.prompt_id].text, ""))[0], "sample": row.sample, "engine": row.engine, "model": row.model, "text": row.text, "searches": row.searches, "citations": [{"url": citation.url, "title": citation.title} for citation in cited.get(row.id, [])]}
-            for row in rows
-        ]
+        answers = _saved(db, project, run)
         if not answers:
             return run.status
         # Nothing of a reading that broke off is kept, but a reading again starts from no businesses named all the same
-        db.execute(delete(Mention).where(Mention.answer_id.in_([row.id for row in rows])))
+        db.execute(delete(Mention).where(Mention.answer_id.in_([answer["row"].id for answer in answers])))
         run.status, run.error = "analyzing", None
         db.commit()
         try:
@@ -213,6 +207,84 @@ def reread(run_id: str) -> Optional[str]:
         except Exception as error:
             db.rollback()
             print(f"weekly: check {run_id} not read again: {error!r}")
+            _failed(db, run_id)
+        db.commit()
+        _after(db, project.id, run_id)
+        db.expire_all()
+        return db.get(Run, run_id).status
+
+
+def _saved(db: Any, project: Project, run: Run) -> List[Dict[str, Any]]:
+    """A check's saved answers as `_read` takes them: each with its row, its question in the words it was asked in
+    (should it have been reworded since) and the pages it cited."""
+    prompts = {prompt.id: prompt for prompt in prompts_of(db, project.id)}
+    words = projects.asked_words(db, project, run)
+    rows = [row for row in db.scalars(select(Answer).where(Answer.run_id == run.id)) if row.prompt_id in prompts]
+    cited: Dict[str, List[Citation]] = {}
+    for citation in db.scalars(select(Citation).where(Citation.answer_id.in_([row.id for row in rows])).order_by(Citation.id)):
+        cited.setdefault(citation.answer_id, []).append(citation)
+    return [
+        {"row": row, "prompt": prompts[row.prompt_id], "question": words.get(row.prompt_id, (prompts[row.prompt_id].text, ""))[0], "sample": row.sample, "engine": row.engine, "model": row.model, "text": row.text, "searches": row.searches, "citations": [{"url": citation.url, "title": citation.title} for citation in cited.get(row.id, [])]}
+        for row in rows
+    ]
+
+
+# How long a check's calls may stand still before a check left "running" counts as stopped (`resume`)
+STALE = datetime.timedelta(minutes=30)
+
+
+def _stale(db: Any, run: Run) -> bool:
+    """No call of the check planned or finished for `STALE`."""
+    moved = db.scalar(select(func.max(func.coalesce(Slot.finished_at, Slot.created_at))).where(Slot.run_id == run.id))
+    return moved is not None and now() - moved > STALE
+
+
+def resume(run_id: str) -> Optional[str]:
+    """Finishes a check that broke off while asking (`internal`), got no answer at all (`no_answers`) or was stopped with
+    its process (left "running", `_stale`), the audit's backlog of 6 Dec 2026: only its calls that didn't come are asked (its slots still planned, or failed after their
+    tries), each in the words and from the place it was planned with; a call whose answer is saved is never asked again.
+    Then every answer it saved is read, and what follows a check follows (its report sent). Returns the check's status,
+    None for no such check. `python -m app.weekly --resume <run>`."""
+    with SessionLocal() as db:
+        run = db.get(Run, run_id)
+        broken = run is not None and run.status == "failed" and run.error in ("internal", "no_answers")
+        # A check whose process was stopped (the server restarted, the memory ran out) stays "running": resumed once none
+        # of its calls has moved for `STALE`, so a check still asking is never asked twice
+        if run is None or not (broken or (run.status in ("running", "analyzing") and _stale(db, run))):
+            return run.status if run else None
+        project = db.get(Project, run.project_id)
+        brands = brands_of(db, project.id)
+        prompts = {prompt.id: prompt for prompt in prompts_of(db, project.id)}
+        saved = {(row.prompt_id, row.engine, row.sample) for row in db.scalars(select(Answer).where(Answer.run_id == run.id))}
+        waiting = [
+            slot
+            for slot in db.scalars(select(Slot).where(Slot.run_id == run.id, Slot.prompt_group == "discovery", Slot.status.in_(("planned", "failed"))).order_by(Slot.created_at, Slot.id))
+            if slot.prompt_id in prompts and (slot.prompt_id, slot.engine, slot.run_index) not in saved
+        ]
+        # As planned: its words, its language, its city (rows never added to the session)
+        jobs = [
+            (Prompt(id=slot.prompt_id, project_id=project.id, text=slot.question or prompts[slot.prompt_id].text, language=slot.language or prompts[slot.prompt_id].language, location=(slot.location or {}).get("city") or prompts[slot.prompt_id].location), slot.engine, slot.run_index)
+            for slot in waiting
+        ]
+        run.status, run.error = "running", None
+        db.commit()
+        try:
+            log = slots.SlotLog(run_id=run.id, db=db)
+            cost = _collect(db, project, brands, run, jobs, log, slot_ids=[slot.id for slot in waiting], read=False) if jobs else 0.0
+            answers = _saved(db, project, run)
+            run.answered = len(answers)
+            if answers:
+                db.execute(delete(Mention).where(Mention.answer_id.in_([answer["row"].id for answer in answers])))
+                run.status = "analyzing"
+                db.commit()
+                cost += _read(db, project, brands, run, answers, log)
+                run.status, run.error, run.collected_at = "done", None, now()
+            else:
+                run.status, run.error = "failed", "no_answers"
+            run.cost_usd = round((run.cost_usd or 0.0) + cost, 4)
+        except Exception as error:
+            db.rollback()
+            print(f"weekly: check {run_id} not resumed: {error!r}")
             _failed(db, run_id)
         db.commit()
         _after(db, project.id, run_id)
@@ -274,27 +346,29 @@ def _save_answer(db: Any, run: Run, prompt: Prompt, sample: int, answer: Dict[st
     return row
 
 
-def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: List[Tuple[Prompt, str, int]], log: Optional[slots.SlotLog] = None, light: bool = False) -> float:
+def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: List[Tuple[Prompt, str, int]], log: Optional[slots.SlotLog] = None, light: bool = False, slot_ids: Optional[List[str]] = None, read: bool = True) -> float:
     """Asks the jobs, saves each answer under `run` as it comes, then reads them (`_read`). `light` (a rerun,
-    `app/rerun.py`): the answers alone, without the wrong facts and the brand questions. Returns the cost."""
+    `app/rerun.py`): the answers alone, without the wrong facts and the brand questions. `slot_ids` (`resume`): the
+    check's own slots for these jobs, planned before; `read` False: the answers saved and not read. Returns the cost."""
     cost = 0.0
     answers: List[Dict[str, Any]] = []
     country = project.country or DEFAULT_COUNTRY
     # The slot log: every call written before anything is asked, and kept whatever happens to the check after
-    planned = log.plan([{"prompt_id": prompt.id, "question": prompt.text, "language": prompt.language, "prompt_group": "discovery", "engine": engine, "run_index": sample, "location": slots.location(engine, *_place(country, prompt.location), live=True)} for prompt, engine, sample in jobs]) if log else [None] * len(jobs)
+    planned = slot_ids if slot_ids is not None else log.plan([{"prompt_id": prompt.id, "question": prompt.text, "language": prompt.language, "prompt_group": "discovery", "engine": engine, "run_index": sample, "location": slots.location(engine, *_place(country, prompt.location), live=True)} for prompt, engine, sample in jobs]) if log else [None] * len(jobs)
     slot_of = {(prompt.id, engine, sample): slot for (prompt, engine, sample), slot in zip(jobs, planned)}
     # Google's results page around each question searched for its AI Overview, overview or not, its first run's
-    # (5 Dec 2026, the AI Overview advice): kept on the check
-    google_pages: Dict[str, Dict[str, Any]] = {}
+    # (5 Dec 2026, the AI Overview advice): kept on the check as each comes, so a check resumed keeps those it had
+    google_pages: Dict[str, Dict[str, Any]] = dict((run.google or {}).get("questions") or {})
     db.commit()
     with ThreadPoolExecutor(max_workers=5) as pool:
         futures = {pool.submit(_ask, engine, prompt, country): (prompt, engine, sample) for prompt, engine, sample in jobs}
-        for done, future in enumerate(as_completed(futures), start=1):
+        for future in as_completed(futures):
             prompt, engine, sample = futures[future]
             answer, attempts, reason, detail = future.result()
             slot = slot_of[(prompt.id, engine, sample)]
             if answer and answer.get("page") is not None and (prompt.id not in google_pages or sample == 1):
                 google_pages[prompt.id] = {"overview": not engines.no_overview(answer) and bool(answer["text"].strip()), **answer["page"]}
+                run.google = {"collected_at": projects.iso(run.collected_at or now()), "reasked": False, "questions": dict(google_pages)}
             if answer and engines.no_overview(answer):
                 # Google showed no AI Overview for this search: an outcome, paid for, not a failure
                 cost += answer["usd"] or 0.0
@@ -309,15 +383,15 @@ def _collect(db: Any, project: Project, brands: List[Brand], run: Run, jobs: Lis
             elif log:
                 log.close(slot, "failed", attempts=attempts, reason=reason, detail=detail)
             run.answered = len(answers)
-            if done % 5 == 0:
-                if log:
-                    log.flush()
-                db.commit()
+            # Each call's outcome kept the moment it comes, an answer with its cited pages and its slot in one commit (the
+            # audit's backlog, 6 Dec 2026: committed five at a time, a save that failed took the answer before it with it,
+            # paid for and gone)
+            if log:
+                log.flush()
+            db.commit()
     if log:
         log.flush()
-    if google_pages:
-        run.google = {"collected_at": projects.iso(run.collected_at or now()), "reasked": False, "questions": google_pages}
-    if not answers:
+    if not read or not answers:
         return cost
 
     run.status = "analyzing"
@@ -389,6 +463,7 @@ def main() -> None:
     parser.add_argument("--all", action="store_true", help="every paid project, whatever the day")
     parser.add_argument("--runs", type=int, help=f"with --project: each question asked this many times on each assistant (1 to {RUNS_MAX})")
     parser.add_argument("--reread", metavar="RUN", help="a check whose answers were kept when reading them failed: read them again and finish it, nobody asked again")
+    parser.add_argument("--resume", metavar="RUN", help="a check that broke off while asking, or got no answer: ask only the calls that didn't come, then read every answer and finish it")
     chosen = parser.parse_args()
     if chosen.runs is not None and (not chosen.project or not 1 <= chosen.runs <= RUNS_MAX):
         parser.error(f"--runs goes with --project, from 1 to {RUNS_MAX}")
@@ -396,6 +471,10 @@ def main() -> None:
     if chosen.reread:
         status = reread(chosen.reread)
         print(f"check {chosen.reread}: {status or 'no such check'}")
+        return
+    if chosen.resume:
+        status = resume(chosen.resume)
+        print(f"check {chosen.resume}: {status or 'no such check'}")
         return
     today = now().weekday()
     with SessionLocal() as db:

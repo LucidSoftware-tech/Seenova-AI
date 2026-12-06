@@ -109,12 +109,21 @@ export interface StripePage {
 export type RerunBlock = "plan" | "used_today" | "no_assistant";
 
 /** One question of a rerun: its answers then (the last full check) and now, each with those naming the client. */
+/**
+ * A rerun's question beside the full check (6 Dec 2026, the audit's backlog): compared only on the assistants both asked
+ * it on, in the same words, from the same place, the rerun's answer beside the check's first. `text`: as the rerun asked
+ * it; `textBefore`: the check's words when they were others. Not compared (`compared` false, `before` null): `why` says
+ * why, and `now` counts all its answers.
+ */
 export interface RerunQuestion {
   promptId: string;
   text: string;
+  textBefore: string | null;
   language: string;
   now: { answers: number; named: number } | null;
   before: { answers: number; named: number } | null;
+  compared: boolean;
+  why: "engines" | "words" | "place" | null;
 }
 
 /**
@@ -473,6 +482,11 @@ interface ActionBase {
     runs: number;
     /** The answers naming the brand, of the answers to `promptIds`, in each of the two runs: what the report shows each share beside. */
     counts: { before: [number, number]; after: [number, number] };
+    /**
+     * Every question has as many answers in each run, so `counts` read as the shares; false: `before` and `after` count
+     * each question once, and differ from the counts (6 Dec 2026). Absent in sample data.
+     */
+    even?: boolean;
   } | null;
 }
 
@@ -1131,16 +1145,32 @@ export interface WaveChange {
   now: { answers: number; engines: Record<string, number> };
   /** The two were asked alike (the slot log's settings). */
   same_way: boolean;
-  /** The questions asked on the same assistant in both, by assistant, and each check's answers on them. */
-  shared: { questions: number; engines: Record<string, number>; answers: number; answers_before: number; ids: string[] };
   /**
-   * Every tracked brand known to both checks, on the shared answers: its share's move in whole points, signed (the
-   * arrow's way: two checks of different sizes can move their count one way and their share the other), and whether
-   * it is one to tell. `points` is null when a check has nothing to count over.
+   * The questions asked on the same assistant in both, in the same words and from the same place, by assistant, and
+   * each check's answers on them. The audit's backlog (6 Dec 2026): `pairs`, the (question, assistant) pairs compared,
+   * each counted once; `even`, every pair has as many answers in each check, so the counts read as the shares;
+   * `left_out`, this check's answers to questions both asked but in other words or from another place; `unknown_place`,
+   * compared answers whose place one check doesn't record (a check before the slot log).
    */
-  brands: { id: string; name: string; own: boolean; now: number; before: number; points: number | null; material: boolean }[];
+  shared: {
+    questions: number;
+    engines: Record<string, number>;
+    answers: number;
+    answers_before: number;
+    ids: string[];
+    pairs: number;
+    even: boolean;
+    left_out: number;
+    unknown_place: number;
+  };
+  /**
+   * Every tracked brand known to both checks, on the shared answers: its count in each (what came), its share in each
+   * with every question counted once (`share`, `share_before`: whole percents), its move in whole points from those,
+   * signed (the arrow's way), and whether it is one to tell. `points` is null when a check has nothing to count over.
+   */
+  brands: { id: string; name: string; own: boolean; now: number; before: number; share: number | null; share_before: number | null; points: number | null; material: boolean }[];
   /** The sites whose citations moved materially, each over the shared answers that cite a site; `compared` false when one check's cite none. */
-  sites: { cited: number; cited_before: number; compared: boolean; rows: { domain: string; now: number; before: number; points: number }[] };
+  sites: { cited: number; cited_before: number; compared: boolean; rows: { domain: string; now: number; before: number; share: number | null; share_before: number | null; points: number }[] };
   material: { answers: number; points: number };
 }
 
