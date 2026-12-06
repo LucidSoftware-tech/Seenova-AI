@@ -86,8 +86,9 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-sections-4-8`, not committed:** section 4 shows per assistant only what to act
-on, the matching statements folded; section 8 no longer repeats section 6's research ("Done", 6 Dec).
+**The latest work (6 Dec), on the branch `report-sections-4-8`, merged and pushed (frontend only), looked at live:** section 4
+shows per assistant only what to act on, the matching statements folded; section 8 no longer repeats section 6's research
+("Done", 6 Dec).
 
 **The work before it (6 Dec), on the branch `report-languages`, merged, pushed and deployed, every project translated:** the report
 in its reader's language with the quotes set apart and a switch for them, section 4 a block per assistant, one section for
@@ -334,7 +335,8 @@ that is committed.
 ## Done (newest first; the latest of 6 December 2026)
 
 - **Built, waiting for the user's look: section 4 shows what to act on, section 8 no longer repeats section 6 (6 Dec), on
-  the branch `report-sections-4-8`, not committed (frontend only).** Asked "is it better now", I measured the live report
+  the branch `report-sections-4-8`; merged and pushed the same day (the user: "Commit, push, check live"; frontend
+  only).** Asked "is it better now", I measured the live report
   of the user's own platform: section 4 had become its longest section (8,500 px): 129 statements over the four
   assistants, 119 matching the website, the 10 not on it among them, and the "×N" merging promised had merged none (each
   answer words a fact its own way); sections 6 and 8 researched the same lost questions twice (7,000 and 6,500 px). The
@@ -345,8 +347,12 @@ that is committed.
   questions section 6 researches and says "Section 6 already researches 9 questions …: questions 1, 2, …", the section's
   name a link; what is left (questions only the overview lost) keeps its own summary, and a report whose section 6 is
   empty (the test clinic's) shows them all as before. Texts in the three languages, formatted; type check and linter
-  clean. Not looked at in a browser yet: this computer's checks are replays, without brand answers or Google's research.
-  No new variable, no backend change.
+  clean. Looked at on the live report of the user's platform (this computer's checks are replays, without brand answers
+  or Google's research): "All assistants: Differs: 0 · Not on the website: 10 · Matches: 119", ChatGPT 4 rows shown,
+  Gemini 3, Google AI Overview 3, Google AI Mode none (each with its matching ones folded); section 4 8,471 → 2,012 px,
+  section 8 6,509 → 1,498 px (its one line: all 9 questions are section 6's), the page 42,953 → 31,483 px. Seen there and
+  changed: the count "not on the website" read grey like a zero, and stands out now when above 0. No new variable, no
+  backend change.
 
 - **Built, waiting for the user's look: the report's languages, its section on each assistant and one section for the
   questions (6 Dec), on the branch `report-languages`; merged, pushed and deployed the same day, every project
