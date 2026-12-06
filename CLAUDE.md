@@ -86,7 +86,13 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `comparison-recovery`, merged, pushed and deployed, looked at live:** the audit's
+**The latest work (6 Dec), on the branch `resume-reruns-timer`, not committed:** the audit's review of the resume and its
+document on the next check's timer and reruns (`docs/`), checked against the code: a rerun given to `--resume` no longer
+becomes a full check, two resumes of one check no longer both send its report, a rerun left by a restart no longer
+blocks the next; Pro has 3 reruns a week; the bar's timer says what the server says the check is doing, on a phone too
+("Done", 6 Dec).
+
+**The work before it (6 Dec), on the branch `comparison-recovery`, merged, pushed and deployed, looked at live:** the audit's
 backlog, its items 1 and 3:
 one rule for comparing two checks (the same question on the same assistant, in the same words and from the same place,
 each question counted once) in "what changed", the digest, a done action's result and the daily rerun; and every paid
@@ -196,7 +202,8 @@ Nov's first part, Harakatlar, Notoʻgʻri faktlar and Savollar made simple, the 
   templates said). The server at Contabo runs the backend; the frontend talks only to it. Google login comes later.
 - The free first check asks 15 questions on ChatGPT and Gemini both (30 Nov: "increase first result 15 chatgpt, 15
   gemini"; about $1.40). Pro and Enterprise may rerun up to 10 questions once a day (30 Nov, the user's choice of three;
-  a full Pro check is about $6-7, so a daily full rerun would cost about $200 a month).
+  a full Pro check is about $6-7, so a daily full rerun would cost about $200 a month); since 6 Dec Pro three times a
+  week, from Monday 00:00 in Tashkent, usable on one day (the user's "3 a week"), Enterprise still once a day.
 - The prices of 22 Nov ("What the project is", and `PLAN.md`); Standard and Pro are paid through Stripe once its key
   is set, and until then, and for Enterprise, a plan is switched on by hand.
 - The pilot report "is good for now"; its polishing and sending come after the platform's flow is set up.
@@ -367,6 +374,48 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 6 December 2026)
+
+- **Built, waiting for the user's look: the resume kept to weekly checks and to one process, Pro's 3 reruns a week, and the
+  bar's timer from the server (6 Dec), on the branch `resume-reruns-timer`, not committed.** The user: "check updated
+  report". The audit (`docs/`) had a new section on `03ee864` and a new document, "When is my next Seenova check?" Checked
+  against the code, with tests that failed first: (1) holds: a failed rerun's id given to `--resume` was taken for a weekly
+  check, ended `done` (so a full check in the project's history, its ten questions or fewer), its report issued and emailed;
+  (2) holds: taking a check to resume it moved nothing, so a second resume while the first read its answers took it for
+  stopped (its calls an hour old), read it again and sent its report twice. Both only when the team runs `--resume` by
+  hand. Found on the way: a rerun runs in the web process, so a restart left it "running" for ever, the day's rerun used
+  and the Overview asking for it every five seconds. The document's facts hold (one rerun a Tashkent day; on a phone the
+  bar showed neither the countdown nor the trial; at zero it said "Next check is starting" by the browser's clock; right
+  after 06:00 it jumped to the next check day while that morning's check was still asking; two starts at the same moment
+  could both pass); the rest of it is a proposal, with "3 reruns a week for Pro" as a requested change. Asked, the user
+  chose "Fix both + stuck rerun", "3 a week" and "Fix the timer". Built: `--resume` and `--reread` take a weekly check only
+  and take it in one statement (`weekly._claim`, as it was read: its status, error and mark), a check's process marks it
+  alive (`runs.moved_at`, a new column added at start: at its start, a claim, every minute of its reading, `weekly._mark`),
+  and a check counts as stopped only when its calls and its mark have stood still for half an hour (`slots.stopped`); Pro's
+  reruns three a Tashkent week from Monday 00:00, Enterprise and the team's accounts on other plans one a day
+  (`rerun.allowance`, `usage`), counted in the period a rerun was started in, one at a time (409 `rerun_running`), the
+  project's row held while a start is counted, one that failed, got no answer or was left by a stopped process given back,
+  a stopped one ended `stopped` by the next start (`_settle`); `GET /reruns/latest` adds `allowance`, `serverTime` and
+  `schedule` (`projects.schedule`: the next check, and what the one that came due is doing from its row: waiting up to 6
+  hours, collecting with its answers in, reading until its report is issued, ready for 12 hours with its id, delayed for a
+  day when it failed or its process stopped). The bar (`CheckStatus`): the countdown on the server's clock; at zero "Check
+  due · checking…" and the server asked; the due check's state in its place ("Checking now · 12/40", "Reading the
+  answers", "New report ready" linking to its report, "Check delayed"), asked every minute meanwhile, the page read again
+  when a check is seen finishing, each state said once to a screen reader; on a phone too, shorter ("9h 24m", "Checking
+  12/40"), its explanation on a tap; Pro's reruns left on the button ("Rerun 2/3"), and the window says how many are left
+  until when, or why one can't start (one running, the week's used). Texts in the three languages (`Rerun`; `nextNow` and
+  `rerun_used_today` gone). Tests: `pytest` 179 pass (5 new: `tests/test_recovery.py`, 2 failing on the code before,
+  with a takeover once a resume's own process stood still half an hour; `tests/test_rerun.py`'s week, Sunday night, one at
+  a time and a stopped rerun; `tests/test_next_check.py`'s states), `-m page` 24 pass; type check and linter clean; 12,051
+  messages parse. Looked at on this computer (one local project paid on Pro for the look, a second backend with
+  `WEEKLY_RUNS=true`, stand-in checks; all put back after): the bar in English on desktop ("Next check in 9h 24m",
+  "Rerun 3/3"), the window ("3 of 3 reruns left this week, until Monday, December 7, 00:00 Tashkent time"), the week's
+  reruns used ("All 3 reruns of this week are used…"), and collecting, reading, ready and delayed in English on desktop
+  and Russian and Uzbek at 390px, nothing wider than the screen; on a phone the language switch now wraps to a line of its
+  own. Not looked at: "waiting" and "checking…" (they need the clock at a check's time; in the tests). No new variable;
+  one new column. No paid Pro project is on the server, so nobody's reruns change; no other page or plan text speaks of
+  reruns. Not done from the document: a request id on a start (a second press giving back the same rerun), a history of
+  uses with the rule's version, a block of its own on the Overview (the bar shows both on every page), and "delayed" for a
+  check the timer never started (after 6 hours the countdown goes on to the next).
 
 - **Built, waiting for the user's look: one rule for comparing two checks, and a check that broke off resumed (6 Dec), on
   the branch `comparison-recovery`; merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** The user pasted the audit's ordered backlog (`docs/`, updated by its

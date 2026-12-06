@@ -14,13 +14,33 @@ commits each write on a session of its own (a first run, in a thread of the web 
 
 from __future__ import annotations
 
+import datetime
 from typing import Any, Callable, Dict, List, Optional
 
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 
 from . import places
 from .config import settings
 from .db import SessionLocal, Slot, new_id, now
+
+# How long a check asking or reading may stand still (no call planned or finished, no sign of its process) before it
+# counts as stopped: its process gone with a restart or a lack of memory. `weekly.resume` may then take it over, and a
+# rerun stops counting (6 Dec 2026). A live check moves far more often: each call ends within minutes, and its reading
+# marks it every minute
+STALE = datetime.timedelta(minutes=30)
+
+
+def last_moved(db: Any, run: Any) -> Optional[datetime.datetime]:
+    """When a check last moved: its newest call planned or finished, or its process's own mark (`runs.moved_at`)."""
+    called = db.scalar(select(func.max(func.coalesce(Slot.finished_at, Slot.created_at))).where(Slot.run_id == run.id))
+    marks = [moment for moment in (called, run.moved_at) if moment is not None]
+    return max(marks) if marks else None
+
+
+def stopped(db: Any, run: Any) -> bool:
+    """A check whose calls and process haven't moved for `STALE` (one with neither is never taken for stopped)."""
+    moved = last_moved(db, run)
+    return moved is not None and now() - moved > STALE
 
 # A slot's `reason`, as a code the pages put into words (messages: Report.scope.reasons)
 REASONS = (

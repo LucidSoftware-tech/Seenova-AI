@@ -223,7 +223,7 @@ export interface ApiClient {
   openBillingPortal(projectId: string, body: { language: CheckoutRequest["language"] }): Promise<StripePage>;
   /** The newest rerun beside the last full check, and whether one can start now (Pro, once a day: 30 Nov 2026). */
   getLatestRerun(projectId: string): Promise<RerunState>;
-  /** Up to `RerunState.max` questions asked again now: 403 `rerun_plan`, 409 `rerun_used_today`. */
+  /** Up to `RerunState.max` questions asked again now: 403 `rerun_plan`, 409 `rerun_running` or `rerun_used_up`. */
   startRerun(projectId: string, promptIds: string[]): Promise<{ id: string }>;
 }
 
@@ -466,7 +466,7 @@ const mockBridge = (): ApiClient => ({
       startCheckout: () => Promise.reject(new ApiError(503, "billing_unavailable")),
       openBillingPortal: () => Promise.reject(new ApiError(503, "billing_unavailable")),
       // Sample data is never asked again
-      getLatestRerun: () => Promise.resolve({ max: 10, canStart: false, reason: "plan", nextAt: null, rerun: null }),
+      getLatestRerun: () => Promise.resolve({ max: 10, canStart: false, reason: "plan", allowance: null, nextAt: null, serverTime: new Date().toISOString(), schedule: null, rerun: null }),
       startRerun: () => Promise.reject(new ApiError(403, "rerun_plan")),
 });
 

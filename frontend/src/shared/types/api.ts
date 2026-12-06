@@ -105,8 +105,42 @@ export interface StripePage {
   url: string;
 }
 
-/** Why a rerun can't start now: not Pro or Enterprise, used today, no assistant on the server. */
-export type RerunBlock = "plan" | "used_today" | "no_assistant";
+/** Why a rerun can't start now: not Pro or Enterprise, one is running (one at a time), the period's are used, no assistant
+ * on the server. */
+export type RerunBlock = "plan" | "running" | "used_up" | "no_assistant";
+
+/**
+ * How many reruns the project may start, and over what (6 Dec 2026, the user's choice): Pro 3 a week from Monday 00:00 in
+ * Tashkent, Enterprise 1 a Tashkent day. One that failed or got no answer is given back.
+ */
+export interface RerunAllowance {
+  limit: number;
+  used: number;
+  left: number;
+  period: "day" | "week";
+  /** When the period starts again: Tashkent's midnight, Monday's for a week. */
+  resetsAt: string;
+}
+
+/**
+ * What the full check that came due is doing, from its own row on the server, never the browser's clock (6 Dec 2026):
+ * its time came and the timer isn't at it yet, asking (its answers in of all), reading (then the steps after it),
+ * its report published (`runId`), or delayed (it failed or its process stopped: the team finishes it).
+ */
+export interface DueCheck {
+  state: "waiting" | "collecting" | "reading" | "ready" | "delayed";
+  /** When it came due: 06:00 in Tashkent on a check day. */
+  dueAt: string | null;
+  answered?: number;
+  total?: number;
+  runId?: string;
+}
+
+/** A paid project's full checks: the next one's time, and what the one that came due is doing. */
+export interface CheckSchedule {
+  nextAt: string;
+  due: DueCheck | null;
+}
 
 /** One question of a rerun: its answers then (the last full check) and now, each with those naming the client. */
 /**
@@ -127,15 +161,23 @@ export interface RerunQuestion {
 }
 
 /**
- * A rerun (30 Nov 2026, `backend/app/rerun.py`): up to `max` questions asked again now, on Pro and Enterprise once a
- * day. A check of its own that the project's report never counts; the questions' own pages do.
+ * A rerun (30 Nov 2026, `backend/app/rerun.py`): up to `max` questions asked again now, on Pro 3 times a week and on
+ * Enterprise once a day (`allowance`). A check of its own that the project's report never counts; the questions' own
+ * pages do. The same answer carries the full checks' schedule (`schedule`) and the server's time, so the bar's countdown
+ * follows the server's clock (6 Dec 2026).
  */
 export interface RerunState {
   max: number;
   canStart: boolean;
   reason: RerunBlock | null;
-  /** When the next one may start, once today's is used. */
+  /** How many the project may start, and how many are left: null when its plan has none. */
+  allowance: RerunAllowance | null;
+  /** When the next one may start, once the period's are used. */
   nextAt: string | null;
+  /** The server's time when it answered. */
+  serverTime: string;
+  /** Null for a project the timer doesn't check. */
+  schedule: CheckSchedule | null;
   rerun: {
     id: string;
     status: "running" | "analyzing" | "done" | "failed";

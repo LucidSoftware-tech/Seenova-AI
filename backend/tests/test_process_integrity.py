@@ -163,8 +163,9 @@ def test_a_check_that_broke_off_keeps_every_answer_and_resumes_asking_only_what_
         run.status, run.error = "running", None
         db.commit()
         assert weekly.resume(run_id) == "running"
-        # Its process stopped half an hour ago and more: resumed like one that broke off
+        # Its process stopped half an hour ago and more (its calls and its own mark that old): resumed like one that broke off
         db.execute(update(Slot).where(Slot.run_id == run_id).values(created_at=now() - datetime.timedelta(hours=1), finished_at=None))
+        db.execute(update(Run).where(Run.id == run_id).values(moved_at=now() - datetime.timedelta(hours=1)))
         db.commit()
         buyers_before = len(asked)
         assert weekly.resume(run_id) == "done"

@@ -14,6 +14,8 @@
     python -m app.weekly --resume <run>     a check that broke off while asking ("internal") or got no answer
                                             ("no_answers"): only the calls that didn't come asked, as they were
                                             planned, then every answer read and its report sent (6 Dec 2026)
+                                            Both take a weekly check only (never a rerun), and only one process at a
+                                            time: a second one leaves the check to the first
 
     ask                each tracked question to every assistant with a key, `--runs` or `RUN_SAMPLES` times, a few at a
                        time; a question that fails is asked again twice, then left out. Each answer is saved the
@@ -34,14 +36,13 @@ the pages without a paid request.
 from __future__ import annotations
 
 import argparse
-import datetime
 import json
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from . import alerts, billing, delivery, engines, firstrun, fixes, places, projects, slots
 from .config import settings
@@ -134,7 +135,7 @@ def check(project_id: str, runs: Optional[int] = None) -> Optional[str]:
             return None
         brands = brands_of(db, project_id)
         jobs = jobs_of(prompts, asked, runs)
-        run = Run(project_id=project_id, kind="weekly", status="running", total=len(jobs), method={"engine": " + ".join(engines.ENGINE_NAMES[engine] for engine in asked), "model": "", "webSearch": True, "samples": runs}, sources={})
+        run = Run(project_id=project_id, kind="weekly", status="running", total=len(jobs), method={"engine": " + ".join(engines.ENGINE_NAMES[engine] for engine in asked), "model": "", "webSearch": True, "samples": runs}, sources={}, moved_at=now())
         db.add(run)
         db.commit()
         run_id = run.id
@@ -190,16 +191,16 @@ def reread(run_id: str) -> Optional[str]:
     check's status, None for no such check. `python -m app.weekly --reread <run>`."""
     with SessionLocal() as db:
         run = db.get(Run, run_id)
-        if run is None or (run.status, run.error) != ("failed", "unread"):
+        if run is None or run.kind != WEEKLY or (run.status, run.error) != ("failed", "unread"):
             return run.status if run else None
         project = db.get(Project, run.project_id)
         brands = brands_of(db, project.id)
         answers = _saved(db, project, run)
-        if not answers:
+        # Taken in one step: a second `--reread` at the same moment finds it taken and leaves it
+        if not answers or not _claim(db, run, "analyzing"):
             return run.status
         # Nothing of a reading that broke off is kept, but a reading again starts from no businesses named all the same
         db.execute(delete(Mention).where(Mention.answer_id.in_([answer["row"].id for answer in answers])))
-        run.status, run.error = "analyzing", None
         db.commit()
         try:
             cost = _read(db, project, brands, run, answers, slots.SlotLog(run_id=run.id, db=db))
@@ -229,29 +230,51 @@ def _saved(db: Any, project: Project, run: Run) -> List[Dict[str, Any]]:
     ]
 
 
-# How long a check's calls may stand still before a check left "running" counts as stopped (`resume`)
-STALE = datetime.timedelta(minutes=30)
+# The checks `reread` and `resume` finish: a weekly check's, never a rerun's (the audit's review of the resume, 6 Dec 2026:
+# a rerun that broke off, given to `--resume`, ended "done" as a full check, its report issued and emailed). A rerun that
+# failed isn't counted against the project's reruns, so another is started from the Overview
+WEEKLY = "weekly"
+# How long a check left "running" must stand still before `resume` takes it for stopped (`slots.stopped`)
+STALE = slots.STALE
+# How often a check being read marks itself alive (`_mark`)
+MARK_EVERY = 60.0
 
 
-def _stale(db: Any, run: Run) -> bool:
-    """No call of the check planned or finished for `STALE`."""
-    moved = db.scalar(select(func.max(func.coalesce(Slot.finished_at, Slot.created_at))).where(Slot.run_id == run.id))
-    return moved is not None and now() - moved > STALE
+def _claim(db: Any, run: Run, status: str) -> bool:
+    """Takes the check for this process in one statement, as it was read (its status, its error, its process's mark),
+    setting `status` and a fresh mark: a second resume of it at the same moment, or while this one reads its answers, finds
+    it taken and leaves it (the audit's review of the resume, 6 Dec 2026: taking it moved nothing, so a second resume took
+    a check being read for stopped, read it again and sent its report twice). Returns whether this process has it."""
+    seen = Run.moved_at.is_(None) if run.moved_at is None else Run.moved_at == run.moved_at
+    error = Run.error.is_(None) if run.error is None else Run.error == run.error
+    taken = db.execute(update(Run).where(Run.id == run.id, Run.status == run.status, error, seen).values(status=status, error=None, moved_at=now()).execution_options(synchronize_session=False)).rowcount == 1
+    db.commit()
+    db.refresh(run)
+    return taken
+
+
+def _mark(db: Any, run_id: str) -> None:
+    """The check's process says it is alive (`runs.moved_at`). Only where the session has nothing else to commit."""
+    db.execute(update(Run).where(Run.id == run_id).values(moved_at=now()).execution_options(synchronize_session=False))
+    db.commit()
 
 
 def resume(run_id: str) -> Optional[str]:
     """Finishes a check that broke off while asking (`internal`), got no answer at all (`no_answers`) or was stopped with
-    its process (left "running", `_stale`), the audit's backlog of 6 Dec 2026: only its calls that didn't come are asked (its slots still planned, or failed after their
+    its process (left "running", `slots.stopped`), the audit's backlog of 6 Dec 2026: only its calls that didn't come are asked (its slots still planned, or failed after their
     tries), each in the words and from the place it was planned with; a call whose answer is saved is never asked again.
     Then every answer it saved is read, and what follows a check follows (its report sent). Returns the check's status,
     None for no such check. `python -m app.weekly --resume <run>`."""
     with SessionLocal() as db:
         run = db.get(Run, run_id)
-        broken = run is not None and run.status == "failed" and run.error in ("internal", "no_answers")
+        if run is None:
+            return None
+        broken = run.status == "failed" and run.error in ("internal", "no_answers")
         # A check whose process was stopped (the server restarted, the memory ran out) stays "running": resumed once none
-        # of its calls has moved for `STALE`, so a check still asking is never asked twice
-        if run is None or not (broken or (run.status in ("running", "analyzing") and _stale(db, run))):
-            return run.status if run else None
+        # of its calls and nothing of its process has moved for `STALE`, so a check still asking or reading (a resume's
+        # too) is never asked or read twice; and taken in one step, so two resumes at once never both go on
+        if run.kind != WEEKLY or not (broken or (run.status in ("running", "analyzing") and slots.stopped(db, run))) or not _claim(db, run, "running"):
+            return run.status
         project = db.get(Project, run.project_id)
         brands = brands_of(db, project.id)
         prompts = {prompt.id: prompt for prompt in prompts_of(db, project.id)}
@@ -266,8 +289,6 @@ def resume(run_id: str) -> Optional[str]:
             (Prompt(id=slot.prompt_id, project_id=project.id, text=slot.question or prompts[slot.prompt_id].text, language=slot.language or prompts[slot.prompt_id].language, location=(slot.location or {}).get("city") or prompts[slot.prompt_id].location), slot.engine, slot.run_index)
             for slot in waiting
         ]
-        run.status, run.error = "running", None
-        db.commit()
         try:
             log = slots.SlotLog(run_id=run.id, db=db)
             cost = _collect(db, project, brands, run, jobs, log, slot_ids=[slot.id for slot in waiting], read=False) if jobs else 0.0
@@ -407,10 +428,17 @@ def _read(db: Any, project: Project, brands: List[Brand], run: Run, answers: Lis
     staying saved for `reread`. Returns the cost."""
     cost = 0.0
     client = next(brand for brand in brands if brand.own)
+    # Its process marks it alive as it reads (every caller has just committed, so the mark commits nothing else): a resume
+    # never takes a check being read for stopped
+    _mark(db, run.id)
+    marked = time.monotonic()
     with ThreadPoolExecutor(max_workers=6) as pool:
         for answer, (read, usd) in zip(answers, pool.map(lambda answer: engines.read_again(READ_RULES, f"Question: {answer['question']}\n\nAnswer:\n{answer['text']}", "answer_reading", READ_SCHEMA), answers)):
             answer["businesses"] = read["businesses"]
             cost += usd
+            if time.monotonic() - marked > MARK_EVERY:
+                _mark(db, run.id)
+                marked = time.monotonic()
 
     # One name for each business; the tracked brands' names go in, so their spellings gather under them
     seen = sorted({business["name"].strip() for answer in answers for business in answer["businesses"] if business["name"].strip()} | {brand.name for brand in brands})
@@ -468,14 +496,14 @@ def main() -> None:
     if chosen.runs is not None and (not chosen.project or not 1 <= chosen.runs <= RUNS_MAX):
         parser.error(f"--runs goes with --project, from 1 to {RUNS_MAX}")
     create_tables()
-    if chosen.reread:
-        status = reread(chosen.reread)
-        print(f"check {chosen.reread}: {status or 'no such check'}")
-        return
-    if chosen.resume:
-        status = resume(chosen.resume)
-        print(f"check {chosen.resume}: {status or 'no such check'}")
-        return
+    for given, finish in ((chosen.reread, reread), (chosen.resume, resume)):
+        if given:
+            status = finish(given)
+            with SessionLocal() as db:
+                run = db.get(Run, given)
+            rerun_note = " (a rerun, not a weekly check: nothing done; one that failed isn't counted, so the owner starts another from the Overview)" if run is not None and run.kind != WEEKLY else ""
+            print(f"check {given}: {status or 'no such check'}{rerun_note}")
+            return
     today = now().weekday()
     with SessionLocal() as db:
         # A project paying through Stripe is read again from Stripe first (`billing.refresh`): a missed webhook must

@@ -3,7 +3,11 @@ it available for pro users daily one rerun"; asked, they chose one rerun a day o
 each, since a full Pro check is about $6-7).
 
 Who: a project on Pro or Enterprise that is paid, and the team's own accounts (`TEAM_EMAILS`), whatever the plan.
-How often: once a day a project, the day as in Tashkent; a rerun that got no answer doesn't count.
+How often (`allowance`): Pro three a week, the week from Monday 00:00 in Tashkent, all three on one day if the owner
+likes (the user's choice of 6 Dec 2026, after the review of the next check's timer, `docs/`); Enterprise and the team's
+accounts on other plans once a Tashkent day, as since 30 Nov. Counted per project, shared by its members, in the period a
+rerun was started in; one at a time. A rerun counts while it asks and reads and once it has answers: one that failed, got
+no answer, or was left by a process that stopped (the server restarted: `slots.stopped`) is given back.
 
 A rerun is a check of its own (`runs.kind` "rerun") that ends as `rerun_done`, never `done`: the report, the
 data object, the digest, the actions and the emails go on counting the full checks alone, so ten questions never
@@ -33,8 +37,16 @@ RERUN_PLANS = ("business", "agency")
 KIND = "rerun"
 # Its own end, so every query for the full checks (`status == "done"`) leaves it out
 DONE = "rerun_done"
+# Asking or reading
+ACTIVE = ("running", "analyzing")
+# Why a rerun left "running" by a process that stopped ended (`_settle`)
+STOPPED = "stopped"
 # The day a rerun is counted in: Tashkent's (UTC+5, no summer time)
 DAY_OFFSET = datetime.timedelta(hours=5)
+# How many reruns a project may start, and in what (the user's choices: one a Tashkent day, 30 Nov 2026; Pro three a
+# Tashkent week, from Monday 00:00, 6 Dec 2026)
+ALLOWANCES: Dict[str, Tuple[int, str]] = {"business": (3, "week")}
+DAILY = (1, "day")
 
 
 def _is_team(user: Optional[User]) -> bool:
@@ -47,11 +59,50 @@ def _day_start(moment: datetime.datetime) -> datetime.datetime:
     return local.replace(hour=0, minute=0, second=0, microsecond=0) - DAY_OFFSET
 
 
-def _today(db: Any, project: Project) -> Optional[Run]:
-    """This Tashkent day's rerun that counts: one running, or one that got answers."""
-    since = _day_start(now())
-    runs = db.scalars(select(Run).where(Run.project_id == project.id, Run.kind == KIND, Run.collected_at >= since).order_by(Run.collected_at.desc()))
-    return next((run for run in runs if run.status in ("running", "analyzing", DONE) and (run.status != DONE or run.answered > 0)), None)
+def allowance(project: Project) -> Tuple[int, str]:
+    """How many reruns the project may start, and over what: (3, "week") on Pro, (1, "day") otherwise."""
+    return ALLOWANCES.get(project.plan, DAILY)
+
+
+def _period_start(moment: datetime.datetime, period: str) -> datetime.datetime:
+    """The start (UTC) of the Tashkent day, or week from Monday, `moment` (UTC) falls in."""
+    day = _day_start(moment)
+    return day - datetime.timedelta(days=(moment + DAY_OFFSET).weekday()) if period == "week" else day
+
+
+def _alive(db: Any, run: Run) -> bool:
+    """Asking or reading, its process not stopped."""
+    return run.status in ACTIVE and not slots.stopped(db, run)
+
+
+def _counted(db: Any, project: Project, since: datetime.datetime) -> List[Run]:
+    """The reruns started since `since` that count: one asking or reading, or one that got answers. A rerun is counted in
+    the period it was started in (`collected_at`, its start): one that ends past the reset counts in the period before."""
+    runs = db.scalars(select(Run).where(Run.project_id == project.id, Run.kind == KIND, Run.collected_at >= since))
+    return [run for run in runs if (run.status == DONE and run.answered > 0) or _alive(db, run)]
+
+
+def _active(db: Any, project: Project) -> Optional[Run]:
+    """The project's rerun asking or reading now, if any: one at a time."""
+    return next((run for run in db.scalars(select(Run).where(Run.project_id == project.id, Run.kind == KIND, Run.status.in_(ACTIVE))) if not slots.stopped(db, run)), None)
+
+
+def _settle(db: Any, project: Project) -> None:
+    """A rerun left asking or reading by a process that stopped (it runs in the web process: a restart ends it) ends as
+    failed: it no longer stops the next one, nor keeps the Overview waiting for it (6 Dec 2026). The caller commits."""
+    for run in db.scalars(select(Run).where(Run.project_id == project.id, Run.kind == KIND, Run.status.in_(ACTIVE))):
+        if slots.stopped(db, run):
+            run.status, run.error = "failed", STOPPED
+
+
+def usage(db: Any, project: Project) -> Dict[str, Any]:
+    """The project's reruns in this period: how many it may start, how many count, how many are left and when the
+    period starts again (Tashkent's midnight, Monday's for a week)."""
+    limit, period = allowance(project)
+    start = _period_start(now(), period)
+    used = len(_counted(db, project, start))
+    resets = start + datetime.timedelta(days=7 if period == "week" else 1)
+    return {"limit": limit, "used": used, "left": max(0, limit - used), "period": period, "resetsAt": iso(resets)}
 
 
 def allowed(project: Project, user: Optional[User]) -> Optional[str]:
@@ -87,16 +138,23 @@ def _counts(answers: List[Dict[str, Any]]) -> Dict[str, int]:
 
 
 def latest(db: Any, project: Project, user: Optional[User]) -> Dict[str, Any]:
-    """The newest rerun with each question beside the last full check, and whether one can be started now."""
+    """The newest rerun with each question beside the last full check; whether one can be started now and how many are
+    left; and the full checks' schedule with what the one due is doing (`projects.schedule`), every state from the rows,
+    with the server's time, so the bar never goes by the browser's clock (the next check's review, 6 Dec 2026)."""
     reason = allowed(project, user)
-    today = _today(db, project)
+    use = usage(db, project) if reason != "plan" else None
+    active = _active(db, project)
+    block = reason or ("running" if active is not None else "used_up" if use and use["left"] == 0 else None)
     run = db.scalar(select(Run).where(Run.project_id == project.id, Run.kind == KIND).order_by(Run.collected_at.desc()).limit(1))
     body: Dict[str, Any] = {
         "max": RERUN_MAX,
-        "canStart": reason is None and today is None,
-        "reason": reason or ("used_today" if today is not None else None),
-        # When the next one may start: tomorrow in Tashkent, once today's is used
-        "nextAt": iso(_day_start(now()) + datetime.timedelta(days=1)) if today is not None else None,
+        "canStart": block is None,
+        "reason": block,
+        "allowance": use,
+        # When the next one may start, once the period's are used: its reset
+        "nextAt": use["resetsAt"] if use and block == "used_up" else None,
+        "serverTime": iso(now()),
+        "schedule": projects.schedule(db, project),
         "rerun": None,
     }
     if run is None:
@@ -137,7 +195,8 @@ def latest(db: Any, project: Project, user: Optional[User]) -> Dict[str, Any]:
 
     body["rerun"] = {
         "id": run.id,
-        "status": {DONE: "done"}.get(run.status, run.status),
+        # One whose process stopped is failed, though nobody has started another to write it so (`_settle`)
+        "status": "failed" if run.status in ACTIVE and not _alive(db, run) else {DONE: "done"}.get(run.status, run.status),
         "answered": run.answered,
         "total": run.total,
         "collectedAt": iso(run.collected_at),
@@ -149,12 +208,20 @@ def latest(db: Any, project: Project, user: Optional[User]) -> Dict[str, Any]:
 
 
 def start(db: Any, project: Project, user: User, prompt_ids: Any) -> str:
-    """Starts a rerun of these questions (tracked ones of the project, at most `RERUN_MAX`) and returns its id."""
+    """Starts a rerun of these questions (tracked ones of the project, at most `RERUN_MAX`) and returns its id: 403
+    `rerun_plan` or `rerun_no_assistant`, 409 `rerun_running` (one at a time) or `rerun_used_up` (none left this period),
+    422 `rerun_questions`."""
     reason = allowed(project, user)
     if reason:
         raise ProjectError(403, f"rerun_{reason}")
-    if _today(db, project) is not None:
-        raise ProjectError(409, "rerun_used_today")
+    # The project's row held until the request commits: two starts at the same moment (two members, two tabs) are
+    # counted one after the other, so the last rerun of a period is never taken twice
+    db.execute(select(Project.id).where(Project.id == project.id).with_for_update())
+    _settle(db, project)
+    if _active(db, project) is not None:
+        raise ProjectError(409, "rerun_running")
+    if usage(db, project)["left"] <= 0:
+        raise ProjectError(409, "rerun_used_up")
     tracked = {prompt.id: prompt for prompt in prompts_of(db, project.id) if prompt.archived_at is None}
     chosen = list(dict.fromkeys(str(value) for value in prompt_ids)) if isinstance(prompt_ids, list) else []
     if not chosen or len(chosen) > RERUN_MAX or any(prompt_id not in tracked for prompt_id in chosen):
@@ -168,6 +235,9 @@ def start(db: Any, project: Project, user: User, prompt_ids: Any) -> str:
         total=len(jobs) or len(chosen),
         method={"engine": " + ".join(engines.ENGINE_NAMES[engine] for engine in asked), "engines": asked, "model": "", "webSearch": True, "samples": 1, "promptIds": chosen},
         sources={},
+        # Its start: the period it is counted in
+        collected_at=now(),
+        moved_at=now(),
     )
     db.add(run)
     db.flush()
@@ -201,7 +271,8 @@ def _work(project_id: str, run_id: str, chosen: List[str]) -> None:
                 cost = weekly._collect(db, project, brands_of(db, project_id), run, jobs, slots.SlotLog(run_id=run_id, db=db), light=True)
             run.status = DONE if run.answered else "failed"
             run.error = None if run.answered else "no_answers"
-            run.cost_usd, run.collected_at = round(cost, 4), now()
+            # Its `collected_at` stays its start: the period it is counted in, whenever it ends
+            run.cost_usd = round(cost, 4)
         except Exception as error:  # a rerun must never stay "running" for ever
             db.rollback()
             print(f"rerun: project {project_id} failed: {error!r}")

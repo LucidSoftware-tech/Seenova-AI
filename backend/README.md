@@ -83,7 +83,7 @@ server, an assistant or an inbox.
 | `GET /projects/{id}/reports/{runId}/pdf` `?lang=` | The run's report as a PDF (503 when no browser is installed) |
 | `GET /projects/{id}/waves/{runId}` | A check's data object and its metrics (report spec §10; `runId` `latest` is the newest finished check), read by the report's link like the report: `{wave, metrics}`. Since 21 Nov 2026 the report's scope card and its counts read it (no 0–100 score); see "The slot log and the data object" |
 | `GET /projects/{id}/actions` | The recommended fixes, each with its proof once done (read without login, like the report) |
-| `GET /projects/{id}/reruns/latest`, `POST /projects/{id}/reruns` `{promptIds}` | The rerun (30 Nov 2026, "The rerun" below): the newest one beside the last full check and whether one can start; up to 10 questions asked again now (202), Pro and Enterprise once a Tashkent day (403 `rerun_plan`, 409 `rerun_used_today`, 422 `rerun_questions`) |
+| `GET /projects/{id}/reruns/latest`, `POST /projects/{id}/reruns` `{promptIds}` | The rerun (30 Nov 2026, "The rerun" below): the newest one beside the last full check, whether one can start and how many are left (`allowance`), and the full checks' schedule with what the one due is doing (`schedule`, `serverTime`); up to 10 questions asked again now (202), Pro 3 a Tashkent week and Enterprise once a Tashkent day, one at a time (403 `rerun_plan`, 409 `rerun_running` or `rerun_used_up`, 422 `rerun_questions`) |
 | `PATCH /projects/{id}/actions/{actionId}`, `PATCH /projects/{id}/actions`, `POST /projects/{id}/actions` | An action's status and ticked steps; one status for several; "Add a page" (a page of the client's to rework) |
 | `GET /projects/{id}/prompt-suggestions`, `GET /members` | Empty or default answers, so those pages open on a real project; nothing is kept for them yet |
 | `GET /runs/{id}/progress` | A run's progress (a project's first check is done when the project is made) |
@@ -190,8 +190,15 @@ took the answer before it with it, 5 answers kept of 6 paid for). A check that b
 that got no answer, "no_answers"), and the alert gives `python -m app.weekly --resume <run>`: only its calls that didn't
 come (their slots still planned, or failed after their tries) are asked, each in the words and from the city it was
 planned with, never one whose answer is saved; then every answer it saved is read and its report sent. It takes too a
-check left "running" when its process stopped (a restart, the memory run out), once none of its calls has moved for half
-an hour (`STALE`), so a check still asking is never asked twice. The free check
+check left "running" when its process stopped (a restart, the memory run out), once none of its calls and nothing of its
+process has moved for half an hour (`slots.STALE`), so a check still asking is never asked twice. Since the audit's review
+of the resume (6 Dec 2026): `--resume` and `--reread` take a weekly check only, never a rerun (a rerun that broke off,
+given to `--resume`, ended "done" as a full check, its report issued and emailed; a rerun that failed isn't counted, so
+the owner starts another), and each takes the check in one statement (`weekly._claim`: as it was read, its status, error
+and mark) and marks it alive while it reads its answers, every minute (`runs.moved_at`, a column added at start;
+`weekly._mark`), so a second resume of it at the same time, or while the first reads, leaves it alone (before, taking it
+moved nothing: a second resume took a check being read for stopped, read it again and sent its report twice); one whose
+own process stopped is taken over after half an hour. Tests: `tests/test_recovery.py`. The free check
 reads its answers the same way, asked again after a pause. With
 `FIRST_RUN_REPLAY=true` it asks nobody and saves the project's latest check again as a new one: that is how it was first
 tried. On the server
@@ -602,14 +609,26 @@ a rank past it reads "not in the first 10" (`depth`). Tests: `tests/test_overvie
 **The rerun** (30 Nov 2026, `app/rerun.py`; the user: "make it available for pro users daily one rerun"; asked, they
 chose one a day of up to 10 questions, about $1.30 each, since a full Pro check is about $6-7). A project on Pro or
 Enterprise that is paid, and the team's accounts (`TEAM_EMAILS`) on any of theirs, may ask up to `RERUN_MAX` (10) of
-its tracked questions again now, on every assistant, once a Tashkent day (a rerun that got no answer doesn't count).
+its tracked questions again now, on every assistant. How often (`allowance`, `usage`): Pro 3 a week, the week from
+Monday 00:00 in Tashkent, all three on one day if the owner likes (the user's choice of 6 Dec 2026, after the review of
+the next check's timer); Enterprise and the team's accounts on other plans once a Tashkent day. Counted per project, in
+the period it was started in (its `collected_at` stays its start, so one started on Sunday night and ending on Monday
+counts in the week before), one at a time (409 `rerun_running`), the project's row held while a start is counted (two
+starts at the same moment never take the last one twice); one that failed, got no answer or was left by a process that
+stopped doesn't count. A rerun runs in the web process, so a restart used to leave it "running" for ever (the day's rerun
+used, the Overview asking every five seconds): one that hasn't moved for half an hour reads as failed and the next start
+ends it as `stopped` (`_settle`). `latest` also gives the full checks' schedule (`projects.schedule`): the next check's
+time, and what the one that came due is doing, from its own row: `waiting` (its time came, up to 6 hours, the timer asks
+the due projects one after another), `collecting` (its answers in of all), `reading` (then the steps after it, until its
+report is issued or an hour has passed), `ready` (for 12 hours, with its id) or `delayed` (it failed, or its process
+stopped, for a day), with the server's time, so the bar never goes by the browser's clock.
 It is a check of its own (`runs.kind` "rerun") that ends as `rerun_done`, never `done`, so every query for the full
 checks leaves it out: the report, the data object, the digest, the actions, the emails and the admin's costs go on
 counting full checks alone. One question's own report counts it (`projects._checks(reruns=True)`), so the question's
 page shows its newest answers; `latest` puts each question beside the last full check ("named / answers"), which the
 Overview shows. Only the answers are asked and read (`weekly._collect(light=True)`): no brand questions, wrong facts,
-research or briefs. With `FIRST_RUN_REPLAY=true` it saves the chosen questions' latest answers again. Test:
-`tests/test_rerun.py`.
+research or briefs. With `FIRST_RUN_REPLAY=true` it saves the chosen questions' latest answers again. Tests:
+`tests/test_rerun.py`, `tests/test_next_check.py`.
 
 **Paying with Stripe** (22 Nov 2026, `app/billing.py`; the user has a Stripe account; its Standard and Pro monthly
 prices were made by hand in Stripe's dashboard the same day and are taken by `setup --use start:month=price_…
