@@ -156,7 +156,11 @@ export interface ApiClient {
   getFreeSnapshot(firstRunId: string, lang: string): Promise<SnapshotResponse>;
   getReportSettings(projectId: string): Promise<ReportSettings>;
   updateReportSettings(projectId: string, body: UpdateReportSettingsRequest): Promise<ReportSettings>;
-  getActions(projectId: string): Promise<Action[]>;
+  /**
+   * The plan. `runId`: as that check's report was issued, which a report of a check reads (6 Dec 2026: an earlier
+   * report showed today's plan); without it the plan as it stands, which the app's pages read.
+   */
+  getActions(projectId: string, runId?: string): Promise<Action[]>;
   updateAction(projectId: string, actionId: string, body: UpdateActionRequest): Promise<Action>;
   /** One status for several actions: accept all, decline all, the rows picked. */
   updateActions(projectId: string, body: UpdateActionsRequest): Promise<Action[]>;
@@ -309,7 +313,7 @@ const httpApi: ApiClient = {
   getFreeSnapshot: (firstRunId, lang) => request(`/snapshots/${id(firstRunId)}?lang=${encodeURIComponent(lang)}`),
   getReportSettings: (projectId) => request(`/projects/${id(projectId)}/report-settings`),
   updateReportSettings: (projectId, body) => send("PATCH", `/projects/${id(projectId)}/report-settings`, body),
-  getActions: (projectId) => request(`/projects/${id(projectId)}/actions`),
+  getActions: (projectId, runId) => request(`/projects/${id(projectId)}/actions${runId ? `?run=${encodeURIComponent(runId)}` : ""}`),
   updateAction: (projectId, actionId, body) =>
     send("PATCH", `/projects/${id(projectId)}/actions/${id(actionId)}`, body),
   updateActions: (projectId, body) => send("PATCH", `/projects/${id(projectId)}/actions`, body),
@@ -421,7 +425,7 @@ const mockBridge = (): ApiClient => ({
       getFreeSnapshot: (firstRunId, lang) => mocks().then((m) => unwrap(m.getFreeSnapshot(firstRunId, lang))),
       getReportSettings: (projectId) => mocks().then((m) => unwrap(m.getReportSettings(projectId))),
       updateReportSettings: (projectId, body) => mocks().then((m) => unwrap(m.updateReportSettings(projectId, body))),
-      getActions: (projectId) => mocks().then((m) => unwrap(m.getActions(projectId))),
+      getActions: (projectId, runId) => mocks().then((m) => unwrap(m.getActions(projectId, runId))),
       updateAction: (projectId, actionId, body) =>
         mocks().then((m) => unwrap(m.updateAction(projectId, actionId, body))),
       updateActions: (projectId, body) => mocks().then((m) => unwrap(m.updateActions(projectId, body))),

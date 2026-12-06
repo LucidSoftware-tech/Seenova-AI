@@ -334,6 +334,39 @@ def test_a_fact_check_that_failed_reads_as_not_checked(db: Any, site: Any, basel
 
 
 @page
+def test_a_checks_report_shows_what_it_was_issued_with(db: Any, site: Any, baseline: Dict[str, Any]) -> None:
+    """The audit's last finding (6 Dec 2026): a check's report read the plan and the competitors as they stand, so it
+    changed after it was sent. Issued with one action to do and its competitor, then the action done, another added and
+    the competitor removed: the report shows the plan and the competitor it was issued with, and says when."""
+    import empty_check
+    from sqlalchemy import select
+
+    from app import fixes, projects
+    from app.db import Action, Project, Run, now
+
+    project_id = empty_check.make(db, baseline["tables"]["projects"][0]["user_id"])
+    try:
+        project = db.get(Project, project_id)
+        db.add(Action(project_id=project_id, key="technical:no_faq", kind="technical", details={"check": "no_faq"}, impact="low"))
+        db.flush()
+        fixes.issue(db, project, db.scalar(select(Run).where(Run.project_id == project_id)))
+        db.commit()
+        done = db.scalar(select(Action).where(Action.project_id == project_id))
+        done.status, done.done_at = "done", now()
+        db.add(Action(project_id=project_id, key="technical:no_sitemap", kind="technical", details={"check": "no_sitemap"}, impact="low"))
+        projects.remove_competitor(db, project, next(brand.id for brand in projects.brands_of(db, project_id) if not brand.own))
+        db.commit()
+        # The plan as it stands has both, the first done
+        assert sorted(action["status"] for action in fixes.listed(db, project)) == ["done", "new"]
+        shown = site.page(f"/en/projects/{project_id}/report")
+        assert "0 of 1 actions done" in shown.text and "1 of 2 actions done" not in shown.text
+        assert "The plan as it stood on " in shown.text
+        assert "Other Co" in shown.text
+    finally:
+        empty_check.remove(db, project_id)
+
+
+@page
 def test_the_pdf_numbers_its_sections_without_gaps(site: Any, baseline: Dict[str, Any], tmp_path: Any) -> None:
     """The printed report (0.9 checks the paper too): its section titles, written in capitals, run 1, 2, 3...
     without a gap, read from the PDF Chrome prints of the report's page."""

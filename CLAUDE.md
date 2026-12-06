@@ -86,7 +86,11 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `process-integrity`, merged, pushed and deployed, looked at live:** the audit's second review (`docs/`, updated by
+**The latest work (6 Dec), on the branch `report-issued`, not committed:** each check's report kept as it was issued, the
+audit's last open finding: its competitors, questions, wrong facts and plan stay as they stood once its plan was made
+("Done", 6 Dec).
+
+**The work before it (6 Dec), on the branch `process-integrity`, merged, pushed and deployed, looked at live:** the audit's second review (`docs/`, updated by
 its author the same day) checked against the code and the live data, its four failures in how a check runs and its
 reworded-question point reproduced by tests that failed first, and fixed ("Done", 6 Dec).
 
@@ -357,6 +361,33 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 6 December 2026)
+
+- **Built, waiting for the user's look: each check's report kept as it was issued (6 Dec), on the branch `report-issued`,
+  not committed.** After "what is next" the user chose "Freeze each report", the audit's last open finding ("A dated report
+  can still use today's tracked roster or action list"). Reproduced first on the code before, on the baseline: a
+  competitor removed after the check left its report and its data object (6 brands, then 5); one added later, a name its
+  answers hold, was counted in it (named in 8 of its 15 answers); a question moved to another topic showed there; a wrong
+  fact found again a week later left it (only the facts whose last check it was were read); and its plan was always
+  today's (the report's page read the plan as it stands). Built: the last step after a check (`fixes.after_check`, once its
+  plan is made) issues its report (`fixes.issue`; the column `runs.issued`, added at start: the tracked brands, every
+  question with its words and topic, the wrong facts it found, the plan with each action's status and what it changed);
+  every report of the check reads them there (`projects.view_of`): its own report, its data object and the comparison with
+  the check before (read with this check's brands), the digest, the Free Snapshot, the email, and its plan (`GET
+  /projects/{id}/actions?run=`, which the report's page and a report in Hisobotlar ask for); the plan's section says "The
+  plan as it stood on <date>" (`Report.issuedAt`, `Report.actions.asOf`, three languages). The app's pages, the Actions
+  page and Hisobotlar's register read the project as it is now. A wrong fact counts for every check from its first finding
+  to its last. A competitor no longer tracked keeps its row (`brands.removed_at`, added at start) and its answers their
+  link to it, so a report issued while it was tracked still counts it; tracked again, it comes back with its answers; one
+  added later shows in the app's pages at once and never in a report issued without it. The team's commands that revise
+  the latest check (`classify`, `audit`, `research`, `google`, `website`, `recheck`, `after`, `brandview`, `briefs`) issue
+  its report again; `python -m app.admin issue all` keeps the checks made before as their reports now read (to run once
+  after the deploy, free), `issue <project>` issues the latest again. Not kept: the sites' types, the translations, the
+  project's own texts, which stay live. Seen and fixed on the way: a Russian line ended "г.." (the long date already ends
+  in "г."), the new note and "what changed"'s "Сравнение с проверкой от {date}". Tests: `pytest` 167 pass (5 new,
+  `tests/test_issued_reports.py`, each failing on the code before), `-m page` 23 pass (1 new, failing with the frontend
+  before); type check and linter clean; 11,934 messages parse. Looked at on this computer (its local checks issued by
+  `issue all`): an earlier check's report with "The plan as it stood on December 6, 2026." in English on desktop, Uzbek and
+  Russian at 390px, nothing wider than the screen. No new variable; two new columns, added at start. Not deployed.
 
 - **Built, waiting for the user's look: the audit's second review checked and made true (6 Dec), on the branch
   `process-integrity`; merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** The user: "The md file seenova-report-audit.md is updated look at it". Its new

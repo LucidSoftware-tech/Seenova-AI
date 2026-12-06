@@ -47,6 +47,16 @@ The website's audit and the actions (23 Nov 2026: the SEO audit's checks came af
                                                              its reader's language (6 Dec 2026; the reading model, about
                                                              a cent a project); a check does it by itself after
 
+A check's report as it was issued (6 Dec 2026, `fixes.issue`): a check keeps its tracked competitors, questions, wrong
+facts and plan once its plan is made, and every report of it reads them there. Each command above that changes the
+latest check (classify, audit, research, google, website, recheck, after, brandview, briefs) reads the project as it
+now stands and issues that report again:
+
+    python -m app.admin issue all                            every finished check with nothing kept yet (those made before
+                                                             6 Dec 2026) kept as its report now reads (free)
+    python -m app.admin issue <project id>                   the latest check's report issued again as the project now
+                                                             stands: its competitors, questions and plan (free)
+
 The admin page (25 Nov 2026, `app/superadmin.py`):
 
     python -m app.admin password                             asks for its password twice (not shown) and prints the
@@ -86,6 +96,32 @@ def _latest(db: Any, project: Project) -> Optional[Run]:
     return db.scalar(select(Run).where(Run.project_id == project.id, Run.status == "done").order_by(Run.collected_at.desc()).limit(1))
 
 
+# The commands that revise the latest check: its report is read as the project now stands while they work, then issued
+# again (`fixes.issue`), so what they change reaches it
+REVISING = ("classify", "audit", "research", "google", "website", "recheck", "after", "brandview", "briefs")
+
+
+def _thaw(project_id: str) -> Optional[str]:
+    """The project's latest check read as the project stands (its issued report put aside); its id, None for none."""
+    with SessionLocal() as db:
+        project = db.get(Project, project_id)
+        run = _latest(db, project) if project else None
+        if run is None:
+            return None
+        run.issued = None
+        db.commit()
+        return run.id
+
+
+def _reissue(project_id: str, run_id: str) -> None:
+    with SessionLocal() as db:
+        project, run = db.get(Project, project_id), db.get(Run, run_id)
+        if project and run and run.status == "done":
+            fixes.issue(db, project, run)
+            db.commit()
+    cache.touch(project_id)
+
+
 def _password_line() -> str:
     """The admin page's password, typed twice and never shown, as the line the server's `.env` keeps: its hash only."""
     import getpass
@@ -103,6 +139,16 @@ def main(arguments: list) -> None:
         print(_password_line())
         return
     create_tables()
+    thawed = _thaw(arguments[1]) if len(arguments) == 2 and arguments[0] in REVISING else None
+    try:
+        _commands(arguments)
+    finally:
+        # Issued again even when the command stopped: the report reads what the check now holds
+        if thawed:
+            _reissue(arguments[1], thawed)
+
+
+def _commands(arguments: list) -> None:
     with SessionLocal() as db:
         if arguments[:1] == ["list"]:
             for project in db.scalars(select(Project).order_by(Project.created_at)):
@@ -292,6 +338,27 @@ def main(arguments: list) -> None:
                 left = translate.missing(project, translate.texts_of(db, project))
                 print(f"{project.id}: {len(project.translations or {})} texts in three languages, {len(left)} not; ${usd:.4f}")
             print(f"${total:.4f} in all")
+        elif arguments[:1] == ["issue"] and len(arguments) == 2:
+            if arguments[1] == "all":
+                kept = 0
+                for project in db.scalars(select(Project).order_by(Project.created_at)):
+                    for run in db.scalars(select(Run).where(Run.project_id == project.id, Run.status == "done").order_by(Run.collected_at)):
+                        if not isinstance(run.issued, dict):
+                            fixes.issue(db, project, run)
+                            kept += 1
+                    db.commit()
+                    cache.touch(project.id)
+                print(f"{kept} checks' reports kept as they now read")
+            else:
+                project = db.get(Project, arguments[1])
+                run = _latest(db, project) if project else None
+                if run is None:
+                    sys.exit("No such project, or no check yet")
+                fixes.issue(db, project, run)
+                db.commit()
+                cache.touch(project.id)
+                kept = run.issued
+                print(f"{project.id}: the report of {run.collected_at:%d %b %Y} issued again: {len(kept['brands']) - 1} competitors, {len(kept['prompts'])} questions, {len(kept['wrongFacts'])} wrong facts, {len(kept['actions'])} actions")
         elif arguments == ["unlock"]:
             gone = db.execute(delete(LimitHit).where(LimitHit.kind == superadmin.FAIL)).rowcount
             db.commit()

@@ -371,13 +371,29 @@ def plan_order(action: Action) -> Tuple[int, int, Any]:
     return (0 if blocking else 1, IMPACTS.index(action.impact) if action.impact in IMPACTS else 1, action.created_at)
 
 
-def listed(db: Db, project: Project) -> List[Dict[str, Any]]:
+def listed(db: Db, project: Project, run_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """The plan: as the check `run_id`'s report was issued (`issue`), else as it stands, which the app's pages read."""
+    if run_id is not None:
+        run = db.get(Run, run_id)
+        if run is None or run.project_id != project.id:
+            raise projects.ProjectError(404, "run_not_found")
+        if isinstance(run.issued, dict) and isinstance(run.issued.get("actions"), list):
+            return run.issued["actions"]
     runs = list(db.scalars(select(Run).where(Run.project_id == project.id, Run.status == "done").order_by(Run.collected_at)))
     brands = projects.brands_of(db, project.id)
     client = next(brand for brand in brands if brand.own)
     actions = _allowed_now(db, project, list(db.scalars(select(Action).where(Action.project_id == project.id))), brands)
     actions.sort(key=plan_order)
     return [action_json(db, project, action, runs, client) for action in actions]
+
+
+def issue(db: Db, project: Project, run: Run) -> None:
+    """The check's report issued as it stands now (the audit's last finding, 6 Dec 2026): the tracked brands, the
+    questions, the wrong facts it found (`projects.issued_part`) and the plan, each action with its status and what it
+    changed, kept on the check (`runs.issued`), which every report of it reads from then on (`projects.view_of`, `listed`).
+    The last step after a check (`after_check`), once its plan is made; again when the team revises it (`app.admin`).
+    The caller commits."""
+    run.issued = {**projects.issued_part(db, project, run), "actions": listed(db, project)}
 
 
 def action_json(db: Db, project: Project, action: Action, runs: Optional[List[Run]] = None, client: Optional[Brand] = None) -> Dict[str, Any]:
@@ -638,7 +654,8 @@ def after_check(project_id: str, run_id: str, briefs: Optional[int] = 5) -> None
     """What follows a check once its answers are saved: the sites nothing else types typed by the AI (Phase 0 item 0.4),
     the cited pages read, why AI names others and not the client (`research`, before the actions, which take their
     missing facts from it), the website read as AI's crawlers read it (`website`; its model asked only in a live check),
-    then the actions brought in line and the pages to write given briefs (`briefs` of them; None: all). Each step on
+    then the actions brought in line and the pages to write given briefs (`briefs` of them; None: all), and last the
+    check's report issued as it then stands (`issue`). Each step on
     its own, so one that fails leaves the next ones to run (5 Dec 2026: a cited page that broke off stopped a weekly
     check's research, website reading and plan). Never raises: a background step."""
     from .config import settings
@@ -678,6 +695,15 @@ def after_check(project_id: str, run_id: str, briefs: Optional[int] = 5) -> None
                 if usd:
                     cache.touch(project_id)
 
+    def issued() -> None:
+        # The check's report as it stands, kept: what is changed after this doesn't change it (`issue`)
+        with SessionLocal() as db:
+            project, run = db.get(Project, project_id), db.get(Run, run_id)
+            if project and run and run.status == "done":
+                issue(db, project, run)
+                db.commit()
+                cache.touch(project_id)
+
     if not settings.first_run_replay:
         step("the translations", translations)
     step("the sites' types", types)
@@ -686,6 +712,7 @@ def after_check(project_id: str, run_id: str, briefs: Optional[int] = 5) -> None
         step("the research", lambda: research.research(project_id, run_id))
     step("the website", lambda: website.analyse(project_id, run_id))
     step("the plan", plan)
+    step("the report issued", issued)
 
 
 def after_creation(project_id: str, run_id: str) -> None:

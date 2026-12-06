@@ -313,7 +313,8 @@ def classify(db: Db, project: Project, run: Run) -> float:
     a replayed check. The caller commits."""
     if settings.first_run_replay or not settings.can_read:
         return 0.0
-    brands = list(db.scalars(select(Brand).where(Brand.project_id == project.id)))
+    # The brands tracked now (a competitor no longer tracked keeps its row: `projects.remove_competitor`)
+    brands = list(db.scalars(select(Brand).where(Brand.project_id == project.id, Brand.removed_at.is_(None))))
     client = next((brand for brand in brands if brand.own), None)
     rivals = [(brand.name, brand.domain) for brand in brands if not brand.own]
     pages: Dict[str, Dict[str, Optional[str]]] = {}

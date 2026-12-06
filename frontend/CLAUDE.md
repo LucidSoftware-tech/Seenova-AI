@@ -1156,7 +1156,12 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   checks and a question archived since stays in it, in the words the check asked it. The answers' CSV is no longer
   `….csv.csv`, and a cell that starts like a formula keeps a leading apostrophe (`toCsv`). Its second review, the same
   day: answers whose check against the owner's facts failed (`Report.factsUnchecked`) are counted in the accuracy section,
-  the summary, "what changed" and the Wrong facts page, never read as "none found".
+  the summary, "what changed" and the Wrong facts page, never read as "none found". Its last finding, the same day: a
+  check's report is kept as it was issued (the backend's `runs.issued`): its competitors, questions, wrong facts and plan
+  stay as they stood when its plan was made, whatever is edited or done later. The report's page and a report in
+  Hisobotlar ask for that check's plan (`api.getActions(id, runId)`); the app's pages, the Actions page and Hisobotlar's
+  register read the plan as it stands (`api.getActions(id)`). The plan's section says when it stood
+  (`Report.issuedAt`, `Report.actions.asOf`).
 
 The sections are drawn by one component (`ReportBody`), so the shared report and Hisobotlar's report page never
 differ.

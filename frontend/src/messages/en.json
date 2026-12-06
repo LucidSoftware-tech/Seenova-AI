@@ -339,6 +339,7 @@
       "doneProof": "Named on its questions:",
       "donePending": "The result shows after the next check",
       "progress": "{done} of {total} actions done",
+      "asOf": "The plan as it stood on {date}.",
       "parts": {
         "done": "Done",
         "started": "In progress",
