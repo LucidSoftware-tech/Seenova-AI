@@ -86,8 +86,9 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-include-languages`, not committed:** the text in other languages left out until
-the reader includes it, and the last two things the day's changes had cut, back ("Done", 6 Dec).
+**The latest work (6 Dec), on the branch `report-include-languages`, merged and pushed (frontend only), looked at live:** the
+text in other languages left out until the reader includes it, and the last two things the day's changes had cut, back ("Done",
+6 Dec).
 
 **The work before it (6 Dec), on the branch `report-restore`, merged and pushed, looked at live on the screen and as for print:**
 what the day's changes had cut, back: section 8's Google research, each statement's questions, the matching statements on paper
@@ -345,7 +346,8 @@ that is committed.
 ## Done (newest first; the latest of 6 December 2026)
 
 - **Built, waiting for the user's look: the other languages left out until the reader includes them, and the last of the
-  day's cuts back (6 Dec), on the branch `report-include-languages`, not committed (frontend only).** The user: "is there
+  day's cuts back (6 Dec), on the branch `report-include-languages`; merged and pushed the same day (the user: "Commit,
+  push, check live"; frontend only).** The user: "is there
   anything data we need to restore cause only language must be fixed in report, and if user asks or clicks include
   uzbek and russian too we must include". Compared with the report of that morning, two more things were missing: each
   answer's tracked businesses in their order with their place and tone (the old opened question showed them; now under
@@ -354,7 +356,10 @@ that is committed.
   in other languages than the reader's is left out by default: over the paper "Include text in Russian and Uzbek" (a
   checkbox), and each left-out quote says "Text in Russian is not included." with its own "Include"; the choice kept on
   the device (`quotes-choice.ts`), on paper as chosen. Texts in the three languages, formatted; type check and linter
-  clean. Not looked at yet: on the live report after a push. No new variable, no backend change.
+  clean. Looked at on the live report of the user's platform in a fresh browser: left out by default (48 quotes each
+  with its line and "Include", 1% of the text in another language), one quote's "Include" brings all back (the checkbox
+  ticked, 23%), unticked out again; an opened answer's "Named, in order"; as for print, the choice made, without the
+  checkbox or the buttons. No new variable, no backend change.
 
 - **Built, waiting for the user's look: what the day's changes had cut, back (6 Dec), on the branch `report-restore`, not
   committed (frontend only).** The user: "does report still includes full info about brand, I mean did not you cut the
