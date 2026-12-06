@@ -86,9 +86,9 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-audit`, not committed:** an audit of the report the user had (`docs/`,
-not in git) checked against the code and the live report of the user's platform, its six findings reproduced by tests that
-failed first, and fixed ("Done", 6 Dec).
+**The latest work (6 Dec), on the branch `report-audit`, merged, pushed and deployed, the user's platform rechecked, looked at
+live:** an audit of the report the user had (`docs/`, not in git) checked against the code and the live report of the
+user's platform, its six findings reproduced by tests that failed first, and fixed ("Done", 6 Dec).
 
 **The work before it (6 Dec), on the branch `report-true`, merged, pushed and deployed, the user's platform rechecked, looked at
 live:** every line of the report made true on the live report of the user's
@@ -354,8 +354,8 @@ that is committed.
 
 ## Done (newest first; the latest of 6 December 2026)
 
-- **Built, waiting for the user's look: the audit's findings checked and made true (6 Dec), on the branch `report-audit`,
-  not committed.** The user asked me to read `docs/seenova-report-audit.md` (written that morning by another tool beside
+- **Built, waiting for the user's look: the audit's findings checked and made true (6 Dec), on the branch `report-audit`;
+  merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** The user asked me to read `docs/seenova-report-audit.md` (written that morning by another tool beside
   this session's work, on the working tree; not in git), then: "Yes fix them but first check whether the audit is
   correctly done, and the issues is really exist". Checked against the code, the live report of the user's platform and
   tests that failed first: its findings hold (its line numbers had moved; two it saw fixed that morning, the missing texts
@@ -383,7 +383,13 @@ that is committed.
   answers; (6) `toCsv`. Found by parsing every message: the AI task for a weak title held `<title>` and `<h1>` as tags the
   message library can't read (the step showed its key); quoted now. Tests: `pytest` 154 pass (9 new, each failing on the
   code before), `-m page` 21 pass (1 new, failing first); type check and linter clean; the 11,919 messages parse in the three languages.
-  No new variable. Not done yet: commit, deploy, `recheck` on the platform, a look at the live report.
+  No new variable. Deployed (the server's previous `app/` kept as `app.bak-before-report-audit`; nothing was running),
+  then `python -m app.admin recheck` on the user's platform ($0): the cited sites a business can be listed on read 11 of
+  15 (before, 4 never read and 2 read as a login screen or 1 word), not read Instagram, YouTube and Facebook (a login
+  screen or next to nothing) and g2.com (no answer); 14 actions. Looked at on its live report in English, Russian and
+  Uzbek: section 11 says "Not read" for those four in the table and the target list, with its note and the new lead; the
+  plan's listings for the three networks say to look; section 3 as before (no tracked brand moving 2 answers, the same
+  three sites); the check's report and its data object both 40 answers; Uzbek at 390px nothing wider than the screen.
 
 - **Built, waiting for the user's look: every line of the report true (6 Dec), on the branch `report-true`; merged, pushed
   and deployed the same day (the user chose "Make it all true": no paid calls, deployed after).** Asked "what
