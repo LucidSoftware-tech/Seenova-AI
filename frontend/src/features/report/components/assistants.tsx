@@ -247,7 +247,8 @@ function CheckCounts({ statements, overall = false }: { statements: Statement[];
   const parts = (["contradicted", "unverified", "confirmed"] as const).map((check) => {
     const mark = CHECK_MARK[check];
     return (
-      <span key={check} className={cn("inline-flex items-center gap-1 whitespace-nowrap", counts[check] > 0 ? mark.color : "text-muted-foreground")}>
+      // A count above 0 stands out: "not on the website" is what to act on, though its mark in a row is quiet grey
+      <span key={check} className={cn("inline-flex items-center gap-1 whitespace-nowrap", counts[check] === 0 ? "text-muted-foreground" : check === "unverified" ? "font-medium text-foreground" : mark.color)}>
         <mark.icon aria-hidden className="size-3.5 shrink-0" weight="bold" />
         {t(`checks.${check}`)}: <span className="font-semibold tabular-nums">{counts[check]}</span>
       </span>
