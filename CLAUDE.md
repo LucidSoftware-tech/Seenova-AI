@@ -86,7 +86,8 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-true`:** every line of the report made true on the live report of the user's
+**The latest work (6 Dec), on the branch `report-true`, merged, pushed and deployed, the user's platform rechecked, looked at
+live:** every line of the report made true on the live report of the user's
 platform: what changed counted on the answers both checks share, the businesses not tracked counted wherever the report says
 who leads, the plan's site actions judged on the whole website, a page declaring the wrong language flagged ("Done", 6 Dec).
 
@@ -349,7 +350,8 @@ that is committed.
 
 ## Done (newest first; the latest of 6 December 2026)
 
-- **Built, waiting for the user's look: every line of the report true (6 Dec), on the branch `report-true`.** Asked "what
+- **Built, waiting for the user's look: every line of the report true (6 Dec), on the branch `report-true`; merged, pushed
+  and deployed the same day (the user chose "Make it all true": no paid calls, deployed after).** Asked "what
   is left for perfect report", I read the live report of the user's platform end to end in English and Uzbek and checked
   each line against the data and the website. Wrong: (1) "What changed" compared the whole of the 24 Nov check (15
   answers, ChatGPT 5 and Gemini 10) with the 5 Dec one (40 on four assistants): "You rose to 4th place", "Visibility up 3
@@ -375,7 +377,18 @@ that is committed.
   it named in order without numbers, the ones not tracked in a dashed frame. Nothing removed: every question, answer
   and statement stays. Tried on the platform's real website (free page reads): 8 pages flagged `wrong_lang`, no site
   check failing, so the two actions go. Tests: `pytest` 145 pass (5 new), `-m page` 20 pass; type check and linter
-  clean; the new texts formatted in the three languages. No new variable.
+  clean; the new texts formatted in the three languages. No new variable. Deployed (the server's previous `app/` kept as
+  `app.bak-before-report-true`; nothing was running), then `python -m app.admin recheck` on the user's platform ($0: 40
+  pages, no site check failing, the plan 16 → 14 actions). Looked at on its live report: the scope card and section 3 say
+  the check before was asked another way and compare the 15 answers both share (the client 0 of 15 in both, no tracked
+  competitor moving 2 answers, two sites new and two cited less, each in counts); the highlights open on "Asked another
+  way: 4 assistants and 40 answers, 2 and 15 before" where "You rose to 4th place" stood; section 4's AI Mode row names
+  two businesses not tracked at 3 of 10, Gemini's an AI assistant at 4 of 10 with the tracked ones' 1 of 10 under it;
+  section 9's four topics "Absent" with who AI named there; section 10's cards list the businesses not tracked with their
+  counts, an opened answer every business it named without a number; section 7 "EN 32 · UZ 4 · RU 4" and "Declare each
+  page's language"; the prices and Q&A actions gone; the brand questions tagged RU and UZ; in Russian and Uzbek the same,
+  Uzbek at 390px nothing wider than the screen; as for print, section 3's comparison and every answer's names. Seen and
+  fixed the same hour: the chart's note listed the assistants out of order, and the Uzbek line put a suffix on a date.
 
 - **Built, waiting for the user's look: the other languages left out until the reader includes them, and the last of the
   day's cuts back (6 Dec), on the branch `report-include-languages`; merged and pushed the same day (the user: "Commit,
