@@ -1109,9 +1109,11 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   (the user's "fix section 4 and section 8", after my look: 129 statements on the user's platform, 119 of them matching
   the website) a block shows only what differs from the website or isn't on it, its counts beside its name, the matching
   statements folded behind one line (on the screen only), and the section opens on every assistant's counts
-  (`CheckCounts`). Section 8's research leaves out the questions section 6 researches already and names them by their
-  numbers there (`Research`'s `skip`; a report where section 6 has none, as a business named somewhere in every
-  question's answers, keeps them all).
+  (`CheckCounts`). Section 8's research (Google's own) is folded under its summary line on the screen and printed whole
+  (`Research`'s `folded`; `Fold` in shared since): for a while the same day it left out the questions section 6 has, but
+  for the same questions Google's research names another competitor and page and other facts (the user's platform: 9
+  of 9 questions, 10 facts), so nothing of it is left out. Each statement says the brand questions it came from ("question
+  3", numbered as the list at the section's top), and the matching statements print under their own label.
 - **The summary's real story (6 Dec 2026, the user: "Summary: the real story").** When AI names businesses the client
   doesn't track more often than every tracked brand (`helpers/untracked.ts`, `untrackedAhead`, from the data object's
   `providers`), the headline's tag compares the client with the most named of them, "(not tracked)"; the competition

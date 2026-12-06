@@ -20,6 +20,8 @@ export interface Statement {
   engines: string[];
   /** The brand answers that said it. */
   answers: number;
+  /** The brand questions whose answers said it, as asked (the report numbers them, 6 Dec 2026). */
+  questions: string[];
 }
 
 const normalize = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -41,8 +43,9 @@ export function statementsOf(views: BrandView[], language: keyof ThreeLanguages)
       if (known) {
         if (!known.engines.includes(view.name)) known.engines.push(view.name);
         if (!said.has(key)) known.answers += 1;
+        if (!known.questions.includes(view.question)) known.questions.push(view.question);
       } else {
-        byText.set(key, { topic: statement.topic, text: statement.text, check: statement.check, correct: statement.correct, engines: [view.name], answers: 1 });
+        byText.set(key, { topic: statement.topic, text: statement.text, check: statement.check, correct: statement.correct, engines: [view.name], answers: 1, questions: [view.question] });
       }
       said.add(key);
     }
