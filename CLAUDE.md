@@ -86,9 +86,9 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-issued`, not committed:** each check's report kept as it was issued, the
-audit's last open finding: its competitors, questions, wrong facts and plan stay as they stood once its plan was made
-("Done", 6 Dec).
+**The latest work (6 Dec), on the branch `report-issued`, merged, pushed and deployed, looked at live:** each check's report
+kept as it was issued, the audit's last open finding: its competitors, questions, wrong facts and plan stay as they stood
+once its plan was made ("Done", 6 Dec).
 
 **The work before it (6 Dec), on the branch `process-integrity`, merged, pushed and deployed, looked at live:** the audit's second review (`docs/`, updated by
 its author the same day) checked against the code and the live data, its four failures in how a check runs and its
@@ -362,8 +362,8 @@ that is committed.
 
 ## Done (newest first; the latest of 6 December 2026)
 
-- **Built, waiting for the user's look: each check's report kept as it was issued (6 Dec), on the branch `report-issued`,
-  not committed.** After "what is next" the user chose "Freeze each report", the audit's last open finding ("A dated report
+- **Built, waiting for the user's look: each check's report kept as it was issued (6 Dec), on the branch `report-issued`;
+  merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** After "what is next" the user chose "Freeze each report", the audit's last open finding ("A dated report
   can still use today's tracked roster or action list"). Reproduced first on the code before, on the baseline: a
   competitor removed after the check left its report and its data object (6 brands, then 5); one added later, a name its
   answers hold, was counted in it (named in 8 of its 15 answers); a question moved to another topic showed there; a wrong
@@ -387,7 +387,13 @@ that is committed.
   `tests/test_issued_reports.py`, each failing on the code before), `-m page` 23 pass (1 new, failing with the frontend
   before); type check and linter clean; 11,934 messages parse. Looked at on this computer (its local checks issued by
   `issue all`): an earlier check's report with "The plan as it stood on December 6, 2026." in English on desktop, Uzbek and
-  Russian at 390px, nothing wider than the screen. No new variable; two new columns, added at start. Not deployed.
+  Russian at 390px, nothing wider than the screen. No new variable; two new columns, added at start. Deployed (the
+  server's previous `app/` kept as `app.bak-before-report-issued`; nothing was running; `runs.issued` and
+  `brands.removed_at` made at start; Vercel's build passed), then `python -m app.admin issue all` on the server: the 8
+  finished checks' reports kept as they read (free). Looked at live on the user's platform's report: in English on desktop
+  "0 of 14 actions done" with "The plan as it stood on December 6, 2026.", the comparison with the check before on the 15
+  answers both share as before, 40 answers in its report and its data object; its 24 Nov check's report reads the same plan
+  and date (kept on 6 Dec, as it then read); in Russian and Uzbek at 390px the same note, nothing wider than the screen.
 
 - **Built, waiting for the user's look: the audit's second review checked and made true (6 Dec), on the branch
   `process-integrity`; merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** The user: "The md file seenova-report-audit.md is updated look at it". Its new
