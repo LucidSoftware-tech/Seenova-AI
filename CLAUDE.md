@@ -86,7 +86,8 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `comparison-recovery`, not committed:** the audit's backlog, its items 1 and 3:
+**The latest work (6 Dec), on the branch `comparison-recovery`, merged, pushed and deployed, looked at live:** the audit's
+backlog, its items 1 and 3:
 one rule for comparing two checks (the same question on the same assistant, in the same words and from the same place,
 each question counted once) in "what changed", the digest, a done action's result and the daily rerun; and every paid
 answer committed as it comes, with a command that resumes a check that broke off ("Done", 6 Dec).
@@ -368,7 +369,7 @@ that is committed.
 ## Done (newest first; the latest of 6 December 2026)
 
 - **Built, waiting for the user's look: one rule for comparing two checks, and a check that broke off resumed (6 Dec), on
-  the branch `comparison-recovery`, not committed.** The user pasted the audit's ordered backlog (`docs/`, updated by its
+  the branch `comparison-recovery`; merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** The user pasted the audit's ordered backlog (`docs/`, updated by its
   author at 18:29: "I'd fix three things first: how Seenova measures change, whether an issued report stays accurate
   over time, and whether a collection failure loses paid answers"). Checked on today's code: (1) holds: one question
   always naming the client and one never, answered 1 and 3 times then 3 and 1, read "1 of 4 → 3 of 4", +50 points told as
@@ -401,7 +402,11 @@ that is committed.
   `-m page` 24 pass (1 new, failing before); type check and linter clean; 11,961 messages parse. On this computer's local
   project with two checks the comparison is identical to the code before. Seen on the way: on the code before, a check
   with one question answered three times against one of one answer each read "asked the same way: 5 answers in each",
-  the first having 3. No new variable, no new column. Not deployed.
+  the first having 3. No new variable, no new column. Deployed (the server's previous `app/` kept as
+  `app.bak-before-comparison-recovery`; nothing was running; Vercel's build passed; `--resume` on the server). The user's
+  platform's comparison, read from the live API before and after: identical (15 shared answers, 6 brands, 3 sites; `even`,
+  nothing left out, every place known). Looked at live on its report: "what changed" as before in English on desktop and
+  Russian and Uzbek at 390px, no "each question counted once" (one answer a question), nothing wider than the screen.
 
 - **Built, waiting for the user's look: each check's report kept as it was issued (6 Dec), on the branch `report-issued`;
   merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** After "what is next" the user chose "Freeze each report", the audit's last open finding ("A dated report
