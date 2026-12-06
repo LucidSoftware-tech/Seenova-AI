@@ -141,7 +141,8 @@
       "brandedValue": "{completed, plural, one {# answer} other {# answers}}, checked apart: not counted in any number above",
       "brands": "Brands",
       "brandsValue": "{tracked} tracked · {others, plural, =0 {no other names in the answers} one {# other name in the answers, not reviewed} other {# other names in the answers, not reviewed}}",
-      "rebuilt": "This check was made before each planned answer was logged (21 Nov 2026): its plan is rebuilt from the answers it saved."
+      "rebuilt": "This check was made before each planned answer was logged (21 Nov 2026): its plan is rebuilt from the answers it saved.",
+      "laterOther": "Compared with the check before, asked another way ({assistants}: {answers} answers); the changes are counted on the {shared} answers both share"
     },
     "sections": {
       "summary": "Decision brief",
@@ -163,7 +164,7 @@
     },
     "summary": {
       "highlights": "This week’s highlights",
-      "highlightsQuiet": "No notable change this week.",
+      "highlightsQuiet": "No material change on the same questions.",
       "highlightsFirst": "This is the first report. From the next one on, the week’s changes show here.",
       "decisions": "Decisions needed",
       "more": "The whole plan is in section {section}.",
@@ -177,9 +178,9 @@
       "worthTracking": "“Not tracked”: names as the AI wrote them, not verified. Add the ones that compete with you in Competitors to follow them in every check."
     },
     "scorecard": {
-      "lead": "This check’s numbers, each with what it is counted over: yours beside the strongest competitor’s. Brands that tie are named together.",
+      "lead": "This check’s numbers, each with what it is counted over: yours beside the strongest tracked competitor’s. Brands that tie are named together.",
       "metric": "Metric",
-      "best": "Strongest competitor",
+      "best": "Strongest tracked competitor",
       "about": {
         "visibility": "Buyer answers that name you, of all of them",
         "coverage": "Questions with at least one answer naming you",
@@ -221,7 +222,8 @@
       "tone": "Tone",
       "position": "Place in answer",
       "shareOfVoice": "Share of voice",
-      "noShareOfVoice": "none yet: the tracked brands are mentioned {mentions, plural, one {# time} other {# times}} in all, and it takes {minimum}."
+      "noShareOfVoice": "none yet: the tracked brands are mentioned {mentions, plural, one {# time} other {# times}} in all, and it takes {minimum}.",
+      "chartAsked": "The checks weren’t asked the same way ({checks}): each point counts its own check’s answers. Section {section} compares the answers both checks share."
     },
     "topics": {
       "lead": "Which of your customers' needs AI talks about with your name in the answer, and which with competitors only.",
@@ -236,7 +238,7 @@
       "topic": "Topic",
       "questions": "Questions",
       "youNamed": "Answers naming you",
-      "rival": "Most named competitor",
+      "rival": "Most named",
       "standing": "Standing",
       "ofAnswers": "{named} / {answers}",
       "noRival": "Nobody named",
@@ -253,11 +255,13 @@
         "behind": "{rival} is named more often than you. Strengthen your page on this topic.",
         "level": "You are named as often as {rival}.",
         "ahead": "You lead this topic: keep what you have.",
-        "nobody": "AI named no tracked brand here: a chance to be the first."
+        "nobody": "AI named no business here: a chance to be the first."
       },
       "languageTitle": "By question language",
       "language": "Language",
-      "unranked": "The topics aren't ranked: that needs at least {minimumTopics} topics with {minimumAnswers} answers or more each, and this check has {topics, plural, one {# topic} other {# topics}}, the largest with {largest, plural, one {# answer} other {# answers}}. Each is shown with its counts."
+      "unranked": "The topics aren't ranked: that needs at least {minimumTopics} topics with {minimumAnswers} answers or more each, and this check has {topics, plural, one {# topic} other {# topics}}, the largest with {largest, plural, one {# answer} other {# answers}}. Each is shown with its counts.",
+      "more": "and {count} more",
+      "trackedMost": "Of the tracked: {names} {named}/{answers}"
     },
     "sources": {
       "lead": "The sites AI cites, each with its type. Getting onto the ones open to you is the quickest way into its answers.",
@@ -385,7 +389,7 @@
       "lead": "Every buyer question once: in your language with the original under it, which assistant named you, and who the answers named. Open a question for its answers word for word, one tab per assistant, with the pages each cites; the findings above name them by their numbers (A1, A2…)."
     },
     "changes": {
-      "lead": "The events behind the numbers: your place among the brands, the sites AI relies on, new wrong facts and the work done this week. The numbers themselves are in the section before.",
+      "lead": "The events behind the numbers: the brands and the sites AI relies on, counted on the answers both checks share, the new wrong facts and the work done this week. The numbers themselves are in the section before.",
       "first": "This is the first report: there is no earlier check to compare with. From the next report on, what changed shows here.",
       "groups": {
         "brands": "Among the brands",
@@ -393,22 +397,25 @@
         "facts": "Wrong facts",
         "done": "Done this week"
       },
-      "placeUp": "You moved up from {before, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} to {now, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place.",
-      "placeDown": "You moved down from {before, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} to {now, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place.",
-      "placeSame": "Your place held: {now, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
-      "passedYou": "{name} moved ahead of you.",
-      "youPassed": "You moved ahead of {name}.",
-      "competitorUp": "{name}: visibility up {points} points.",
-      "competitorDown": "{name}: visibility down {points} points.",
-      "siteNew": "{site} is new: cited in {now}% of answers.",
-      "siteUp": "{site} is cited more: {before}% → {now}%.",
-      "siteDown": "{site} is cited less: {before}% → {now}%.",
-      "sitesNone": "No notable change in the sites.",
+      "competitorUp": "{name} gained: named in {now} of {of} answers, {before} of {ofBefore} before.",
+      "competitorDown": "{name} lost ground: named in {now} of {of} answers, {before} of {ofBefore} before.",
+      "siteNew": "{site} is new: cited in {now} of {of} answers that cite a site (none of {ofBefore} before).",
+      "siteUp": "{site} is cited more: {before} of {ofBefore} → {now} of {of} answers that cite a site.",
+      "siteDown": "{site} is cited less: {before} of {ofBefore} → {now} of {of} answers that cite a site.",
+      "sitesNone": "No site’s citations moved by {answers} answers or more.",
       "factNew": "New: “{claim}”",
       "factsNone": "No new wrong facts this week.",
       "factsNotChecked": "Wrong facts haven’t been checked yet.",
       "doneNone": "No action was marked done this week.",
-      "doneNote": "Their effect shows in the checks after."
+      "doneNote": "Their effect shows in the checks after.",
+      "sameWay": "Compared with the check of {date}, asked the same way: {answers} answers in each.",
+      "shared": "Compared on the {answers} answers both checks share: the same questions put to the same assistant ({sharedList}). The check of {date} asked {beforeList}, {before} answers in all; this one {nowList}, {now}. What only this check asked counts in the sections above, not here.",
+      "unmatched": "The check of {date} asked none of these questions on the same assistant: there is nothing to compare.",
+      "unknown": "Compared with the check of {date}.",
+      "you": "You: named in {now} of {of} answers, {before} of {ofBefore} before.",
+      "brandsSteady": "No tracked competitor moved by {answers} answers or more.",
+      "notCompared": "Nothing to compare.",
+      "materialNote": "A change is told when it moves by {answers} answers or more and {points} points or more: one answer either way can be chance."
     },
     "number": "No. {number}",
     "parts": {
@@ -461,7 +468,12 @@
       "visibilityUp": "Visibility up {points} points",
       "visibilityDown": "Visibility down {points} points",
       "competitorUp": "{name} up {points} points",
-      "siteNew": "{site} cited for the first time"
+      "siteNew": "{site} cited for the first time",
+      "askedOther": "Asked another way: {assistants, plural, one {# assistant} other {# assistants}} and {answers} answers, {assistantsBefore} and {answersBefore} before",
+      "youUp": "You: named in {now} of {of} answers on the same questions, {before} of {ofBefore} before",
+      "youDown": "You: named in {now} of {of} answers on the same questions, {before} of {ofBefore} before",
+      "rivalUp": "{name}: {now} of {of} answers on the same questions, {before} of {ofBefore} before",
+      "rivalDown": "{name}: {now} of {of} answers on the same questions, {before} of {ofBefore} before"
     },
     "risks": {
       "lead": "What may cost you customers, and where you can gain. Each follows from the sections above and points at the action of the plan that answers it.",
@@ -502,11 +514,11 @@
           "detail": "It is named in more answers, so more customers hear of it before they hear of you."
         },
         "rivalRising": {
-          "title": "{name} gained {points} points in a week and is now named in {named} of {answers} answers.",
+          "title": "{name} gained on the same questions: named in {now} of {of} answers, {before} of {ofBefore} before.",
           "detail": "If it keeps the pace, it takes answers that name you today."
         },
         "falling": {
-          "title": "Your visibility fell {points} points in a week: you are named in {named} of {answers} answers.",
+          "title": "You lost ground on the same questions: named in {now} of {of} answers, {before} of {ofBefore} before.",
           "detail": "One week can be chance; a second week down is a trend to act on."
         },
         "tone": {
@@ -519,14 +531,14 @@
         },
         "closeTopics": {
           "title": "The leader is within reach in {count, plural, one {the topic} other {the topics}} {topics}.",
-          "detail": "The nearest is {gap} points away: one strong page on the topic can take it."
+          "detail": "The nearest: {leader} is named in {leaderNamed} of {answers} answers there, you in {you}. One strong page on the topic can take it."
         },
         "ownSite": {
           "title": "AI cites your site in {you} of the {answers} answers that cite a site, and {rival}’s in {rivalCited}.",
           "detail": "Clear pages on services and prices get cited, and a cited site gets named."
         },
         "rivalFalling": {
-          "title": "{name}, ahead of you, lost {points} points this week.",
+          "title": "{name}, ahead of you, lost ground on the same questions: named in {now} of {of} answers, {before} of {ofBefore} before.",
           "detail": "A good moment to pass it in the topics you share."
         },
         "language": {
@@ -555,7 +567,7 @@
       "named": "{count} of {total} · {percent}",
       "leaderNamed": "{count} of {total}",
       "youLead": "you",
-      "nobody": "Names nobody",
+      "nobody": "Names no business",
       "notYet": "Google's AI Overview wasn't asked in this check: it is asked from 3 December 2026 on.",
       "knowsTitle": "B. What each assistant says about {brand}",
       "notAsked": "This check didn't ask the assistants about your business by name. Add brand questions in Settings.",
@@ -600,7 +612,9 @@
         "knows": "knows you in {count}",
         "confuses": "confuses you with another business in {count}",
         "unknown": "doesn't know you in {count}"
-      }
+      },
+      "more": "and {count} more",
+      "trackedMost": "Of the tracked: {names} · {count} of {total}"
     },
     "pdf": {
       "download": "Download PDF",
@@ -850,8 +864,10 @@
         "none": "no answer"
       },
       "named": "Named:",
-      "nobody": "No tracked business named",
-      "toneLegend": "Tone"
+      "nobody": "No business named",
+      "toneLegend": "Tone",
+      "alsoNamed": "Also named, not tracked:",
+      "namedOthers": "Named, not tracked:"
     }
   },
   "Headline": {
@@ -5333,6 +5349,14 @@
         "no_llms_txt": {
           "title": "Add an llms.txt file",
           "text": "Some AI tools read /llms.txt for a short guide to your site. Optional, and quick to add."
+        },
+        "wrong_lang": {
+          "title": "Declare each page’s language",
+          "text": "These pages are written in one language, and their code says another (the lang attribute of the html tag). Search engines and AI take them for pages in that language. Set each page’s lang to the language it is in: “ru” on the Russian pages, “uz” on the Uzbek ones."
+        },
+        "no_hreflang": {
+          "title": "Link your language versions to each other",
+          "text": "Your site has pages in more than one language, and none links to its versions in the others (hreflang). With those links, search engines and AI show each customer the page in their own language."
         }
       }
     },
@@ -5359,7 +5383,8 @@
       "short_description": "Short description",
       "no_h1": "No H1",
       "duplicate_title": "Same title as another page",
-      "no_schema": "No structured data"
+      "no_schema": "No structured data",
+      "wrong_lang": "Declares another language"
     },
     "automated": "Found automatically: the pages read by our crawler, the reasons read from the answers by AI and checked word for word against the answers and your pages. Not yet reviewed by a person."
   },

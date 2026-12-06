@@ -1128,6 +1128,24 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   — per assistant, who was named), its answers one tab per assistant (`AnswerCard`), a link to an answer opening its
   card; the filters and the CSV as before; on paper every answer in full.
 
+- **Every line true (6 Dec 2026, the user's "Make it all true", after I read the live report of their platform through).**
+  What changed is counted only on the answers both checks share, the questions asked on the same assistant in both
+  (`metrics.change`, from the data object), in counts, a move told only when material (2 answers and 10 points, the
+  digest's rule): section 3 (`ReportChanges`) opens on what was compared ("Compared on the 15 answers both checks share
+  …"), the client's count and the competitors' and sites' material moves; the summary's highlights (`changeEvents`)
+  start with "Asked another way" when the checks differ; Hisobotlar's register never compares two checks asked another
+  way (`HistoryPoint.asked`, `weekEvents`); the risks register's gains and losses come from it and speak in counts
+  ("The nearest: … 2 of 4 answers there, you in 1"); the scope card and section 5's chart say when the check before was
+  asked another way. "Who leads" counts the businesses not tracked beside the tracked ones (`others` in the metrics,
+  `mostNamed` in helpers/untracked.ts): section 4's "Names most" (with the tracked brands' own top under it), section
+  9's standing and most named (a topic where only businesses not tracked are named is "absent", no longer "nobody
+  named"), section 10's cards ("Also named, not tracked: …", `shelf.questions[].names`), the register's lost and close
+  topics. Key figures compare with the "strongest tracked competitor". An answer's card lists every business it named,
+  in its order, without a number (a place comes only from a numbered list; "#8" read as one). Section 7 reads a page's
+  language from its words and flags a page whose code declares another (`wrong_lang`), and links between language
+  versions (`no_hreflang`); the site checks behind the plan's actions are judged on every page that reading read. A
+  quote's language guess knows Uzbek's q and its endings ("Aloqa uzilsa javoblar saqlanadi" read English).
+
 The sections are drawn by one component (`ReportBody`), so the shared report and Hisobotlar's report page never
 differ.
 

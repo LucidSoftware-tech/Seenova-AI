@@ -275,9 +275,24 @@ def _counts(answers: List[Dict[str, Any]], wave: Dict[str, Any], rivals_only: bo
     return _top(rows, "named")
 
 
+# The names a part lists of the businesses named most that aren't tracked, when many tie
+OTHERS_LISTED = 5
+
+
+def _others(answers: List[Dict[str, Any]], wave: Dict[str, Any]) -> Dict[str, Any]:
+    """Of these answers, the businesses named most that the project doesn't track, as the answers wrote them (spec rule
+    7: unverified): their count, the first OTHERS_LISTED names at it and how many share it; none at 0. Beside `_counts`,
+    since a part that counted the tracked brands alone said "names nobody" where AI named others in every answer (6 Dec
+    2026, the user's "Make it all true", on the user's own platform: Google AI Mode named other businesses in 10 of 10)."""
+    rows = [row for row in _named_rows(wave, answers) if not row["tracked"]]
+    best = rows[0]["answers"] if rows else 0
+    names = [row["name"] for row in rows if best > 0 and row["answers"] == best]
+    return {"value": best, "names": names[:OTHERS_LISTED], "tied": len(names)}
+
+
 def assistants(wave: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Each assistant over its own buyers' answers: how many, how many name the client, and who it names most
-    (the client among them; every brand that ties)."""
+    """Each assistant over its own buyers' answers: how many, how many name the client, who it names most of the
+    tracked brands (the client among them; every brand that ties) and of the businesses not tracked (`others`)."""
     answers = _discovery(wave)
     client = wave["project"]["brand"]["id"]
     engines = [engine for engine in ENGINE_ORDER if any(answer["engine"] == engine for answer in answers)]
@@ -285,14 +300,15 @@ def assistants(wave: Dict[str, Any]) -> List[Dict[str, Any]]:
     found = []
     for engine in engines:
         theirs = [answer for answer in answers if answer["engine"] == engine]
-        found.append({"engine": engine, "answers": len(theirs), "named": _named_in(theirs, client), "top": _counts(theirs, wave, rivals_only=False)})
+        found.append({"engine": engine, "answers": len(theirs), "named": _named_in(theirs, client), "top": _counts(theirs, wave, rivals_only=False), "others": _others(theirs, wave)})
     return found
 
 
 def groups(wave: Dict[str, Any], by: str) -> List[Dict[str, Any]]:
     """The buyers' answers by topic (`by` "topic") or by question language ("lang"), in the questions' order:
-    each group's questions, answers, those naming the client, and the competitors named most (every one that
-    ties). The groups are not ranked here (spec §6.3's topic ranking, item 0.9)."""
+    each group's questions, answers, those naming the client, the competitors named most (every one that ties) and
+    the businesses not tracked named most (`others`). The groups are not ranked here (spec §6.3's topic ranking,
+    item 0.9)."""
     answers = _discovery(wave)
     client = wave["project"]["brand"]["id"]
     prompts = {prompt["id"]: prompt for prompt in wave["prompts"]}
@@ -308,6 +324,7 @@ def groups(wave: Dict[str, Any], by: str) -> List[Dict[str, Any]]:
                 "answers": len(theirs),
                 "named": _named_in(theirs, client),
                 "rivals": _counts(theirs, wave, rivals_only=True),
+                "others": _others(theirs, wave),
             }
         )
     return found
@@ -413,12 +430,16 @@ def topic_ranking(wave: Dict[str, Any]) -> Dict[str, Any]:
 
 # Who holds a buyer question's answers (spec §4.1's shelf, the Free Snapshot §4.14)
 SHELF = ["competitor", "client", "shared", "open"]
+# The businesses a question's row lists, the most named first
+QUESTION_NAMES = 6
 
 
 def shelf(wave: Dict[str, Any]) -> Dict[str, Any]:
     """Each buyer question with an answer, by who holds its answers (0.8): `competitor` when tracked competitors
     are named and the client never, `client` the other way round, `shared` when both are, `open` when no tracked
-    business is; with its answers and how many name the client and a competitor. And the questions of each kind."""
+    business is; with its answers, how many name the client and a competitor, and every business its answers name but
+    the client, tracked or not, the most named first (`named`, at most QUESTION_NAMES: what a question's card lists).
+    And the questions of each kind."""
     answers = _discovery(wave)
     client = wave["project"]["brand"]["id"]
     rivals = {brand["id"] for brand in wave["project"]["competitors"]}
@@ -430,7 +451,8 @@ def shelf(wave: Dict[str, Any]) -> Dict[str, Any]:
         named = _named_in(theirs, client)
         with_rivals = sum(1 for answer in theirs if any(mention["brand_id"] in rivals for mention in answer["mentions"]))
         status = "shared" if named and with_rivals else "client" if named else "competitor" if with_rivals else "open"
-        rows.append({"prompt_id": prompt["id"], "status": status, "answers": len(theirs), "named": named, "rivals": with_rivals})
+        names = [{"name": row["name"], "tracked": row["tracked"], "answers": row["answers"]} for row in _named_rows(wave, theirs) if not row["own"]][:QUESTION_NAMES]
+        rows.append({"prompt_id": prompt["id"], "status": status, "answers": len(theirs), "named": named, "rivals": with_rivals, "names": names})
     kinds = Counter(row["status"] for row in rows)
     return {"questions": rows, "counts": {kind: kinds[kind] for kind in SHELF}}
 
@@ -566,3 +588,73 @@ def claims(wave: Dict[str, Any]) -> Dict[str, Any]:
     statements = [statement for view in wave["branded"] for statement in view["statements"]]
     verdicts = Counter(VERDICTS.get(str(statement.get("check")), "unverified") for statement in statements)
     return {"answers": len(wave["branded"]), "statements": len(statements), **{verdict: verdicts[verdict] for verdict in ("verified", "unverified", "contradicted")}}
+
+
+# --- the check against the one before (6 Dec 2026) ------------------------------------------------------
+
+# A change the report tells: a count that moved by this many answers or more, and its share by this many points or more
+# (the digest's rule, the user's choice of 22 Nov 2026, after "1/30, was 1/10" was called a change: one answer either way)
+MATERIAL_ANSWERS = 2
+MATERIAL_POINTS = 10
+# The sites a change lists, the largest move first
+CHANGED_SITES = 8
+
+
+def _material(now: int, of_now: int, before: int, of_before: int) -> bool:
+    return abs(now - before) >= MATERIAL_ANSWERS and abs((share(now, of_now) or 0) - (share(before, of_before) or 0)) >= MATERIAL_POINTS
+
+
+def _by_engine(answers: List[Dict[str, Any]]) -> Dict[str, int]:
+    counted = Counter(answer["engine"] for answer in answers)
+    return {engine: counted[engine] for engine in [*ENGINE_ORDER, *sorted(set(counted) - set(ENGINE_ORDER))] if counted[engine]}
+
+
+def change(wave: Dict[str, Any], before: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """This check against the check before it, counted only over the answers both share: the questions asked on the same
+    assistant in both (spec §4.15's matched questions, §9.2). What each check asked (`now`, `before`), whether the two
+    were asked alike (`same_way`: the slot log's settings), and on the shared answers the client's and every tracked
+    brand's count with whether its move is one to tell (`material`), and the sites whose citations moved that much, each
+    over the shared answers that cite a site. None for a first check. 6 Dec 2026 (the user's "Make it all true"): the
+    report compared the whole of a check on two assistants (15 answers) with the whole of one on four (40), and told
+    "You rose to 4th place" and "visibility down 8 points" from it."""
+    if before is None:
+        return None
+    now_all, then_all = _discovery(wave), _discovery(before)
+    pairs = {(answer["prompt_id"], answer["engine"]) for answer in now_all} & {(answer["prompt_id"], answer["engine"]) for answer in then_all}
+    now = [answer for answer in now_all if (answer["prompt_id"], answer["engine"]) in pairs]
+    then = [answer for answer in then_all if (answer["prompt_id"], answer["engine"]) in pairs]
+    known_before = {brand["id"] for brand in _tracked(before)}
+    brands = []
+    for brand in _tracked(wave):
+        if brand["id"] not in known_before:
+            continue
+        k_now, k_then = _named_in(now, brand["id"]), _named_in(then, brand["id"])
+        brands.append({"id": brand["id"], "name": brand["name"], "own": brand["own"], "now": k_now, "before": k_then, "material": bool(pairs) and _material(k_now, len(now), k_then, len(then))})
+    cited_now = [answer for answer in now if answer["citations"]]
+    cited_then = [answer for answer in then if answer["citations"]]
+    counted_now = Counter(domain for answer in cited_now for domain in {citation["domain"] for citation in answer["citations"]})
+    counted_then = Counter(domain for answer in cited_then for domain in {citation["domain"] for citation in answer["citations"]})
+    sites = [
+        {"domain": domain, "now": counted_now[domain], "before": counted_then[domain]}
+        for domain in sorted(set(counted_now) | set(counted_then))
+        if _material(counted_now[domain], len(cited_now), counted_then[domain], len(cited_then))
+    ]
+    sites.sort(key=lambda site: -abs((share(site["now"], len(cited_now)) or 0) - (share(site["before"], len(cited_then)) or 0)))
+    shared_engines = Counter(engine for _, engine in pairs)
+    return {
+        "before": {"id": before["wave"]["id"], "collected_at": before["wave"]["collected_at"], "answers": len(then_all), "engines": _by_engine(then_all)},
+        "now": {"answers": len(now_all), "engines": _by_engine(now_all)},
+        "same_way": before["wave"].get("settings_hash") == wave["wave"].get("settings_hash"),
+        # The questions asked on the same assistant in both checks, by assistant, and the answers each check has on them
+        "shared": {
+            "questions": len({prompt for prompt, _ in pairs}),
+            "engines": {engine: shared_engines[engine] for engine in [*ENGINE_ORDER, *sorted(set(shared_engines) - set(ENGINE_ORDER))] if shared_engines[engine]},
+            "answers": len(now),
+            "answers_before": len(then),
+            # This check's answers among them: the evidence a change stands on
+            "ids": [answer["id"] for answer in now],
+        },
+        "brands": brands,
+        "sites": {"cited": len(cited_now), "cited_before": len(cited_then), "rows": sites[:CHANGED_SITES]},
+        "material": {"answers": MATERIAL_ANSWERS, "points": MATERIAL_POINTS},
+    }

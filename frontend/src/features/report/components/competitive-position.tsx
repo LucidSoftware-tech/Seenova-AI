@@ -1,11 +1,14 @@
 import { CaretDownIcon as ChevronDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
-import { useTranslations } from "next-intl";
+import { useLocale, useTimeZone, useTranslations } from "next-intl";
+import { isEngineKey, TIME_ZONE } from "@/shared/constants";
+import { formatShortDate } from "@/shared/helpers/dates";
 import { seriesBrands } from "@/shared/helpers/scores";
 import { cn } from "@/shared/helpers/utils";
 import type { Report, Tone, WaveBrand, WaveMetrics, WaveResponse } from "@/shared/types/api";
 import { useCountWords } from "@/shared/hooks/use-count-words";
 import { BlockTitle, PercentBar, ReportCard, ReportTable, Share } from "./report-parts";
 import { ReportTrend } from "./report-trend";
+import { sectionNumber } from "../constants";
 
 /** The untracked businesses listed beside the tracked brands; the rest are folded under the table. */
 const OTHERS_SHOWN = 8;
@@ -35,10 +38,17 @@ interface Entry {
  */
 export function CompetitivePosition({ report, metrics, wave }: { report: Report; metrics: WaveMetrics; /** The check's data object: the businesses named that aren't tracked. */ wave: WaveResponse }) {
   const t = useTranslations("Report.competitors");
+  const engineNames = useTranslations("Engines");
+  const locale = useLocale();
+  const timeZone = useTimeZone() ?? TIME_ZONE;
   const words = useCountWords();
   const brands = seriesBrands(report.project);
   const colors = new Map(brands.map((brand) => [brand.id, brand.color]));
   const compared = report.history.length > 1;
+  const askedOtherWays = report.history.some((point, index) => index > 0 && Boolean(point.asked) && Boolean(report.history[index - 1].asked) && point.asked !== report.history[index - 1].asked);
+  const askedList = report.history
+    .map((point) => `${formatShortDate(point.collectedAt, locale, timeZone)}: ${Object.entries(point.engines ?? {}).map(([engine, count]) => `${isEngineKey(engine) ? engineNames(engine) : engine} ${count}`).join(", ")}`)
+    .join("; ");
   const { providers } = wave.metrics;
   const answers = providers.answers;
 
@@ -126,6 +136,8 @@ export function CompetitivePosition({ report, metrics, wave }: { report: Report;
           <ReportCard className="p-4">
             <ReportTrend history={report.history} brands={brands} label={t("chartLabel", { brands: brands.length, count: report.history.length })} youLabel={t("you")} />
           </ReportCard>
+          {/* Checks asked another way are each their own whole: the chart says so, and how each was asked (6 Dec 2026) */}
+          {askedOtherWays && <p className="text-xs text-pretty text-muted-foreground">{t("chartAsked", { checks: askedList, section: sectionNumber("changes") })}</p>}
         </div>
       )}
     </div>

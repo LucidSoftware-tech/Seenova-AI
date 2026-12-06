@@ -148,26 +148,34 @@ export function EvidenceLinks({ ids, numbers }: { ids: string[]; numbers: Map<st
 }
 
 /**
- * The tracked businesses an answer named, in its order, each with its place and tone (6 Dec 2026: the questions section
- * of that day left out what its opened answers had shown, and the user wanted nothing cut). The client in its color.
+ * The businesses an answer named, in its order, the tracked ones with their tone (6 Dec 2026: the questions section of
+ * that day left out what its opened answers had shown, and the user wanted nothing cut). The client in its color; a
+ * business not tracked in a dashed frame, as the report marks them, as the answer wrote it. No number before a name:
+ * an answer gives a place only in a numbered list (report spec §6.3), and "#8" read as one (the page tests, the same
+ * day); the answer's own words are under it.
  */
 function NamedInAnswer({ mentions, youId }: { mentions: WaveAnswer["mentions"]; youId: string }) {
   const t = useTranslations("Answer");
-  const named = mentions.filter((mention) => mention.tracked && mention.brand_id !== null).sort((a, b) => a.position - b.position);
+  const named = [...mentions].filter((mention) => mention.name.trim()).sort((a, b) => a.position - b.position);
   if (named.length === 0) return <p className="text-xs text-muted-foreground">{t("none")}</p>;
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
       <span className="text-muted-foreground">{t("named")}:</span>
-      {named.map((mention) => (
-        <span
-          key={`${mention.brand_id}-${mention.position}`}
-          className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5", mention.brand_id === youId ? "bg-you-soft ring-1 ring-you/40" : "bg-muted")}
-        >
-          <span className="text-muted-foreground tabular-nums">#{mention.position}</span>
-          {mention.name}
-          <ToneIcon tone={mention.tone as Tone} />
-        </span>
-      ))}
+      {named.map((mention) =>
+        mention.tracked && mention.brand_id !== null ? (
+          <span
+            key={`${mention.brand_id}-${mention.position}`}
+            className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5", mention.brand_id === youId ? "bg-you-soft ring-1 ring-you/40" : "bg-muted")}
+          >
+            {mention.name}
+            <ToneIcon tone={mention.tone as Tone} />
+          </span>
+        ) : (
+          <span key={`${mention.name}-${mention.position}`} className="rounded-md border border-dashed border-foreground/30 px-1.5 py-0.5 text-muted-foreground">
+            {mention.name}
+          </span>
+        ),
+      )}
     </div>
   );
 }

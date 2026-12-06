@@ -12,6 +12,7 @@ Every number is counted here in plain code, the same way as in a first run (`fir
 from __future__ import annotations
 
 import datetime
+import hashlib
 import math
 import re
 from collections import Counter, defaultdict
@@ -608,8 +609,11 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
         "engines": assistants,
         # Each check's answers and those naming the client: Hisobotlar's register and the project cards show the
         # count in the place of the 0–100 score (report spec Phase 0 item 0.2)
+        # Since 6 Dec 2026 each with how it was asked: its answers by assistant, and `asked`, the same for two checks that
+        # put the same questions to the same assistants as often, so the pages compare only those (the report compared a
+        # check on two assistants with one on four, "You rose to 4th place")
         "history": [
-            {"runId": check.run.id, "collectedAt": iso(check.run.collected_at), "scores": check.scores(brands), "answers": len(check.answers), "named": check.named(client_id)}
+            {"runId": check.run.id, "collectedAt": iso(check.run.collected_at), "scores": check.scores(brands), "answers": len(check.answers), "named": check.named(client_id), "engines": dict(Counter(answer.engine for answer in check.answers)), "asked": _asked(check)}
             for check in checks
         ],
         "sourceHistory": [
@@ -630,6 +634,13 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
         # The client's website as AI's crawlers read it and what to change (`website`, 2 Dec 2026); null until read
         "website": full.run.website if full and full.run.website else None,
     }
+
+
+def _asked(check: "_Check") -> str:
+    """What a check asked, as a short key: the same for two checks that put the same questions to the same assistants as
+    many times each."""
+    asked = Counter(f"{answer.prompt_id}:{answer.engine}" for answer in check.answers)
+    return hashlib.sha1("\n".join(f"{key}={count}" for key, count in sorted(asked.items())).encode("utf-8")).hexdigest()[:12]
 
 
 def next_check(plan: str) -> str:

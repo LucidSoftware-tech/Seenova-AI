@@ -22,6 +22,11 @@ The website's audit and the actions (23 Nov 2026: the SEO audit's checks came af
     python -m app.admin website <project id>                 the website read as AI's crawlers read it, what AI looks for in
                                                              the field and what to change, on the latest check (2 Dec 2026;
                                                              the reading model, a few cents)
+    python -m app.admin recheck <project id>                 the website read again by rule alone, no model asked (6 Dec
+                                                             2026): its pages, their language and problems, what to change,
+                                                             and the site checks behind the actions judged again on every
+                                                             page read; what AI looks for stays as the check kept it; then
+                                                             the actions brought in line (free)
     python -m app.admin google <project id>                  Google's results page (its ranks and Google Maps block) around
                                                              each question the latest full check searched for its AI
                                                              Overview, searched again and kept on the check (5 Dec 2026;
@@ -202,6 +207,25 @@ def main(arguments: list) -> None:
             if kept is None:
                 sys.exit("The website wasn't read: see the lines above")
             print(f"{project_id}: {len(kept['pages'])} pages, {len(kept['criteria'])} criteria ({kept['criteriaStatus']}), {len(kept['changes'])} changes, ${kept['cost']:.4f}")
+        elif arguments[:1] == ["recheck"] and len(arguments) == 2:
+            project = db.get(Project, arguments[1])
+            run = _latest(db, project) if project else None
+            if run is None:
+                sys.exit("No such project, or no check yet")
+            project_id, run_id = project.id, run.id
+            before = {action["id"] for action in fixes.listed(db, project)}
+            db.commit()
+            kept = website.recheck(project_id, run_id)
+            if kept is None:
+                sys.exit("Nothing to read again: the latest check has no website reading (python -m app.admin website)")
+            db.expire_all()
+            project = db.get(Project, project_id)
+            fixes.sync(db, project)
+            db.commit()
+            cache.touch(project_id)
+            after = fixes.listed(db, project)
+            failed = [check["check"] for check in project.site_checks or [] if not check["passed"]]
+            print(f"{project_id}: {len(kept['pages'])} pages, {len(kept['changes'])} changes; site checks failed: {', '.join(failed) or 'none'}; actions {len(before)} -> {len(after)}, $0")
         elif arguments[:1] == ["after"] and len(arguments) == 2:
             project = db.get(Project, arguments[1])
             run = _latest(db, project) if project else None

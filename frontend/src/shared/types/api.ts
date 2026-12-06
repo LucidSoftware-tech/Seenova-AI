@@ -318,6 +318,11 @@ export interface HistoryPoint {
   /** The run's answers, and those that name the client: the count Hisobotlar and the project cards show (no score since 21 Nov 2026). */
   answers: number;
   named: number;
+  /** Its answers by assistant (6 Dec 2026). */
+  engines?: Record<string, number>;
+  /** What it asked, as a key: the same for two checks that put the same questions to the same assistants as often. Two
+   *  checks with different keys are never compared as wholes (6 Dec 2026). */
+  asked?: string;
 }
 
 /**
@@ -581,7 +586,7 @@ export interface Report {
 }
 
 /** A read page's problems (`backend/app/website.py` ISSUES), worded by messages/Website.issues. */
-export type WebsiteIssue = "unreachable" | "noindex" | "nosnippet" | "thin" | "no_title" | "weak_title" | "no_description" | "short_description" | "no_h1" | "duplicate_title" | "no_schema";
+export type WebsiteIssue = "unreachable" | "noindex" | "nosnippet" | "thin" | "wrong_lang" | "no_title" | "weak_title" | "no_description" | "short_description" | "no_h1" | "duplicate_title" | "no_schema";
 
 /** One of the client's pages as a crawler that runs no JavaScript reads it. */
 export interface WebsitePage {
@@ -591,7 +596,12 @@ export interface WebsitePage {
   title?: string;
   description?: string;
   h1?: string;
+  /** The language its words are in (since 6 Dec 2026; what its code declared before). */
   lang?: string;
+  /** The language its code declares (`<html lang>`), two letters; `wrong_lang` when it isn't its words'. */
+  declared?: string;
+  /** It links to its versions in other languages (hreflang). */
+  hreflang?: boolean;
   /** JSON-LD types on the page ("Store", "FAQPage"…). */
   schema?: string[];
   words?: number;
@@ -638,6 +648,8 @@ export type WebsiteChangeCode =
   | "no_h1"
   | "duplicate_title"
   | "no_schema"
+  | "wrong_lang"
+  | "no_hreflang"
   | "no_llms_txt";
 
 /** What to change, ranked by rule: `criterion` is the index of a reason in `criteria`. */
@@ -922,14 +934,26 @@ export interface WaveTop {
   ids: string[];
 }
 
+/**
+ * Of some answers, the businesses not tracked named most, as the answers wrote them (spec rule 7: unverified): their
+ * count, the first names at it, and how many share it (6 Dec 2026). None at 0.
+ */
+export interface WaveOthers {
+  value: number;
+  names: string[];
+  tied: number;
+}
+
 /** One assistant over its own buyers' answers (Phase 0 item 0.3). */
 export interface WaveAssistant {
   engine: string;
   answers: number;
   /** Those naming the client. */
   named: number;
-  /** Who it names most, the client among them. */
+  /** Who it names most of the tracked brands, the client among them. */
   top: WaveTop;
+  /** Who it names most of the businesses not tracked (from a backend of 6 Dec 2026 on). */
+  others?: WaveOthers;
 }
 
 /** A topic, or a question language, over its buyers' answers: the client's count beside the competitors named most. */
@@ -939,6 +963,8 @@ export interface WaveGroup {
   answers: number;
   named: number;
   rivals: WaveTop;
+  /** The businesses not tracked named most there (from a backend of 6 Dec 2026 on). */
+  others?: WaveOthers;
 }
 
 /** A cited site in the report: its type, who controls and typed it, whether it lists the client. */
@@ -997,7 +1023,15 @@ export interface WaveTopFinding {
 export type ShelfStatus = "competitor" | "client" | "shared" | "open";
 
 export interface WaveShelf {
-  questions: { prompt_id: string; status: ShelfStatus; answers: number; named: number; rivals: number }[];
+  questions: {
+    prompt_id: string;
+    status: ShelfStatus;
+    answers: number;
+    named: number;
+    rivals: number;
+    /** Every business its answers name but the client, tracked or not, the most named first (6 Dec 2026). */
+    names?: { name: string; tracked: boolean; answers: number }[];
+  }[];
   counts: Record<ShelfStatus, number>;
 }
 
@@ -1061,6 +1095,28 @@ export interface WaveMetrics {
   topic_ranking: { ranked: boolean; eligible: string[]; topics: number; largest: number; minimum_topics: number; minimum_answers: number };
   /** Google's AI Overview as advice (5 Dec 2026); null when the check didn't search Google. */
   google_aio: WaveGoogleAio | null;
+  /** This check against the one before, over the answers both share (6 Dec 2026); null for a first check, absent
+   *  from an older backend. */
+  change?: WaveChange | null;
+}
+
+/**
+ * This check against the finished check before it, counted only over the answers both share: the questions asked on the
+ * same assistant in both (spec §4.15's matched questions). A move is told only when `material`: by 2 answers or more and
+ * 10 points or more (the digest's rule).
+ */
+export interface WaveChange {
+  before: { id: string; collected_at: string; answers: number; engines: Record<string, number> };
+  now: { answers: number; engines: Record<string, number> };
+  /** The two were asked alike (the slot log's settings). */
+  same_way: boolean;
+  /** The questions asked on the same assistant in both, by assistant, and each check's answers on them. */
+  shared: { questions: number; engines: Record<string, number>; answers: number; answers_before: number; ids: string[] };
+  /** Every tracked brand known to both checks, on the shared answers. */
+  brands: { id: string; name: string; own: boolean; now: number; before: number; material: boolean }[];
+  /** The sites whose citations moved materially, each over the shared answers that cite a site. */
+  sites: { cited: number; cited_before: number; rows: { domain: string; now: number; before: number }[] };
+  material: { answers: number; points: number };
 }
 
 /** GET /snapshots/{firstRunId}: the free first check's one page (0.8), with its Telegram digest. */

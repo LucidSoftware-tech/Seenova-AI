@@ -39,7 +39,7 @@ from html.parser import HTMLParser
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlparse, urlunparse
 
-from . import cache, engines, projects
+from . import cache, engines, firstrun, projects
 from .config import settings
 from .db import Project, Run, SessionLocal, now
 from .engines import web
@@ -69,7 +69,9 @@ PRICE = re.compile(r"\d[\d\s.,]*\s*(млн|тыс|ming|mln)?\.?\s*(сум|so[ʻ'
 PHONE = re.compile(r"\+?\s*(998|7)[\s(-]*\d{2,3}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*\d{2}|\+\d{1,3}[\s.(-]*\d{1,4}[\s.)-]*\d{2,4}[\s.-]*\d{2,4}|\(\d{3}\)\s?\d{3}[\s.-]\d{4}")
 
 # A page's problems, in the order the pages show them. Worded by the frontend (messages/Website.issues)
-ISSUES = ("unreachable", "noindex", "nosnippet", "thin", "no_title", "weak_title", "no_description", "short_description", "no_h1", "duplicate_title", "no_schema")
+ISSUES = ("unreachable", "noindex", "nosnippet", "thin", "wrong_lang", "no_title", "weak_title", "no_description", "short_description", "no_h1", "duplicate_title", "no_schema")
+# The languages a page's words are told apart in, and the ones its code may declare
+LANGUAGE_CODES = ("uz", "ru", "en")
 # The ones that keep AI from reading, quoting or trusting the page at all, before the search basics. `nosnippet` (5 Dec
 # 2026): a page that tells Google not to quote it (`nosnippet`, `max-snippet:0`) can't be quoted in its AI Overview
 BLOCKING = ("unreachable", "noindex", "nosnippet", "thin")
@@ -87,6 +89,8 @@ class _Page(HTMLParser):
         self.meta: Dict[str, str] = {}
         self.canonical = ""
         self.lang = ""
+        # The page's links to its versions in other languages (`<link rel="alternate" hreflang="ru">`)
+        self.hreflang: List[str] = []
         self.schema: List[str] = []
         self._skip = 0
         self._in_title = False
@@ -116,6 +120,8 @@ class _Page(HTMLParser):
                 self.meta[key] = attributes.get("content", "")
         elif tag == "link" and "canonical" in attributes.get("rel", "").lower():
             self.canonical = attributes.get("href", "")
+        elif tag == "link" and "alternate" in attributes.get("rel", "").lower() and attributes.get("hreflang"):
+            self.hreflang.append(attributes["hreflang"][:12])
 
     def handle_endtag(self, tag):
         if tag == "script" and self._json:
@@ -198,18 +204,38 @@ def _same_site(url: str, site: str) -> bool:
     return web.domain_of(url) == site
 
 
-def _language(page: _Page, text: str) -> str:
-    """The page's language: its `lang`, else what its words show (uz, ru, en, or "")."""
-    declared = page.lang.split("-")[0].lower()
-    if declared in ("uz", "ru", "en"):
-        return declared
+def _declared(page: _Page) -> str:
+    """The language the page's code declares (`<html lang>`), as two letters, or ""."""
+    return page.lang.split("-")[0].strip().lower()[:2]
+
+
+def spoken(text: str) -> str:
+    """The language a page's words are in: uz, ru, en, or "" when they are too few or too mixed to say. Uzbek by its own
+    small words or letters (as many as one word in a hundred), Russian by its Cyrillic, English by neither."""
+    words = text.split()
     letters = re.findall(r"[^\W\d_]", text)
-    if not letters:
+    if len(words) < THIN_PAGE_WORDS or not letters:
         return ""
-    if len(re.findall(UZBEK_WORDS, text, re.IGNORECASE)) >= 5 or len(re.findall(r"[ўқғҳЎҚҒҲ]", text)) >= 5:
-        return "uz"
+    uzbek = len(re.findall(UZBEK_WORDS, text, re.IGNORECASE)) + len(re.findall(r"[ўқғҳЎҚҒҲ]", text))
     cyrillic = sum(1 for letter in letters if "Ѐ" <= letter <= "ӿ") / len(letters)
-    return "ru" if cyrillic > 0.4 else "en"
+    if uzbek >= max(5, len(words) // 100):
+        return "uz"
+    if cyrillic > 0.6:
+        return "ru"
+    if cyrillic < 0.1 and uzbek < 3:
+        return "en"
+    return ""
+
+
+def _language(page: _Page, text: str) -> str:
+    """The page's language: what its words show, else what its code declares (uz, ru, en, or ""). Its words first since
+    6 Dec 2026: the user's own platform declares English on its Russian and Uzbek pages, and the report listed all 40
+    as English."""
+    found = spoken(text)
+    if found:
+        return found
+    declared = _declared(page)
+    return declared if declared in LANGUAGE_CODES else ""
 
 
 def read_page(url: str, fetch: Fetch = _get) -> Dict[str, Any]:
@@ -244,6 +270,9 @@ def read_page(url: str, fetch: Fetch = _get) -> Dict[str, Any]:
             "noindex": "noindex" in robots_meta,
             "nosnippet": "nosnippet" in robots_meta or bool(re.search(r"max-snippet\s*:\s*0(?!\d)", robots_meta)),
             "lang": _language(parser, text),
+            # What its code says it is in, and whether it links to its versions in other languages
+            "declared": _declared(parser),
+            "hreflang": bool(parser.hreflang),
             "schema": sorted(set(parser.schema))[:8],
             "words": words,
             "prices": bool(PRICE.search(text)),
@@ -266,6 +295,9 @@ def page_issues(page: Dict[str, Any]) -> List[str]:
         issues.append("nosnippet")
     if page.get("words", 0) < THIN_PAGE_WORDS:
         issues.append("thin")
+    # Its code declares another language than its words are in: search engines and AI take the page for that one
+    if page.get("declared") in LANGUAGE_CODES and page.get("lang") in LANGUAGE_CODES and page["declared"] != page["lang"]:
+        issues.append("wrong_lang")
     title = page.get("title") or ""
     if not title:
         issues.append("no_title")
@@ -574,14 +606,17 @@ def changes(audit: Dict[str, Any]) -> List[Dict[str, Any]]:
         found.append({"kind": "content", "code": "no_prices", "impact": "medium", "pages": []})
     if not audit.get("sitemap"):
         found.append({"kind": "seo", "code": "no_sitemap", "impact": "medium", "pages": []})
-    for code in ("no_title", "weak_title", "no_description", "short_description", "no_h1", "duplicate_title", "no_schema"):
+    for code in ("wrong_lang", "no_title", "weak_title", "no_description", "short_description", "no_h1", "duplicate_title", "no_schema"):
         hit = [page for page in readable if code in page["issues"]]
         if not hit:
             continue
         # The key pages (home, prices, services, contacts) first: they are what AI cites
         hit.sort(key=lambda page: (page["url"] != audit["home"], not KEY_PAGES.search(urlparse(page["url"]).path), -page.get("cited", 0)))
-        impact = "medium" if code in ("no_title", "no_schema", "no_h1") or hit[0]["url"] == audit["home"] else "low"
+        impact = "medium" if code in ("wrong_lang", "no_title", "no_schema", "no_h1") or hit[0]["url"] == audit["home"] else "low"
         found.append({"kind": "seo", "code": code, "impact": impact, "pages": [page["url"] for page in hit]})
+    # Pages in two languages or more, and none links to its versions in the others (6 Dec 2026)
+    if len({page.get("lang") for page in readable if page.get("lang") in LANGUAGE_CODES}) > 1 and not any(page.get("hreflang") for page in readable):
+        found.append({"kind": "seo", "code": "no_hreflang", "impact": "medium", "pages": []})
     if not audit.get("llmsTxt"):
         found.append({"kind": "seo", "code": "no_llms_txt", "impact": "low", "pages": []})
     order = {"high": 0, "medium": 1, "low": 2}
@@ -598,26 +633,86 @@ def _cited_pages(report: Dict[str, Any], site: str) -> Dict[str, int]:
     return counted
 
 
+# Types of structured data that say who the business is, as the first check's site checks read them
+BUSINESS_TYPES = {"LocalBusiness", "Organization", "School", "EducationalOrganization", "MedicalClinic", "Dentist", "Restaurant", "Store", "Hotel"}
+
+
+def site_checks_of(audit: Dict[str, Any], languages: List[str], fetch: Fetch = _get) -> Optional[List[Dict[str, Any]]]:
+    """The first check's yes-or-no site checks (`firstrun.site_checks`, the ones its actions come from) judged again on
+    every page this reading read, its home page's code, robots.txt, sitemap and llms.txt fetched again, and a page's
+    structured data counted on any page. 6 Dec 2026 (the user's "Make it all true"): the first check reads a few pages,
+    and nothing judged its checks again, so the user's own platform kept "No prices were found on your site" and "Add a
+    page of questions and answers" while its pricing page states both. None when no page gave words."""
+    pages = [{"url": page["url"], "text": page.get("text") or ""} for page in audit["pages"] if page.get("text")]
+    if not pages:
+        return None
+    root = f"https://{web.domain_of(pages[0]['url'])}"
+
+    def body(url: str) -> Optional[str]:
+        got = fetch(url)
+        return got[3] if got and got[0] < 400 else None
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        html, robots, sitemap, llms = pool.map(body, [pages[0]["url"], f"{root}/robots.txt", f"{root}/sitemap.xml", f"{root}/llms.txt"])
+    checks = firstrun.site_checks(pages, html, robots, sitemap, llms, languages)
+    types = {kind for page in audit["pages"] for kind in page.get("schema") or []}
+    for check in checks:
+        if check["check"] == "no_faq" and "FAQPage" in types:
+            check["passed"] = True
+        elif check["check"] == "no_business_markup" and types & BUSINESS_TYPES:
+            check["passed"] = True
+    return checks
+
+
+def _crawled(project_id: str, run_id: str, fetch: Fetch) -> Optional[Tuple[Dict[str, Any], List[str], Dict[str, Any], str, Dict[str, Any]]]:
+    """A check's report, its market's languages, the client's website read (each page with the answers citing it) with
+    the text every page repeats taken apart, and what the check kept of the website before; None when it is gone."""
+    with SessionLocal() as db:
+        project, run = db.get(Project, project_id), db.get(Run, run_id)
+        if project is None or run is None:
+            return None
+        own = next(brand for brand in projects.brands_of(db, project_id) if brand.own)
+        report = projects.report(db, project, run_id=run_id)
+        market = languages_for(project.country or "UZ")
+        domain = own.domain
+        before = dict(run.website or {})
+    cited = _cited_pages(report, web.domain_of(domain))
+    audit = crawl_kept(domain, list(cited), fetch)
+    by_key: Dict[str, int] = {}
+    for url, count in cited.items():
+        by_key[_key(url)] = by_key.get(_key(url), 0) + count
+    for page in audit["pages"]:
+        page["cited"] = by_key.get(_key(page["url"]), 0)
+    common = audit.pop("common", "")
+    return report, market, audit, common, before
+
+
+def _keep(project_id: str, run_id: str, kept: Dict[str, Any], checks: Optional[List[Dict[str, Any]]], cost: float) -> bool:
+    """The website's reading on its check, and the project's site checks judged again on it; False when either is gone."""
+    with SessionLocal() as db:
+        project, run = db.get(Project, project_id), db.get(Run, run_id)
+        if project is None or run is None:
+            return False
+        run.website = kept
+        run.cost_usd = round((run.cost_usd or 0.0) + cost, 4)
+        if checks:
+            project.site_checks = checks
+        db.commit()
+    # The pages keep a report until the project changes: this check's report has changed
+    cache.touch(project_id)
+    return True
+
+
 def analyse(project_id: str, run_id: str, fetch: Fetch = _get) -> Optional[Dict[str, Any]]:
-    """Reads the client's website, finds what AI looks for and checks the site against it, and keeps it all on the run.
-    Returns what was kept; None when the check or the project is gone. Never raises: a background step."""
+    """Reads the client's website, finds what AI looks for and checks the site against it, and keeps it all on the run,
+    the project's site checks judged again on every page read (`site_checks_of`). Returns what was kept; None when the
+    check or the project is gone. Never raises: a background step."""
     try:
-        with SessionLocal() as db:
-            project, run = db.get(Project, project_id), db.get(Run, run_id)
-            if project is None or run is None:
-                return None
-            own = next(brand for brand in projects.brands_of(db, project_id) if brand.own)
-            report = projects.report(db, project, run_id=run_id)
-            language = languages_for(project.country or "UZ")[0]
-            domain = own.domain
-        cited = _cited_pages(report, web.domain_of(domain))
-        audit = crawl_kept(domain, list(cited), fetch)
-        by_key: Dict[str, int] = {}
-        for url, count in cited.items():
-            by_key[_key(url)] = by_key.get(_key(url), 0) + count
-        for page in audit["pages"]:
-            page["cited"] = by_key.get(_key(page["url"]), 0)
-        common = audit.pop("common", "")
+        found = _crawled(project_id, run_id, fetch)
+        if found is None:
+            return None
+        report, market, audit, common, _ = found
+        language = market[0]
         criteria, cost, status = [], 0.0, "skipped"
         if not settings.first_run_replay:
             try:
@@ -631,21 +726,35 @@ def analyse(project_id: str, run_id: str, fetch: Fetch = _get) -> Optional[Dict[
         # done (the model was asked, whatever it found), failed, or skipped (a replay asks no model)
         audit["criteriaStatus"] = status
         audit["changes"] = changes(audit)
+        checks = site_checks_of(audit, market, fetch)
         for page in audit["pages"]:
             for kept_only_here in ("text", "pieces", "own", "links", "notHtml"):
                 page.pop(kept_only_here, None)
         kept = {"at": now().isoformat(), "model": engines.settings.read_model if criteria else None, "cost": round(cost, 4), **audit}
-        with SessionLocal() as db:
-            run = db.get(Run, run_id)
-            if run is None:
-                return None
-            run.website = kept
-            run.cost_usd = round((run.cost_usd or 0.0) + cost, 4)
-            db.commit()
-        # The pages keep a report until the project changes: this check's report has changed
-        cache.touch(project_id)
+        if not _keep(project_id, run_id, kept, checks, cost):
+            return None
         print(f"website: project {project_id}, {len(audit['pages'])} pages, {len(criteria)} criteria, {len(audit['changes'])} changes, ${cost:.4f}")
         return kept
     except Exception as error:  # a background step: it must not die silently, nor take the check with it
         print(f"website: project {project_id} failed: {error!r}")
         return None
+
+
+def recheck(project_id: str, run_id: str, fetch: Fetch = _get) -> Optional[Dict[str, Any]]:
+    """The website read again by rule alone, no model asked (6 Dec 2026, for a check read before a rule changed): its
+    pages, their problems and what to change, and the project's site checks judged again on every page read. What AI
+    looks for and whether the site says it, the model's reading, stays as the check kept it. Returns what was kept; None
+    when the check, its project or its website reading is gone. The caller brings the plan in line (`fixes.sync`)."""
+    found = _crawled(project_id, run_id, fetch)
+    if found is None or not found[4]:
+        return None
+    _, market, audit, _, before = found
+    audit["criteria"] = before.get("criteria") or []
+    audit["criteriaStatus"] = before.get("criteriaStatus") or "skipped"
+    audit["changes"] = changes(audit)
+    checks = site_checks_of(audit, market, fetch)
+    for page in audit["pages"]:
+        for kept_only_here in ("text", "pieces", "own", "links", "notHtml"):
+            page.pop(kept_only_here, None)
+    kept = {**before, **audit, "rechecked": now().isoformat()}
+    return kept if _keep(project_id, run_id, kept, checks, 0.0) else None

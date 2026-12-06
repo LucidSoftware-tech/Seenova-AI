@@ -42,6 +42,9 @@ export function Risks({ report, actions, wave }: { report: Report; actions: Acti
   const { risks, opportunities } = outlook(report, actions, wave);
   const numbers = answerNumbers(wave.wave);
   const words = useCountWords();
+  const headline = useTranslations("Report.headline");
+  // Who leads, the businesses not tracked marked so (as the answers wrote them: unverified, spec rule 7)
+  const leading = (tracked: string[], untracked: string[]) => words.names([...tracked, ...untracked.map((name) => `${name} (${headline("notTracked")})`)]);
   const topics = (keys: string[]) => keys.map((key) => t("quote", { text: topicIn(key, locale, messages.Topics as Record<string, string>, report.translations) })).join(", ");
   const language = (key: string) => (key === "uz" || key === "ru" || key === "en" ? t(`languages.${key}`) : key);
 
@@ -50,13 +53,13 @@ export function Risks({ report, actions, wave }: { report: Report; actions: Acti
       case "facts":
         return { title: t("items.facts.title", { count: entry.count }), detail: t("items.facts.detail", { claim: factIn(entry.fact, locale).claim }) };
       case "lostTopics":
-        return { title: t("items.lostTopics.title", { count: entry.topics.length, topics: topics(entry.topics) }), detail: t("items.lostTopics.detail", { leader: words.names(entry.leaders) }) };
+        return { title: t("items.lostTopics.title", { count: entry.topics.length, topics: topics(entry.topics) }), detail: t("items.lostTopics.detail", { leader: leading(entry.leaders, entry.untracked) }) };
       case "leaderGap":
         return { title: t("items.leaderGap.title", { leader: entry.leader, named: entry.leaderNamed, you: entry.you, answers: entry.answers }), detail: t("items.leaderGap.detail") };
       case "rivalRising":
-        return { title: t("items.rivalRising.title", { name: entry.name, points: entry.points, named: entry.named, answers: entry.answers }), detail: t("items.rivalRising.detail") };
+        return { title: t("items.rivalRising.title", { name: entry.name, now: entry.now, of: entry.of, before: entry.before, ofBefore: entry.ofBefore }), detail: t("items.rivalRising.detail") };
       case "falling":
-        return { title: t("items.falling.title", { points: entry.points, named: entry.named, answers: entry.answers }), detail: t("items.falling.detail") };
+        return { title: t("items.falling.title", { now: entry.now, of: entry.of, before: entry.before, ofBefore: entry.ofBefore }), detail: t("items.falling.detail") };
       case "tone":
         return { title: t("items.tone.title", { negative: entry.negative, mentions: entry.mentions }), detail: t("items.tone.detail") };
     }
@@ -70,11 +73,14 @@ export function Risks({ report, actions, wave }: { report: Report; actions: Acti
           detail: t("items.listings.detail"),
         };
       case "closeTopics":
-        return { title: t("items.closeTopics.title", { count: entry.topics.length, topics: topics(entry.topics) }), detail: t("items.closeTopics.detail", { gap: entry.gap }) };
+        return {
+          title: t("items.closeTopics.title", { count: entry.topics.length, topics: topics(entry.topics) }),
+          detail: t("items.closeTopics.detail", { leader: leading(entry.leaders, entry.untracked), leaderNamed: entry.leaderNamed, you: entry.you, answers: entry.answers }),
+        };
       case "ownSite":
         return { title: t("items.ownSite.title", { you: entry.you, rival: words.names(entry.rivals), rivalCited: entry.rivalCited, answers: entry.answers }), detail: t("items.ownSite.detail") };
       case "rivalFalling":
-        return { title: t("items.rivalFalling.title", { name: entry.name, points: entry.points }), detail: t("items.rivalFalling.detail") };
+        return { title: t("items.rivalFalling.title", { name: entry.name, now: entry.now, of: entry.of, before: entry.before, ofBefore: entry.ofBefore }), detail: t("items.rivalFalling.detail") };
       case "language":
         return {
           title: t("items.language.title", {

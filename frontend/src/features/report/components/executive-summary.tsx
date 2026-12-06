@@ -5,7 +5,7 @@ import { ImpactBadge } from "@/shared/components/actions/impact-badge";
 import type { Action, Report, ReportArea, WaveResponse } from "@/shared/types/api";
 import { ACTION_AREAS, sectionNumber } from "../constants";
 import { openActions } from "../helpers/report";
-import { weekEvents } from "../helpers/weeks";
+import { changeEvents, weekEvents } from "../helpers/weeks";
 import { HeadlineSummary } from "./headline-summary";
 import { BlockTitle, Share, Verdict } from "./report-parts";
 import { researchShown } from "@/shared/components/research";
@@ -60,13 +60,15 @@ export function ExecutiveSummary({
   const researched = researchShown(report);
   const comparedFindings = researched?.filter((finding) => finding.status === "compared") ?? [];
   const why = researched && researched.length > 0 && comparedFindings.length > 0 ? { compared: comparedFindings.length, lost: researched.length, facts: comparedFindings.reduce((sum, finding) => sum + (finding.missing?.length ?? 0), 0) } : null;
-  const highlights = weekEvents(report.history.length - 1, {
-    project: report.project,
-    history: report.history,
-    sourceHistory: report.sourceHistory,
-    factDates: report.wrongFacts.map((fact) => fact.foundAt),
-    doneDates: actions.flatMap((action) => (action.doneAt ? [action.doneAt] : [])),
-  }).slice(0, HIGHLIGHTS);
+  const factDates = report.wrongFacts.map((fact) => fact.foundAt);
+  const doneDates = actions.flatMap((action) => (action.doneAt ? [action.doneAt] : []));
+  const [last, previous] = [report.history.at(-1), report.history.at(-2)];
+  // The week's highlights from the comparison over the answers both checks share (6 Dec 2026), else as before
+  const highlights = (
+    metrics.change && last && previous
+      ? changeEvents(metrics.change, { now: last, before: previous, factDates, doneDates })
+      : weekEvents(report.history.length - 1, { project: report.project, history: report.history, sourceHistory: report.sourceHistory, factDates, doneDates })
+  ).slice(0, HIGHLIGHTS);
 
   return (
     <div className="flex flex-col gap-4">

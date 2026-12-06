@@ -4,6 +4,7 @@ import { cn } from "@/shared/helpers/utils";
 import { shareOf, useCountWords } from "@/shared/hooks/use-count-words";
 import type { Report, WaveGroup, WaveMetrics } from "@/shared/types/api";
 import { BlockTitle, PercentBar, ReportCard, ReportTable, Share } from "./report-parts";
+import { mostNamed } from "../helpers/untracked";
 
 /** How the client stands in a group of questions, the worst first; `small`: too few answers to judge (0.9). */
 type Standing = "absent" | "behind" | "level" | "ahead" | "nobody" | "small";
@@ -18,10 +19,14 @@ const TAG: Record<Standing, string> = {
   small: "border-dashed border-foreground/20 text-muted-foreground",
 };
 
+/** The most any business but the client is named in a group: a tracked competitor or one not tracked (6 Dec 2026: a
+ *  topic where AI named businesses not tracked in 6 of 8 answers read "nobody named: a chance to be the first"). */
+const rivalCount = (row: WaveGroup) => mostNamed(row.rivals, row.others).value;
+
 /** A group's standing; one with fewer answers than spec §6.3's minimum isn't judged (Phase 0 item 0.9). */
 function standingOf(row: WaveGroup, minimum: number): Standing {
   if (row.answers < minimum) return "small";
-  const rival = row.rivals.value;
+  const rival = rivalCount(row);
   if (row.named === 0) return rival > 0 ? "absent" : "nobody";
   return row.named > rival ? "ahead" : row.named < rival ? "behind" : "level";
 }
@@ -119,6 +124,7 @@ function GroupTable({
   ranked: boolean;
 }) {
   const t = useTranslations("Report.topics");
+  const headline = useTranslations("Report.headline");
   const words = useCountWords();
   const share = (row: WaveGroup) => shareOf(row.named, row.answers) ?? 0;
   const sorted = ranked ? [...rows].sort((a, b) => ORDER.indexOf(standingOf(a, minimum)) - ORDER.indexOf(standingOf(b, minimum)) || share(a) - share(b)) : rows;
@@ -146,7 +152,10 @@ function GroupTable({
     >
       {sorted.map((row) => {
         const standing = standingOf(row, minimum);
-        const rivals = words.names(row.rivals.ids.map(nameOf));
+        // The most named there, the businesses not tracked marked so (as the answers wrote them: unverified)
+        const most = mostNamed(row.rivals, row.others);
+        const rival = most.value;
+        const rivals = `${words.names([...most.tracked.map(nameOf), ...most.untracked.map((name) => `${name} (${headline("notTracked")})`)])}${most.more > 0 ? ` ${t("more", { count: most.more })}` : ""}`;
         return (
           <tr key={row.key} className="align-top print:break-inside-avoid">
             <th scope="row" className="text-left font-medium">
@@ -159,17 +168,25 @@ function GroupTable({
               <span className="flex items-center gap-2.5">
                 <PercentBar value={share(row)} className={bar} />
                 {/* Yours in your color, red at 0 where competitors are named: the color says it even before a topic has its standing */}
-                <span className={cn("font-bold whitespace-nowrap tabular-nums", row.named > 0 ? (row.named < row.rivals.value ? "text-worse" : "text-you") : row.rivals.value > 0 ? "text-worse" : "text-muted-foreground")}>
+                <span className={cn("font-bold whitespace-nowrap tabular-nums", row.named > 0 ? (row.named < rival ? "text-worse" : "text-you") : rival > 0 ? "text-worse" : "text-muted-foreground")}>
                   {t("ofAnswers", { named: row.named, answers: row.answers })}
                 </span>
                 <Share k={row.named} n={row.answers} text={words.percent(row.named, row.answers)} className="hidden text-xs text-muted-foreground @3xl:inline" />
               </span>
             </td>
             <td className="hidden @lg:table-cell">
-              {row.rivals.ids.length > 0 ? (
-                <span className="flex items-baseline gap-2">
-                  <span className={cn("whitespace-nowrap tabular-nums", row.rivals.value > row.named && "font-semibold text-worse")}>{t("ofAnswers", { named: row.rivals.value, answers: row.answers })}</span>
-                  <span className="min-w-0 text-xs text-pretty text-muted-foreground">{rivals}</span>
+              {rival > 0 ? (
+                <span className="flex flex-col gap-0.5">
+                  <span className="flex items-baseline gap-2">
+                    <span className={cn("whitespace-nowrap tabular-nums", rival > row.named && "font-semibold text-worse")}>{t("ofAnswers", { named: rival, answers: row.answers })}</span>
+                    <span className="min-w-0 text-xs text-pretty text-muted-foreground">{rivals}</span>
+                  </span>
+                  {/* The tracked competitors' own count, when businesses not tracked are named more often */}
+                  {most.trackedBelow && (
+                    <span className="text-xs text-pretty text-muted-foreground">
+                      {t("trackedMost", { names: words.names(most.trackedBelow.ids.map(nameOf)), named: most.trackedBelow.value, answers: row.answers })}
+                    </span>
+                  )}
                 </span>
               ) : (
                 <span className="text-muted-foreground">{t("noRival")}</span>

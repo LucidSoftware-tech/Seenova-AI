@@ -19,9 +19,11 @@ ABOUT = """<html><head><title>About</title><meta name="robots" content="noindex"
 SITEMAP = """<?xml version="1.0"?><urlset><url><loc>https://client.example/catalog</loc></url><url><loc>https://client.example/delivery/</loc></url></urlset>"""
 DELIVERY = """<html><head><title>Delivery</title></head><body><script>window.app = 1</script><div id="root"></div></body></html>"""
 FILLER = " ".join(["word"] * 120)
+# The home page declares Russian, so its words are Russian (6 Dec 2026: a page's language is read from its words)
+RU_FILLER = " ".join(["слово"] * 120)
 
 SITE: Dict[str, Tuple[int, str, str]] = {
-    "https://client.example": (200, "text/html", HOME.replace("{words}", FILLER)),
+    "https://client.example": (200, "text/html", HOME.replace("{words}", RU_FILLER)),
     "https://client.example/robots.txt": (200, "text/plain", "User-agent: *\nAllow: /\nSitemap: https://client.example/sitemap.xml"),
     "https://client.example/sitemap.xml": (200, "application/xml", SITEMAP),
     "https://client.example/llms.txt": (404, "text/html", ""),
@@ -157,3 +159,65 @@ def test_a_site_blocking_ai_or_reading_as_empty() -> None:
     audit["criteria"] = []
     codes = [change["code"] for change in website.changes(audit)]
     assert codes[:2] == ["bots_blocked", "js_only"] and "thin" not in codes
+
+
+def _site_fetch(site: Dict[str, Tuple[int, str, str]]) -> Any:
+    def fetch_site(url: str) -> Optional[Tuple[int, str, str, str]]:
+        key = url.rstrip("/")
+        return (site[key][0], url, site[key][1], site[key][2]) if key in site else None
+
+    return fetch_site
+
+
+def test_a_page_declaring_another_language_and_no_links_between_versions() -> None:
+    """6 Dec 2026: the user's own platform declares English on its Russian and Uzbek pages and links none of its versions
+    to the others, and the report listed all 40 pages as English."""
+    page = '<html lang="{lang}"><head><title>{title}</title></head><body><h1>{title}</h1><p>{words}</p>{links}</body></html>'
+    site = {
+        "https://two.example": (200, "text/html", page.format(lang="en", title="A shop in Tashkent with delivery", words=" ".join(["word"] * 80), links='<a href="/ru">RU</a> <a href="/uz">UZ</a>')),
+        "https://two.example/ru": (200, "text/html", page.format(lang="en", title="Магазин в Ташкенте с доставкой", words=" ".join(["слово"] * 80), links="")),
+        "https://two.example/uz": (200, "text/html", page.format(lang="uz", title="Toshkentdagi doʻkon, yetkazib berish", words=" ".join(["va uchun bilan narx"] * 20), links="")),
+    }
+    audit = website.crawl("two.example", fetch=_site_fetch(site))
+    pages = {found["url"]: found for found in audit["pages"]}
+    russian, uzbek, home = pages["https://two.example/ru"], pages["https://two.example/uz"], pages["https://two.example/"]
+    # Its words are Russian, its code says English
+    assert (russian["lang"], russian["declared"]) == ("ru", "en") and "wrong_lang" in russian["issues"]
+    assert uzbek["lang"] == "uz" and "wrong_lang" not in uzbek["issues"]
+    assert home["lang"] == "en" and "wrong_lang" not in home["issues"]
+    audit["criteria"] = []
+    found = {change["code"]: change for change in website.changes(audit)}
+    assert found["wrong_lang"]["pages"] == ["https://two.example/ru"] and found["wrong_lang"]["impact"] == "medium"
+    # Three languages, and no page links to its versions in the others
+    assert found["no_hreflang"]["impact"] == "medium"
+
+
+def test_a_language_is_told_only_from_enough_words() -> None:
+    assert website.spoken(" ".join(["слово"] * 80)) == "ru"
+    assert website.spoken(" ".join(["Aloqa uzilsa javoblar saqlanadi va natija uchun"] * 10)) == "uz"
+    assert website.spoken(" ".join(["word"] * 80)) == "en"
+    # Too few words, or half and half: not said
+    assert website.spoken("слово word") == ""
+    assert website.spoken(" ".join(["слово word"] * 40)) == ""
+
+
+def test_the_site_checks_are_judged_on_every_page_read() -> None:
+    """6 Dec 2026: the first check reads a few pages, so its "no prices" and "no questions and answers" stood on the user's
+    own platform, whose pricing page states both. The reading of every page judges them again."""
+    words = " ".join(["word"] * 80)
+    site = {
+        "https://exams.example": (200, "text/html", f'<html lang="en"><head><title>Practice platform for exams</title></head><body><h1>Practice</h1><p>{words}</p><a href="/pricing">Pricing</a></body></html>'),
+        "https://exams.example/pricing": (
+            200,
+            "text/html",
+            f'<html lang="en"><head><title>Plans and pricing for exam practice</title><script type="application/ld+json">{{"@context": "https://schema.org", "@type": "FAQPage"}}</script></head><body><h1>Pricing</h1><p>{words} Standard $5.99 a month. Pro $14.99 a month.</p></body></html>',
+        ),
+        "https://exams.example/robots.txt": (200, "text/plain", "User-agent: *\nAllow: /"),
+    }
+    fetch_site = _site_fetch(site)
+    audit = website.crawl("exams.example", fetch=fetch_site)
+    checks = {check["check"]: check["passed"] for check in website.site_checks_of(audit, ["en"], fetch_site) or []}
+    assert checks["no_prices"] and checks["no_faq"] and checks["prices_as_images"]
+    # The home page alone, as a first check might read it, has neither
+    alone = {check["check"]: check["passed"] for check in website.firstrun.site_checks([{"url": "https://exams.example/", "text": " ".join(["word"] * 200)}], None, None, None, None, ["en"])}
+    assert not alone["no_prices"] and not alone["no_faq"]
