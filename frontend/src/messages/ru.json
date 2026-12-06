@@ -4349,7 +4349,11 @@
     },
     "detail": {
       "title": "Отчёт за {date}",
-      "contents": "Содержание"
+      "contents": "Содержание",
+      "fullScreen": "На весь экран",
+      "exitFullScreen": "Выйти из полноэкранного режима",
+      "fullScreenHint": "Только отчёт, на весь экран: меню и верхняя панель скрыты. Выйти — Esc.",
+      "exitFullScreenHint": "Вернуться к отчёту в приложении (Esc)."
     },
     "digest": {
       "title": "Эта проверка для Telegram",
