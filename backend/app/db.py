@@ -227,6 +227,11 @@ class Run(Base):
     # competitors, the questions' topics, the wrong facts, the plan), so it stays as it was sent. None: read live (a check
     # whose steps after it haven't ended). Added at start
     issued: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+    # When the process working on the check last said it was alive: its start, a resume taking it over, its answers being
+    # read (`weekly._mark`). Beside its calls' times in the slot log, what tells a check whose process stopped from one
+    # still at work (`slots.stopped`), so a resume never takes over a check another is finishing (the audit's review of
+    # the resume, 6 Dec 2026). Added at start
+    moved_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
     collected_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=now, index=True)
 
 

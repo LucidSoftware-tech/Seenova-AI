@@ -46,7 +46,7 @@ branding, a full site audit.
 | --- | --- | --- | --- | --- |
 | Free first check | $0 | once | 15 on ChatGPT and Gemini both (since 30 Nov; 10 on Gemini and 5 of them on ChatGPT before) | every new account; about $1.40 (estimated 30 Nov from $0.85 measured on 16 Nov for 15 answers), and the research of 23 Nov adds about $0.10 |
 | Standard (`start`) | $34.99 (was $39.99) | weekly, Mondays | 25 | checks cost about $15 a month on two assistants (measured 16 Nov; estimated at $9) |
-| Pro (`business`) | $79.99 (was $89.99) | twice a week, Mondays and Thursdays | 50 | wrong facts included; about $35 a month (the estimate of 15 Nov, not measured); since 30 Nov one rerun a day of up to 10 questions (about $1.30 each, at most about $40 a month) |
+| Pro (`business`) | $79.99 (was $89.99) | twice a week, Mondays and Thursdays | 50 | wrong facts included; about $35 a month (the estimate of 15 Nov, not measured); since 30 Nov one rerun a day of up to 10 questions (about $1.30 each, at most about $40 a month), since 6 Dec three a week (Monday 00:00 in Tashkent to Monday; at most about $17 a month) |
 | Enterprise (`agency`) | Custom | twice a week | 300, several projects | "contact us" |
 
 After the free check nothing more is checked until a plan is paid: through Stripe once its key is set, and until

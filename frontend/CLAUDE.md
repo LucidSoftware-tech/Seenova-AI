@@ -392,9 +392,19 @@ same"), through `Page` (shared/components/page.tsx):
    minute in the browser, the date on hover); else, linking to the plans, a trial's days left ("Trial · 5 days left"),
    "Trial ended · choose a plan", or "Checks paused" for an unpaid or cancelled plan; and **Rerun** (the navy `brand`
    button since 2 Dec 2026, apart from the workspace's black ones), which opens a
-   window to pick up to 10 questions (`RerunState.max`) asked again now, Pro and Enterprise once a day (a trial or
-   Standard sees what Pro offers and the plans). The open project comes from the workspace (`useCurrentProject`); the
-   rerun's state is `useRerun`, read again every 5 s while one runs. The Overview shows the newest rerun beside the
+   window to pick up to 10 questions (`RerunState.max`) asked again now (a trial or Standard sees what Pro offers and
+   the plans). The open project comes from the workspace (`useCurrentProject`); the rerun's state is `useRerun`, read
+   again every 5 s while one runs. Since 6 Dec 2026 (the review of the next check's timer, `docs/`; the user's "Fix the
+   timer" and "3 a week"): `RerunState` also carries the full checks' schedule and the server's time (`schedule`,
+   `serverTime`), so the countdown follows the server's clock, and once the check's time comes the bar shows what the
+   server says the check that came due is doing (`DueStatus`: waiting, "Checking now · 12/40", reading, "New report
+   ready" linking to its report, delayed), read again every minute while it waits, asks or reads (`useRerun`), and at
+   zero it says "Check due · checking…" and asks the server, never "starting"; the page is read again when a check is
+   seen finishing; a screen reader hears each state once (`role="status"`), never the minutes. On a phone the bar shows
+   it too, shorter (`Narrow`: "9h 24m", "Checking 12/40", "Trial · 5d"), its explanation on a tap. Pro has 3 reruns a
+   week from Monday 00:00 in Tashkent, Enterprise one a day (`RerunState.allowance`): Pro's left stand on the button
+   ("Rerun 2/3"), the window says how many are left and until when, and why one can't start (one running, the week's
+   used: `reason` `running`, `used_up`). The Overview shows the newest rerun beside the
    same questions in the last full check (`RerunCard`) while it is newer than the check the page counts, and says that
    the page's numbers are the full check's; a question's own page counts the rerun's answers (`backend/README.md`,
    "The rerun").

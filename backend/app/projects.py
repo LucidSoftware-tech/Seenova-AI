@@ -23,7 +23,7 @@ from sqlalchemy import select
 from sqlalchemy import update as sql_update
 from sqlalchemy.orm import Session as Db
 
-from . import domains, firstrun
+from . import domains, firstrun, slots
 from .config import settings
 from .db import Action, Answer, Brand, Citation, DomainType, FirstRun, Mention, Project, Prompt, Run, Slot, User, WrongFact, now
 from . import billing
@@ -785,6 +785,56 @@ def next_check(plan: str) -> str:
     while moment <= now() or moment.weekday() not in CHECK_DAYS.get(plan, [0]):
         moment += datetime.timedelta(days=1)
     return iso(moment)
+
+
+# Around a full check's time, what the bar says (the review of the next check's timer, 6 Dec 2026): the timer asks the due
+# projects one after another, so a check may start a while after 06:00 ("waiting" for up to `WAITING`); a finished one is
+# "ready" for `READY_FOR`; one that failed or whose process stopped is "delayed" for `DELAYED_FOR` (the team is told and
+# finishes it, `weekly --resume`), then the countdown to the next goes on
+WAITING = datetime.timedelta(hours=6)
+READY_FOR = datetime.timedelta(hours=12)
+DELAYED_FOR = datetime.timedelta(hours=24)
+# How long the steps after a check may take before its report counts as published without `runs.issued`
+PUBLISHED_AFTER = datetime.timedelta(hours=1)
+
+
+def _due_at(plan: str) -> Optional[datetime.datetime]:
+    """The plan's latest check time that has come: 06:00 in Tashkent on its check days, within the last week."""
+    moment = now().replace(hour=1, minute=0, second=0, microsecond=0)
+    for _ in range(8):
+        if moment <= now() and moment.weekday() in CHECK_DAYS.get(plan, [0]):
+            return moment
+        moment -= datetime.timedelta(days=1)
+    return None
+
+
+def schedule(db: Db, project: Project) -> Optional[Dict[str, Any]]:
+    """When the project's next full check is (`nextAt`), and what the one that came due is doing (`due`): `waiting` (its
+    time has come, the timer not at it yet), `collecting` (asking: its answers in of all), `reading` (its answers, then
+    the steps after it), `ready` (its report published: `runId`) or `delayed`; None the rest of the time. Read from the
+    check's own row, never from the browser's clock. None for a project the timer doesn't check."""
+    if not (settings.weekly_runs and project.paid):
+        return None
+    moment = now()
+    due = _due_at(project.plan)
+    latest = db.scalar(select(Run).where(Run.project_id == project.id, Run.kind == "weekly").order_by(Run.collected_at.desc()).limit(1))
+    state: Optional[Dict[str, Any]] = None
+    if latest is not None and latest.status in ("running", "analyzing"):
+        # Its process stopped: delayed until the team resumes it
+        if slots.stopped(db, latest):
+            state = {"state": "delayed"}
+        else:
+            state = {"state": "collecting" if latest.status == "running" else "reading", "answered": latest.answered, "total": latest.total}
+    elif latest is not None and latest.status == "done" and moment - latest.collected_at < READY_FOR:
+        published = bool(latest.issued) or moment - latest.collected_at > PUBLISHED_AFTER
+        state = {"state": "ready", "runId": latest.id} if published else {"state": "reading", "answered": latest.answered, "total": latest.total}
+    elif latest is not None and latest.status == "failed" and moment - latest.collected_at < DELAYED_FOR:
+        state = {"state": "delayed"}
+    elif due is not None and moment - due < WAITING and (latest is None or latest.collected_at < due):
+        state = {"state": "waiting"}
+    if state is not None:
+        state["dueAt"] = iso(due) if due is not None else None
+    return {"nextAt": next_check(project.plan), "due": state}
 
 
 # --- what the pages change -----------------------------------------------------------------------------

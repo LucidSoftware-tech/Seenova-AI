@@ -1123,7 +1123,7 @@ export const mockApi: ApiClient = {
     throw new ApiError(503, "billing_unavailable");
   },
   // Sample data is never asked again
-  getLatestRerun: async () => ({ max: 10, canStart: false, reason: "plan", nextAt: null, rerun: null }),
+  getLatestRerun: async () => ({ max: 10, canStart: false, reason: "plan", allowance: null, nextAt: null, serverTime: new Date().toISOString(), schedule: null, rerun: null }),
   startRerun: async () => {
     throw new ApiError(403, "rerun_plan");
   },
