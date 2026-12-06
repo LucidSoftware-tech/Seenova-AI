@@ -588,7 +588,11 @@
       },
       "timesSaid": "{count, plural, one {in # answer} other {in # answers}}",
       "answersShow": "{count, plural, one {Its answer} other {Its # answers}}, word for word",
-      "answersHide": "Hide the answers"
+      "answersHide": "Hide the answers",
+      "overall": "All assistants:",
+      "allMatch": "Everything it said matches your website.",
+      "matchesShow": "{count, plural, one {Show the # statement that matches your website} other {Show the # statements that match your website}}",
+      "matchesHide": "Hide the matching statements"
     },
     "pdf": {
       "download": "Download PDF",
@@ -747,7 +751,8 @@
         "failed": "Not compared this time; it will be at the next check.",
         "site_unreadable": "We couldn’t read your own website (its text appears only with JavaScript), so this page wasn’t compared with it."
       },
-      "siteUnreadable": "We could read almost nothing on your website: its text appears only with JavaScript, which most AI crawlers don’t run either. So below are who AI named for each question and the page it cited, without a comparison. The fix for it is in the action plan."
+      "siteUnreadable": "We could read almost nothing on your website: its text appears only with JavaScript, which most AI crawlers don’t run either. So below are who AI named for each question and the page it cited, without a comparison. The fix for it is in the action plan.",
+      "summaryGoogleOnly": "Compared {compared} of the {lost} questions where Google’s AI Overview named others and not you, though another assistant named you. Found {facts, plural, one {# fact} other {# facts}} their pages state and yours doesn’t."
     },
     "google": {
       "lead": "The answer at the top of Google’s results. Where Google shows one, whom it names and which sites it cites, where your site ranks among Google’s results and whether its Maps block shows you, then what to change. Each overview is counted once.",
@@ -812,7 +817,8 @@
         "notYou": "you’re not in it"
       },
       "notInFirst": "not in the first {count}",
-      "rankNote": "A place is among Google’s regular results on the first page of the same search, about {depth} of them; Google’s next pages aren’t read."
+      "rankNote": "A place is among Google’s regular results on the first page of the same search, about {depth} of them; Google’s next pages aren’t read.",
+      "researchAbove": "<link>Section {section}</link> already researches {count, plural, one {# question} other {# questions}} where the overview named others and not you, with every assistant’s answers: {count, plural, one {question} other {questions}} {numbers}."
     },
     "versus": {
       "ahead": "You lead · {rival} {count}",

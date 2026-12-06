@@ -1105,7 +1105,13 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   hidden, a quote leaves a line saying so, a question's original nothing. Section 4's B lists the brand questions once, then a
   block per assistant: whether it knows the business over its answers (`status`), what it said once each with the
   answers that said it (`statementsOf`, moved to `shared/helpers/statements.ts`), each against the website, and its
-  answers word for word, folded and on the screen only (`BrandView.text`, from checks of 6 Dec 2026 on). Section 10,
+  answers word for word, folded and on the screen only (`BrandView.text`, from checks of 6 Dec 2026 on). The same day
+  (the user's "fix section 4 and section 8", after my look: 129 statements on the user's platform, 119 of them matching
+  the website) a block shows only what differs from the website or isn't on it, its counts beside its name, the matching
+  statements folded behind one line (on the screen only), and the section opens on every assistant's counts
+  (`CheckCounts`). Section 8's research leaves out the questions section 6 researches already and names them by their
+  numbers there (`Research`'s `skip`; a report where section 6 has none, as a business named somewhere in every
+  question's answers, keeps them all). Section 10,
   "Questions and answers" (`questions.tsx`, `question-list.tsx`), replaces "All questions and answers" and "Evidence":
   a card a question (the count naming the client, the question, its topic and language and answers' numbers, a ✓ / ✗ /
   — per assistant, who was named), its answers one tab per assistant (`AnswerCard`), a link to an answer opening its

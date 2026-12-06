@@ -10,7 +10,7 @@ import { cn } from "@/shared/helpers/utils";
  * a client file) show when the line under the table is pressed. They are in the page all along, so the paper, a
  * screen reader's search and the tests have every row.
  */
-export function Fold({ label, hideLabel, children }: { label: string; hideLabel: string; children: React.ReactNode }) {
+export function Fold({ label, hideLabel, buttonClassName, children }: { label: string; hideLabel: string; /** The line's own spacing, inside a padded block. */ buttonClassName?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="group/fold" data-open={open}>
@@ -19,7 +19,7 @@ export function Fold({ label, hideLabel, children }: { label: string; hideLabel:
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex w-full items-center gap-1.5 border-t px-4 py-2.5 text-left text-sm text-muted-foreground hover:text-foreground print:hidden"
+        className={cn("flex w-full items-center gap-1.5 border-t px-4 py-2.5 text-left text-sm text-muted-foreground hover:text-foreground print:hidden", buttonClassName)}
       >
         {open ? hideLabel : label}
         <ChevronDown aria-hidden className={cn("size-3.5 transition-transform", open && "rotate-180")} />
