@@ -2,7 +2,7 @@ import { ArrowRightIcon as ArrowRight } from "@phosphor-icons/react/dist/ssr/Arr
 import { LightbulbIcon as Lightbulb } from "@phosphor-icons/react/dist/ssr/Lightbulb";
 import { WarningIcon as TriangleAlert } from "@phosphor-icons/react/dist/ssr/Warning";
 import { useLocale, useMessages, useTranslations } from "next-intl";
-import { labelFor } from "@/shared/helpers/labels";
+import { topicIn } from "@/shared/helpers/translations";
 import { factIn } from "@/shared/helpers/facts";
 import { useCountWords } from "@/shared/hooks/use-count-words";
 import { cn } from "@/shared/helpers/utils";
@@ -42,7 +42,7 @@ export function Risks({ report, actions, wave }: { report: Report; actions: Acti
   const { risks, opportunities } = outlook(report, actions, wave);
   const numbers = answerNumbers(wave.wave);
   const words = useCountWords();
-  const topics = (keys: string[]) => keys.map((key) => t("quote", { text: labelFor(messages.Topics, key) })).join(", ");
+  const topics = (keys: string[]) => keys.map((key) => t("quote", { text: topicIn(key, locale, messages.Topics as Record<string, string>, report.translations) })).join(", ");
   const language = (key: string) => (key === "uz" || key === "ru" || key === "en" ? t(`languages.${key}`) : key);
 
   const risk = (entry: Risk): Pick<Line, "title" | "detail"> => {

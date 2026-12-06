@@ -36,6 +36,10 @@ The website's audit and the actions (23 Nov 2026: the SEO audit's checks came af
                                                              website read now (5 Dec 2026: a reading that cut the
                                                              site's footer read its address as missing; the writing
                                                              model, about half a cent an answer), then the wrong facts
+    python -m app.admin translate <project id | all>         the questions, brand questions and topics not translated yet
+                                                             put into Uzbek, Russian and English, so the report reads in
+                                                             its reader's language (6 Dec 2026; the reading model, under
+                                                             a cent a project); a check does it by itself after
 
 The admin page (25 Nov 2026, `app/superadmin.py`):
 
@@ -56,7 +60,7 @@ from typing import Any, Optional
 
 from sqlalchemy import delete, select
 
-from . import cache, domains, firstrun, fixes, overview, projects, research, superadmin, website
+from . import cache, domains, firstrun, fixes, overview, projects, research, superadmin, translate, website
 from .db import Action, Brand, FirstRun, LimitHit, Project, Run, SessionLocal, User, create_tables
 from .projects import PLAN_LIMITS
 
@@ -244,6 +248,20 @@ def main(arguments: list) -> None:
             cache.touch(project.id)
             pages = [action for action in db.scalars(select(Action).where(Action.project_id == project.id, Action.kind == "content")) if action.status in ("new", "in_progress")]
             print(f"{project.id}: {sum(bool((action.details or {}).get('brief')) for action in pages)} of {len(pages)} pages to write have a brief")
+        elif arguments[:1] == ["translate"] and len(arguments) == 2:
+            chosen = list(db.scalars(select(Project).order_by(Project.created_at))) if arguments[1] == "all" else [db.get(Project, arguments[1])]
+            if not chosen or chosen[0] is None:
+                sys.exit("No such project")
+            total = 0.0
+            for project in chosen:
+                usd = translate.translate(db, project)
+                db.commit()
+                if usd:
+                    cache.touch(project.id)
+                total += usd
+                left = translate.missing(project, translate.texts_of(db, project))
+                print(f"{project.id}: {len(project.translations or {})} texts in three languages, {len(left)} not; ${usd:.4f}")
+            print(f"${total:.4f} in all")
         elif arguments == ["unlock"]:
             gone = db.execute(delete(LimitHit).where(LimitHit.kind == superadmin.FAIL)).rowcount
             db.commit()

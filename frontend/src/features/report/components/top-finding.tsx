@@ -1,7 +1,9 @@
 import { CaretDownIcon as ChevronDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
+import { Quote } from "@/shared/components/quote";
 import { isEngineKey, TIME_ZONE } from "@/shared/constants";
 import { formatLongDate } from "@/shared/helpers/dates";
+import { textIn, type Translations } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
 import { useCountWords } from "@/shared/hooks/use-count-words";
 import type { Brand, WaveResponse } from "@/shared/types/api";
@@ -15,20 +17,24 @@ import { BlockTitle, ReportCard } from "./report-parts";
  * The report's top finding (spec §4.1, §4.14, Phase 0 item 0.5), computed by the backend (`metrics.top_finding`):
  * one buyer question with who appeared in its answers and whether the client did, each answer by its assistant,
  * date and a passage word for word, and "Open evidence" with the whole answers and their cited pages. On paper it
- * can't open: it points to the answers in the evidence section. With no tracked business named anywhere, the
- * open shelf.
+ * can't open: it points to the answers in the questions section. With no tracked business named anywhere, the
+ * open shelf. The question reads in the reader's language with its original under it, and the passages stand apart as
+ * quotes (6 Dec 2026).
  */
 export function TopFinding({
   wave,
   brands,
   youId,
   paperNote,
+  translations,
 }: {
   wave: WaveResponse;
   brands: Brand[];
   youId: string;
-  /** What the paper says of the whole answers; the report's own evidence section when not given. */
+  /** What the paper says of the whole answers; the report's own questions section when not given. */
   paperNote?: string;
+  /** The project's questions in the three languages (`Report.translations`). */
+  translations?: Translations | null;
 }) {
   const t = useTranslations("Report.topFinding");
   const engines = useTranslations("Engines");
@@ -57,6 +63,8 @@ export function TopFinding({
   const spellings = [...named, ...(client ? [client] : [])].flatMap((brand) => [brand.name, ...brand.aliases]);
   const engineName = (engine: string) => (isEngineKey(engine) ? engines(engine) : engine);
   const brand = client?.name ?? "";
+  // The question in the reader's language; as asked when it has no translation (a free check's snapshot has none)
+  const shown = prompt ? textIn(prompt.text, locale, translations) : "";
   const who =
     found.kind === "competitor"
       ? t("competitor", { names: words.names(named.map((rival) => rival.name)), brand })
@@ -73,11 +81,16 @@ export function TopFinding({
       <ReportCard className="flex flex-col gap-3 p-4">
         <div className="flex flex-col gap-1">
           <p className="text-base font-semibold text-pretty">
-            “{prompt?.text}”{" "}
+            {shown}{" "}
             <span className="text-xs font-normal text-muted-foreground">
               {t("meta", { lang: (prompt?.lang ?? "").toUpperCase(), answers: found.of })}
             </span>
           </p>
+          {prompt && shown !== prompt.text && (
+            <Quote lang={prompt.lang} line placeholder={false}>
+              {prompt.text}
+            </Quote>
+          )}
           {/* Lost in red, won in green (2 Dec 2026, the user: "numbers are not colored and not visible") */}
           <p className={cn("text-sm font-semibold text-pretty", found.kind === "competitor" ? "text-worse" : found.kind === "client" ? "text-better" : "text-foreground")}>{who}</p>
         </div>
@@ -90,9 +103,11 @@ export function TopFinding({
                 {formatLongDate(answer.collected_at, locale, timeZone)} ·{" "}
                 {t("cited", { count: answer.citations.length })}
               </span>
-              <span data-verbatim className="text-pretty print:line-clamp-2">
-                {excerptOf(answer.text, spellings)}
-              </span>
+              <Quote lang={answer.lang}>
+                <span data-verbatim className="text-pretty print:line-clamp-2">
+                  {excerptOf(answer.text, spellings)}
+                </span>
+              </Quote>
             </li>
           ))}
         </ul>
@@ -104,12 +119,12 @@ export function TopFinding({
           </summary>
           <div className="mt-3 flex flex-col gap-4">
             {answers.map((answer) => (
-              <AnswerCard key={answer.id} answer={answer} number={numbers.get(answer.id) ?? 0} slot={slots.get(answer.id)} brands={brands} youId={youId} anchor={false} runs={wave.wave.wave.runs_per_prompt} />
+              <AnswerCard key={answer.id} answer={answer} number={numbers.get(answer.id) ?? 0} slot={slots.get(answer.id)} brands={brands} youId={youId} anchor={false} runs={wave.wave.wave.runs_per_prompt} lang={answer.lang} />
             ))}
           </div>
         </details>
         <p className="hidden text-xs text-pretty text-muted-foreground print:block">
-          {paperNote ?? t("printNote", { answers: answerLabels(found.answers, numbers), section: sectionNumber("evidence") })}
+          {paperNote ?? t("printNote", { answers: answerLabels(found.answers, numbers), section: sectionNumber("appendix") })}
         </p>
       </ReportCard>
     </div>

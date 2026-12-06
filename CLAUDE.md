@@ -86,8 +86,12 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-full-screen`, merged and pushed:** a report's page in the app keeps its top in
-place and scrolls only the report, with a full-screen view ("Done", 6 Dec).
+**The latest work (6 Dec), on the branch `report-languages`, not committed:** the report in its reader's language with the
+quotes set apart and a switch for them, section 4 a block per assistant, one section for every question and its answers
+("Done", 6 Dec).
+
+**The work before it (6 Dec), on the branch `report-full-screen`, merged and pushed:** a report's page in the app keeps its top
+in place and scrolls only the report, with a full-screen view ("Done", 6 Dec).
 
 **The work before it (5 Dec), on the branch `after-check-steps`, merged, pushed and deployed:** a page that breaks off read
 as far as it came, and each step after a check run on its own, found on a new check of the user's own IELTS platform
@@ -325,6 +329,37 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 6 December 2026)
+
+- **Built, waiting for the user's look: the report's languages, its section on each assistant and one section for the
+  questions (6 Dec), on the branch `report-languages`, not committed.** The user: "the section each question gemini knows
+  you, and after gemini and AI overview again gemini knows you repeated, I need to make it under section gemini info
+  about you or more professional way … and all questions and answers under one"; "I dont like the English, Russian, and
+  Uzbek is mixed up in the report … either ask to include or not if yes just make it somehow separate from main
+  language"; "better UI/UX for this prompts, and logic research". Measured on the live English report of the user's own
+  platform: 48% of its text Russian or Uzbek (the answers' words 72% of the evidence section, 77% of the summary, 51% of
+  the research), topics' names inside English sentences ("Write a page about “…”"), and section 4's B a line per brand
+  answer (up to 24, "Gemini knows you" again after other assistants). Researched: Peec and Profound track questions in
+  each market's language and publish nothing on showing answers to a reader of another; translated content is shown in
+  the reader's language with "Translated from X · Show original" (Nielsen Norman Group's Etsy study, Booking.com,
+  Amazon's translate-all); brand perception reports give each assistant one block (Semrush's Perception). Asked, the
+  user chose "One block per assistant", "One section, a card each" and "Switch + set apart". Built: (1) the questions,
+  brand questions and topics translated once a project into the three languages (`app/translate.py`,
+  `projects.translations`, the first step after every check, `python -m app.admin translate <project | all>`, under a
+  cent a project; a translation whose numbers differ from its original's dropped) and served with the report
+  (`Report.translations`); (2) every quote (answers, pages, a question's original) in a tinted block with its language's
+  tag (`Quote`), never inside a sentence of ours, and "Quotes in Russian and Uzbek: Show / Hide" over the paper
+  (`QuotesRoot`, the choice kept on the device, shown by default); (3) section 4's B: the brand questions once, then a
+  block per assistant (whether it knows the business over its answers, what it said once each with the answers that
+  said it, each against the website, its answers folded; a brand answer keeps its words from now on, `brandView[].text`);
+  (4) "All questions and answers" and "Evidence" one section 10, "Questions and answers": a card a question with a ✓ / ✗
+  per assistant and who was named, its answers one tab per assistant, the findings' links (A1…) opening them, every
+  answer in full on paper; the report has 16 sections (17 before). Tests: `pytest` 140 pass (2 new); type check and
+  linter clean; 177 texts formatted in the three languages; looked at on this computer on a local report (replayed, so
+  without brand answers or translations): section 10's ten cards, an answer opened, the quotes hidden and shown, Uzbek
+  at 390px with nothing wider than the screen. Not looked at with real data: section 4's blocks and the translations
+  (after a deploy and `translate all`). The page tests weren't run (the user's dev server holds the frontend's folder);
+  the one that read the evidence section reads section 10. No new variable; a new column `projects.translations`,
+  added at start.
 
 - **Built, waiting for the user's look: a report's page with its top in place and a full-screen view (6 Dec), on the
   branch `report-full-screen`; merged and pushed the same day, when the user chose "Commit and push" (frontend only, so

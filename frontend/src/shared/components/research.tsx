@@ -1,5 +1,7 @@
 import { ArrowSquareOutIcon as ExternalLink } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut";
 import { useLocale, useTranslations } from "next-intl";
+import { Quote } from "@/shared/components/quote";
+import { languageOf, textIn, type Translations } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
 import type { PromptLanguage, Report, ResearchFinding } from "@/shared/types/api";
 
@@ -24,7 +26,9 @@ export const researchShown = (report: Report, scope: "all" | "google" = "all") =
  * page, what that page states and the client's doesn't (each with the page's own words), and a section the client
  * could put on its page, its unknown figures left as blanks. Every finding is `automated`: the report says so.
  * `look`: "paper" in the report (square, ruled), "app" on the Competitors page (30 Nov 2026, the user: "why the AI is
- * choosing for competitors" belongs where the competitors are, not only in the report).
+ * choosing for competitors" belongs where the competitors are, not only in the report). The question reads in the
+ * reader's language with its original under it, and the words of the answer and the pages stand apart as quotes, each
+ * tagged with its language (6 Dec 2026).
  */
 export function Research({ report, look = "paper", scope = "all" }: { report: Report; look?: "paper" | "app"; scope?: "all" | "google" }) {
   const t = useTranslations("Report.research");
@@ -49,7 +53,7 @@ export function Research({ report, look = "paper", scope = "all" }: { report: Re
       <ol className="flex flex-col gap-3">
         {researchOrder(findings).map((finding, index) => (
           <li key={finding.promptId} className="print:break-inside-avoid">
-            <FindingCard finding={finding} number={index + 1} look={look} />
+            <FindingCard finding={finding} number={index + 1} look={look} translations={report.translations} />
           </li>
         ))}
       </ol>
@@ -58,23 +62,31 @@ export function Research({ report, look = "paper", scope = "all" }: { report: Re
   );
 }
 
-function FindingCard({ finding, number, look }: { finding: ResearchFinding; number: number; look: "paper" | "app" }) {
+function FindingCard({ finding, number, look, translations }: { finding: ResearchFinding; number: number; look: "paper" | "app"; translations?: Translations | null }) {
   const t = useTranslations("Report.research");
   const locale = useLocale();
   const language = (LANGUAGES as readonly string[]).includes(locale) ? (locale as PromptLanguage) : "en";
   const missing = finding.missing ?? [];
+  const question = textIn(finding.question, locale, translations);
 
   return (
     <div className={cn("flex flex-col gap-3 overflow-hidden bg-card p-4 text-sm print:gap-2 print:p-3", look === "paper" ? "rounded-[3px] border border-foreground/20" : "rounded-xl border")}>
-      <p className="flex items-baseline gap-2">
-        <span className="shrink-0 font-semibold text-muted-foreground tabular-nums">{number}.</span>
-        <span className="min-w-0 flex-1 font-medium text-pretty">“{finding.question}”</span>
-        <span className="shrink-0 rounded-[3px] border px-1.5 text-[0.6875rem] font-medium text-muted-foreground uppercase">{finding.language}</span>
-      </p>
+      <div className="flex flex-col gap-1.5">
+        <p className="flex items-baseline gap-2">
+          <span className="shrink-0 font-semibold text-muted-foreground tabular-nums">{number}.</span>
+          <span className="min-w-0 flex-1 font-medium text-pretty">{question}</span>
+          {question === finding.question && <span className="shrink-0 rounded-[3px] border px-1.5 text-[0.6875rem] font-medium text-muted-foreground uppercase">{finding.language}</span>}
+        </p>
+        {question !== finding.question && (
+          <Quote lang={finding.language} line placeholder={false}>
+            {finding.question}
+          </Quote>
+        )}
+      </div>
 
       <div className="flex flex-col gap-1">
         <Label>{t("named", { rival: finding.rival.name })}</Label>
-        {finding.sentence ? <Quote>{finding.sentence}</Quote> : <p className="text-muted-foreground">{t("noSentence")}</p>}
+        {finding.sentence ? <Quote lang={finding.language}>{finding.sentence}</Quote> : <p className="text-muted-foreground">{t("noSentence")}</p>}
       </div>
 
       {finding.status !== "compared" ? (
@@ -85,12 +97,12 @@ function FindingCard({ finding, number, look }: { finding: ResearchFinding; numb
             <div className="flex min-w-0 flex-col gap-1">
               <Label>{t("theirPage", { rival: finding.rival.name })}</Label>
               {finding.page && <PageLink url={finding.page.url} title={finding.page.title} />}
-              {finding.theirPassage && <Quote>{finding.theirPassage}</Quote>}
+              {finding.theirPassage && <Quote lang={languageOf(finding.theirPassage)}>{finding.theirPassage}</Quote>}
             </div>
             <div className="flex min-w-0 flex-col gap-1">
               <Label>{t("yourPage")}</Label>
               {finding.clientUrl ? <PageLink url={finding.clientUrl} /> : <p className="text-pretty text-muted-foreground">{t("noYourPage")}</p>}
-              {finding.clientPassage && <Quote>{finding.clientPassage}</Quote>}
+              {finding.clientPassage && <Quote lang={languageOf(finding.clientPassage)}>{finding.clientPassage}</Quote>}
             </div>
           </div>
 
@@ -103,7 +115,9 @@ function FindingCard({ finding, number, look }: { finding: ResearchFinding; numb
                 {missing.map((fact) => (
                   <li key={fact.quote} className="flex flex-col gap-0.5 border-l-2 border-[var(--rival-strong)] pl-2.5">
                     <span className="font-medium text-pretty">{fact.fact[language]}</span>
-                    <span className="text-xs text-pretty text-muted-foreground italic">“{fact.quote}”</span>
+                    <Quote lang={languageOf(fact.quote)} line>
+                      {fact.quote}
+                    </Quote>
                   </li>
                 ))}
               </ul>
@@ -125,10 +139,6 @@ function FindingCard({ finding, number, look }: { finding: ResearchFinding; numb
 
 function Label({ children }: { children: React.ReactNode }) {
   return <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{children}</p>;
-}
-
-function Quote({ children }: { children: React.ReactNode }) {
-  return <blockquote className="border-l-2 border-border pl-2.5 text-pretty italic">“{children}”</blockquote>;
 }
 
 function PageLink({ url, title }: { url: string; title?: string | null }) {

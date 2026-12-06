@@ -101,7 +101,7 @@ export function ExecutiveSummary({
         )}
       </div>
 
-      <TopFinding wave={wave} brands={[report.project.brand, ...report.project.competitors]} youId={report.project.brand.id} />
+      <TopFinding wave={wave} brands={[report.project.brand, ...report.project.competitors]} youId={report.project.brand.id} translations={report.translations} />
 
       {/* Side by side once there is room: on paper too */}
       <div data-tour="decisions" className="@container print:break-inside-avoid">
@@ -135,7 +135,7 @@ export function ExecutiveSummary({
                       </span>
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="font-medium text-pretty">
-                          <ActionTitle action={action} />
+                          <ActionTitle action={action} translations={report.translations} />
                         </span>
                         {/* Two wrong facts would otherwise read the same */}
                         {action.kind === "fact" && <span className="text-pretty text-muted-foreground">“{factIn(action, locale).claim}”</span>}

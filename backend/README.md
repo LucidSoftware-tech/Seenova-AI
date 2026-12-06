@@ -394,6 +394,17 @@ at 747 KB (`http.client.IncompleteRead`) and stopped a weekly check's research, 
 breaks off is now read as far as it came (`web.read_body`, used by both page readers). `python -m app.admin after
 <project>` runs the steps again on the latest check.
 
+**The report in its reader's language** (6 Dec 2026, `app/translate.py`; the user: "English, Russian, and Uzbek is mixed
+up in the report"). A project's questions, brand questions and topics' names are put into Uzbek, Russian and English
+once, by the reading model, and kept on the project (`projects.translations`: the text as written → its three
+languages, a column added at start); the report serves the ones it shows (`Report.translations`), and the frontend
+writes a question in its reader's language with the original set apart under it. Only what has no translation yet is
+asked for: the first step after every check (left out in replay mode), or `python -m app.admin translate <project |
+all>`; under a cent a project. A translation whose numbers differ from its original's is dropped, so the model never
+writes a number the report shows (spec §10). What the assistants and the pages said is never translated: it stays word
+for word as evidence, set apart as a quote. A brand answer keeps its own words too from 6 Dec 2026 (`brandView[].text`),
+which the report shows under its assistant.
+
 **The website as AI's crawlers read it** (2–3 Dec 2026, the user's point 9: "what AI models in search are seeing in
 websites, how it is actually recommending their website, what is the important criteria for recommending, what pages are
 important"; they chose "Criteria + every page"; `app/website.py`, `runs.website`, served as the report's `website`). Up to

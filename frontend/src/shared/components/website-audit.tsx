@@ -1,8 +1,10 @@
 import { CheckCircleIcon as Stated } from "@phosphor-icons/react/dist/ssr/CheckCircle";
 import { WarningCircleIcon as Missing } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { useLocale, useTranslations } from "next-intl";
+import { Quote } from "@/shared/components/quote";
 import { isEngineKey } from "@/shared/constants";
 import { pathOf } from "@/shared/helpers/domain";
+import { languageOf, textIn, type Translations } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
 import type { Report, WebsiteAudit as Audit, WebsiteChange, WebsiteCriterion, WebsitePage } from "@/shared/types/api";
 
@@ -42,7 +44,7 @@ export function WebsiteAudit({ report, look = "paper" }: { report: Report; look?
     <div className="@container flex flex-col gap-6">
       <SiteFacts audit={audit} frame={frame} />
       <Block title={t("criteria.title")} text={t("criteria.text")} tour="criteria">
-        <Criteria audit={audit} frame={frame} />
+        <Criteria audit={audit} frame={frame} translations={report.translations} />
       </Block>
       <Block title={t("changes.title")} text={t("changes.text")} tour="changes">
         <Changes audit={audit} frame={frame} />
@@ -114,7 +116,7 @@ function SiteFacts({ audit, frame }: { audit: Audit; frame: string }) {
   );
 }
 
-function Criteria({ audit, frame }: { audit: Audit; frame: string }) {
+function Criteria({ audit, frame, translations }: { audit: Audit; frame: string; translations?: Translations | null }) {
   const t = useTranslations("Website.criteria");
   if (audit.criteriaStatus !== "done") return <p className="text-sm text-pretty text-muted-foreground">{t(audit.criteriaStatus)}</p>;
   if (audit.criteria.length === 0) return <p className="text-sm text-pretty text-muted-foreground">{t("none")}</p>;
@@ -130,7 +132,7 @@ function Criteria({ audit, frame }: { audit: Audit; frame: string }) {
           .sort((a, b) => b.criterion.answers - a.criterion.answers)
           .map(({ criterion, index }) => (
             <li key={index} className="print:break-inside-avoid">
-              <CriterionRow criterion={criterion} />
+              <CriterionRow criterion={criterion} translations={translations} />
             </li>
           ))}
       </ol>
@@ -138,7 +140,8 @@ function Criteria({ audit, frame }: { audit: Audit; frame: string }) {
   );
 }
 
-function CriterionRow({ criterion }: { criterion: WebsiteCriterion }) {
+/** One reason AI gives, with an answer's words and the client's page's, each set apart in its language (6 Dec 2026). */
+function CriterionRow({ criterion, translations }: { criterion: WebsiteCriterion; translations?: Translations | null }) {
   const t = useTranslations("Website.criteria");
   const engines = useTranslations("Engines");
   const locale = useLocale() as "uz" | "ru" | "en";
@@ -160,9 +163,12 @@ function CriterionRow({ criterion }: { criterion: WebsiteCriterion }) {
             <span className="font-medium">{criterion.businesses.join(", ")}</span>
           </p>
         )}
-        <blockquote data-verbatim className="border-l-2 border-foreground/20 pl-3 text-sm text-pretty">
-          “{criterion.quote}”<span className="block text-xs text-muted-foreground">{t("quoteFrom", { engine, question: criterion.answer.question })}</span>
-        </blockquote>
+        <div className="flex flex-col gap-1 text-sm">
+          <Quote lang={languageOf(criterion.quote)}>
+            <span data-verbatim>{criterion.quote}</span>
+          </Quote>
+          <span className="text-xs text-pretty text-muted-foreground">{t("quoteFrom", { engine, question: textIn(criterion.answer.question, locale, translations) })}</span>
+        </div>
         <div className={cn("flex flex-col gap-1 rounded-md px-3 py-2 text-sm", stated ? "bg-better/10" : "bg-worse/10")}>
           <p className={cn("font-semibold", stated ? "text-better" : "text-worse")}>
             {t("yourSite")}: {t(client?.status ?? "missing")}
@@ -174,9 +180,9 @@ function CriterionRow({ criterion }: { criterion: WebsiteCriterion }) {
             )}
           </p>
           {client?.status === "stated" && (
-            <p data-verbatim className="text-pretty">
-              “{client.quote}”
-            </p>
+            <Quote lang={languageOf(client.quote)} className="bg-background/70">
+              <span data-verbatim>{client.quote}</span>
+            </Quote>
           )}
           {client?.status === "missing" && client.fix && <FixText fix={client.fix} page={client.page} />}
         </div>

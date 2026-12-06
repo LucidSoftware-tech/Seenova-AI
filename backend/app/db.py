@@ -147,6 +147,9 @@ class Project(Base):
     dismissed: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
     facts: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
     report_settings: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
+    # Its questions, brand questions and topics in Uzbek, Russian and English: the text as written → its three
+    # languages (`translate`, 6 Dec 2026), so the report reads in its reader's language
+    translations: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=now, index=True)
 
 

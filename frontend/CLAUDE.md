@@ -931,7 +931,8 @@ from the check's data object (`WaveMetrics`), each with what it is counted over 
   a percentage an assistant wrote is not one of the report's. The "every question" appendix no longer prints the
   answers' beginnings on paper. With several runs (0.6) each answer says "run 2 of 3", and on paper only the
   questions where the client or a tracked competitor is named print in full, the others by their beginning (whole
-  on the screen and in the CSV).
+  on the screen and in the CSV). Since 6 Dec 2026 the answers are under their questions in section 10, "Questions and
+  answers" (below), and the evidence section is gone; the numbers and the links stay.
 - colors (2 Dec 2026, the user: "some facts and numbers are not colored and not visible"; they chose "yours in the brand
   color, better or worse in green or red"): the client's own counts in its color (`text-you`), red at 0 where a
   competitor is named; a count compared with the strongest competitor's on the same count green, red or plain, with a
@@ -1088,6 +1089,26 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   the overview, the client's place on Google, the sites it cites with theirs, the Maps block. A check that didn't
   search Google says so. The Google Business Profile action has its own title (`googleProfile`), and a page for the
   overview says so in its title (`contentGoogle`).
+
+- **Languages, section 4 and the questions (6 Dec 2026; the user: "two Gemini knows you … make it under section Gemini
+  info about you … and all questions and answers under one", "English, Russian, and Uzbek is mixed up in the report …
+  either ask to include or not, if yes just make it somehow separate from main language"; asked, "One block per
+  assistant", "One section, a card each", "Switch + set apart").** 48% of the English report of the user's own platform
+  was Russian or Uzbek. Our own words now read in the reader's language: a question or a topic's name through
+  `Report.translations` (the backend translates them once a project, `backend/app/translate.py`; `textIn`, `topicIn`
+  in `shared/helpers/translations.ts`; untranslated, as written), the original question set apart under it. What the
+  assistants and the pages said stays word for word, but always as a `Quote` (`shared/components/quote.tsx`): a tinted
+  block with its language's tag, never inside a sentence of ours (an answer's language is its question's; a page's is
+  read from its letters, `languageOf`). Over the paper, `QuotesRoot` asks "Quotes in Russian and Uzbek: Show / Hide"
+  (the languages other than the reader's; the choice kept on the device, shown by default as the evidence); hidden, a
+  quote leaves a line saying so, a question's original nothing. Section 4's B lists the brand questions once, then a
+  block per assistant: whether it knows the business over its answers (`status`), what it said once each with the
+  answers that said it (`statementsOf`, moved to `shared/helpers/statements.ts`), each against the website, and its
+  answers word for word, folded and on the screen only (`BrandView.text`, from checks of 6 Dec 2026 on). Section 10,
+  "Questions and answers" (`questions.tsx`, `question-list.tsx`), replaces "All questions and answers" and "Evidence":
+  a card a question (the count naming the client, the question, its topic and language and answers' numbers, a ✓ / ✗ /
+  — per assistant, who was named), its answers one tab per assistant (`AnswerCard`), a link to an answer opening its
+  card; the filters and the CSV as before; on paper every answer in full.
 
 The sections are drawn by one component (`ReportBody`), so the shared report and Hisobotlar's report page never
 differ.

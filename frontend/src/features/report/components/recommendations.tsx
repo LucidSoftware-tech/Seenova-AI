@@ -82,7 +82,7 @@ export function Recommendations({ report, actions }: { report: Report; actions: 
                   </span>
                   <div className="flex min-w-0 flex-col gap-1">
                     <p className="text-sm font-medium text-pretty">
-                      <ActionTitle action={action} />
+                      <ActionTitle action={action} translations={report.translations} />
                     </p>
                     <ActionWhy action={action} competitors={competitors} />
                   </div>
@@ -114,7 +114,7 @@ export function Recommendations({ report, actions }: { report: Report; actions: 
                   <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-positive" />
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="font-medium text-pretty">
-                      <ActionTitle action={action} />
+                      <ActionTitle action={action} translations={report.translations} />
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {action.proof ? (

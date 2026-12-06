@@ -2,9 +2,14 @@ import { CheckIcon as Check } from "@phosphor-icons/react/dist/ssr/Check";
 import { MinusIcon as Minus } from "@phosphor-icons/react/dist/ssr/Minus";
 import { XIcon as X } from "@phosphor-icons/react/dist/ssr/X";
 import { useLocale, useTranslations } from "next-intl";
+import { Quote } from "@/shared/components/quote";
+import { AnswerMarkdown } from "@/shared/components/scores/answer-viewer";
+import { byTopic, statementsOf } from "@/shared/helpers/statements";
+import { textIn } from "@/shared/helpers/translations";
 import { cn } from "@/shared/helpers/utils";
 import { shareOf, useCountWords } from "@/shared/hooks/use-count-words";
 import type { BrandView, Report, WaveMetrics } from "@/shared/types/api";
+import { Fold } from "./fold";
 import { BlockTitle, PercentBar, ReportCard, ReportTable, Share } from "./report-parts";
 import { VERSUS_TEXT, versusOf } from "./versus";
 import { isEngineKey } from "@/shared/constants";
@@ -19,19 +24,36 @@ const CHECK_MARK = {
 
 const KNOWN_TONE: Record<BrandView["known"], string> = { knows: "text-positive", confuses: "text-progress", unknown: "text-negative" };
 
+/** The assistants in the order the report names them everywhere. */
+const ENGINE_ORDER = ["chatgpt", "gemini", "google_aio", "google_ai_mode"];
+
+/** The brand answers by assistant, in the report's order. */
+const byEngine = (views: BrandView[]) =>
+  [...new Set(views.map((view) => view.engine))]
+    .sort((a, b) => (ENGINE_ORDER.indexOf(a) + 1 || 99) - (ENGINE_ORDER.indexOf(b) + 1 || 99))
+    .map((engine) => ({ engine, views: views.filter((view) => view.engine === engine) }));
+
+/** The brand questions asked, once each, in the project's order (each is put to every assistant). */
+function brandQuestions(report: Report, views: BrandView[]): { text: string; language: string }[] {
+  const asked = new Map(views.map((view) => [view.question, view.language as string]));
+  const ordered = (report.project.brandQuestions ?? []).filter((question) => asked.has(question.text)).map((question) => ({ text: question.text, language: question.language as string }));
+  return [...ordered, ...[...asked].filter(([text]) => !ordered.some((question) => question.text === text)).map(([text, language]) => ({ text, language }))];
+}
+
 /**
  * Each assistant apart (the user, 17 Nov 2026: "AI overview, Gemini, ChatGPT – facts about our brand, what AI
  * knows" and "separate … shares of knowing the brand"). A: how often each names the client, beside whom it
  * names most (every brand that ties), counted over its own answers, from the check's data object (Phase 0
  * item 0.3). B: what each says when asked about the business by name, a separate check apart from every count
- * of the buyers' answers: every statement against the website, the same, different (with what the website
- * says), or not on the website.
- * Google's AI answers in Search are not asked yet, and the section says so.
+ * of the buyers' answers. Since 6 Dec 2026 (the user: "two Gemini knows you … make it under section Gemini info about
+ * you … and all questions and answers under one"; asked, "One block per assistant") the brand questions are listed
+ * once, each in the reader's language with its original beside it, then a block per assistant: whether it knows the
+ * business over its answers, everything it said once (with the answers that said it), each against the website (the
+ * same, different with what the website says, or not on it), and its answers in full, folded.
  */
 export function Assistants({ report, metrics }: { report: Report; metrics: WaveMetrics }) {
   const t = useTranslations("Report.assistants");
   const engineNames = useTranslations("Engines");
-  const locale = useLocale() as Locale;
   const words = useCountWords();
   const { brand, competitors } = report.project;
   const nameOf = (id: string) => [brand, ...competitors].find((item) => item.id === id)?.name ?? id;
@@ -98,52 +120,125 @@ export function Assistants({ report, metrics }: { report: Report; metrics: WaveM
         {views.length === 0 ? (
           <p className="text-sm text-pretty">{t("notAsked")}</p>
         ) : (
-          views.map((view, index) => (
-            <div key={`${view.engine}-${index}`} className="flex flex-col gap-2 print:break-inside-avoid">
-              <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                <span className="font-semibold">{view.name}</span>
-                <span className={cn("font-semibold", KNOWN_TONE[view.known])}>{t(`known.${view.known}`)}</span>
-                <span className="text-muted-foreground">· {t("asked", { question: view.question })}</span>
-              </p>
-              {view.statements.length === 0 ? (
-                <p className="text-sm text-pretty text-muted-foreground">{t("saidNothing")}</p>
-              ) : (
-                <ReportCard>
-                  <ReportTable
-                    head={
-                      <>
-                        <th className="w-[58%]">{t("columns.says")}</th>
-                        <th>{t("columns.check")}</th>
-                      </>
-                    }
-                  >
-                    {view.statements.map((statement, at) => {
-                      const mark = CHECK_MARK[statement.check];
-                      return (
-                        <tr key={at}>
-                          <td className="text-pretty">
-                            <span className="text-xs text-muted-foreground">{t(`topics.${statement.topic}`)} · </span>
-                            {statement.text[locale]}
-                          </td>
-                          <td className="text-pretty">
-                            <span className={cn("inline-flex items-start gap-1.5 font-medium", mark.color)}>
-                              <mark.icon aria-hidden className="mt-0.5 size-3.5 shrink-0" weight="bold" />
-                              {t(`checks.${statement.check}`)}
-                            </span>
-                            {statement.check === "contradicted" && statement.correct && (
-                              <span className="block text-muted-foreground">{t("website", { text: statement.correct[locale] })}</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </ReportTable>
-                </ReportCard>
-              )}
-            </div>
-          ))
+          <>
+            <BrandQuestions report={report} views={views} />
+            {byEngine(views).map(({ engine, views: theirs }) => (
+              <AssistantKnows key={engine} views={theirs} report={report} />
+            ))}
+          </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The brand questions, once, each in the reader's language with its original set apart under it. */
+function BrandQuestions({ report, views }: { report: Report; views: BrandView[] }) {
+  const t = useTranslations("Report.assistants");
+  const locale = useLocale();
+  const questions = brandQuestions(report, views);
+  return (
+    <div data-block="brand-questions" className="flex flex-col gap-1.5 print:break-inside-avoid">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("askedTitle", { count: questions.length })}</p>
+      <ol className="flex flex-col gap-1.5">
+        {questions.map((question, index) => {
+          const shown = textIn(question.text, locale, report.translations);
+          return (
+            <li key={question.text} className="flex gap-2 text-sm">
+              <span className="w-4 shrink-0 font-semibold text-muted-foreground tabular-nums">{index + 1}.</span>
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="font-medium text-pretty">{shown}</span>
+                {/* The original where the question reads translated; a question in the reader's language is its own */}
+                {shown !== question.text && (
+                  <Quote lang={question.language} line placeholder={false}>
+                    {question.text}
+                  </Quote>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** One assistant's block: whether it knows the business, what it said once each against the website, its answers. */
+function AssistantKnows({ views, report }: { views: BrandView[]; report: Report }) {
+  const t = useTranslations("Report.assistants");
+  const engineNames = useTranslations("Engines");
+  const locale = useLocale() as Locale;
+  const engine = views[0]?.engine ?? "";
+  const name = isEngineKey(engine) ? engineNames(engine) : (views[0]?.name ?? engine);
+  const count = (known: BrandView["known"]) => views.filter((view) => view.known === known).length;
+  // The worst case first: an answer that takes it for another business is the one to act on (as the wrong facts page)
+  const known: BrandView["known"] = count("confuses") > 0 ? "confuses" : count("knows") > 0 ? "knows" : "unknown";
+  const statements = byTopic(statementsOf(views, locale)).flatMap((group) => group.statements);
+  const questions = brandQuestions(report, views);
+  const answered = views.filter((view) => view.text?.trim());
+  const { brand, competitors } = report.project;
+
+  return (
+    <div data-assistant={engine} className="flex flex-col gap-2.5 rounded-[3px] border border-foreground/15 p-3.5 sm:p-4">
+      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 print:break-after-avoid">
+        <span className="text-[0.9375rem] font-semibold">{name}</span>
+        <span className={cn("text-sm font-semibold", KNOWN_TONE[known])}>{t(`status.${known}`, { count: count(known), total: views.length })}</span>
+      </p>
+      {statements.length === 0 ? (
+        <p className="text-sm text-pretty text-muted-foreground">{t("saidNothing")}</p>
+      ) : (
+        <ReportCard>
+          <ReportTable
+            head={
+              <>
+                <th className="w-[58%]">{t("columns.says")}</th>
+                <th>{t("columns.check")}</th>
+              </>
+            }
+          >
+            {statements.map((statement, at) => {
+              const mark = CHECK_MARK[statement.check];
+              return (
+                <tr key={at}>
+                  <td className="text-pretty">
+                    <span className="text-xs text-muted-foreground">{t(`topics.${statement.topic}`)} · </span>
+                    {statement.text[locale]}
+                    {statement.answers > 1 && <span className="text-xs whitespace-nowrap text-muted-foreground"> · {t("timesSaid", { count: statement.answers })}</span>}
+                  </td>
+                  <td className="text-pretty">
+                    <span className={cn("inline-flex items-start gap-1.5 font-medium", mark.color)}>
+                      <mark.icon aria-hidden className="mt-0.5 size-3.5 shrink-0" weight="bold" />
+                      {t(`checks.${statement.check}`)}
+                    </span>
+                    {statement.check === "contradicted" && statement.correct && <span className="block text-muted-foreground">{t("website", { text: statement.correct[locale] })}</span>}
+                  </td>
+                </tr>
+              );
+            })}
+          </ReportTable>
+        </ReportCard>
+      )}
+      {/* Its answers word for word, on the screen only: the statements above are what the report reads from them */}
+      {answered.length > 0 && (
+        <Fold label={t("answersShow", { count: answered.length })} hideLabel={t("answersHide")}>
+          <div className="hidden flex-col gap-3 pt-1 pb-2 group-data-[open=true]/fold:flex print:hidden">
+            {answered.map((view, index) => {
+              const number = questions.findIndex((question) => question.text === view.question) + 1;
+              return (
+                <div key={`${view.question}-${index}`} className="flex flex-col gap-1.5">
+                  <p className="text-sm font-medium text-pretty">
+                    {number > 0 && <span className="mr-1.5 text-muted-foreground tabular-nums">{number}.</span>}
+                    {textIn(view.question, locale, report.translations)}
+                  </p>
+                  <Quote lang={view.language}>
+                    <AnswerMarkdown answer={{ text: view.text ?? "" }} brands={[brand, ...competitors]} youId={brand.id} />
+                  </Quote>
+                </div>
+              );
+            })}
+          </div>
+        </Fold>
+      )}
     </div>
   );
 }
