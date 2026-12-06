@@ -116,10 +116,15 @@ def openai_empty() -> None:
 
 def weekly_failed(project_id: str, error: Optional[str], run_id: Optional[str] = None) -> None:
     """A project's check by its plan failed: the client gets no report this time. One whose answers were kept when their
-    reading failed ("unread") can still be finished, without asking anyone again: the email says how."""
+    reading failed ("unread") can still be finished, without asking anyone again, and one that broke off while asking
+    ("internal") or got no answer ("no_answers") by asking only what didn't come: the email says how."""
     kept = (
         f"\nIts answers were kept: once the reading model answers again, this reads them and sends the report, asking nobody again:\n  cd /opt/geo-backend && sudo -u geo .venv/bin/python -m app.weekly --reread {run_id}\n"
         if error == "unread" and run_id
+        # It broke off while asking, or nothing answered: what came is kept, and this asks only what didn't (the audit's
+        # backlog, 6 Dec 2026), then reads every answer and sends the report
+        else f"\nWhat came is kept: once the assistants answer again, this asks only the calls that didn't come, then reads every answer and sends the report:\n  cd /opt/geo-backend && sudo -u geo .venv/bin/python -m app.weekly --resume {run_id}\n"
+        if error in ("internal", "no_answers") and run_id
         else ""
     )
     try:

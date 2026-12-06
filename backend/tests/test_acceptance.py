@@ -367,6 +367,35 @@ def test_a_checks_report_shows_what_it_was_issued_with(db: Any, site: Any, basel
 
 
 @page
+def test_questions_answered_unevenly_are_compared_each_once(db: Any, site: Any, baseline: Dict[str, Any]) -> None:
+    """The audit's backlog (6 Dec 2026): a check with more answers to one question than the check before compared by the
+    answers alone, so repeats moved a share by themselves. The check after answers the first question three times: what
+    changed shows what came, each line with the shares every question counted once, and says why."""
+    import datetime
+
+    import empty_check
+    from sqlalchemy import select
+
+    from app.db import Answer, Prompt, Run
+
+    project_id = empty_check.make(db, baseline["tables"]["projects"][0]["user_id"])
+    try:
+        first = db.scalar(select(Run).where(Run.project_id == project_id))
+        prompts = list(db.scalars(select(Prompt).where(Prompt.project_id == project_id).order_by(Prompt.position)))
+        later = Run(project_id=project_id, kind="weekly", status="done", collected_at=first.collected_at + datetime.timedelta(days=7), method=first.method, sources={}, brand_view=[], answered=5, total=5)
+        db.add(later)
+        db.flush()
+        for prompt, count in zip(prompts, (3, 1, 1)):
+            db.add_all(Answer(run_id=later.id, prompt_id=prompt.id, engine="chatgpt", sample=sample, model="stand-in", text=f"There are many shops. {prompt.text}", searches=[]) for sample in range(1, count + 1))
+        db.commit()
+        shown = site.page(f"/en/projects/{project_id}/report?run={later.id}")
+        assert "Each question counts once" in shown.block("change-scope").text
+        assert "(each question counted once: 0% → 0%)" in shown.text
+    finally:
+        empty_check.remove(db, project_id)
+
+
+@page
 def test_the_pdf_numbers_its_sections_without_gaps(site: Any, baseline: Dict[str, Any], tmp_path: Any) -> None:
     """The printed report (0.9 checks the paper too): its section titles, written in capitals, run 1, 2, 3...
     without a gap, read from the PDF Chrome prints of the report's page."""

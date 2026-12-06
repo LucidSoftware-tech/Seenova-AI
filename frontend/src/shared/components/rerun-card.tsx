@@ -12,7 +12,8 @@ import { useRerun } from "@/shared/hooks/use-rerun";
 
 /**
  * The newest rerun on the Overview, when it is newer than the check the page counts (`since`): its questions in the
- * last full check and in the rerun, each "named / answers", so a fix's effect shows on the same questions. The page's
+ * last full check and in the rerun, each "named / answers" on the assistants both asked it on, in the same words and
+ * from the same place, so a fix's effect shows on the same questions; one asked otherwise says why it isn't compared. The page's
  * numbers stay the full check's, and the card says so. While the rerun is asked, how far it has come; when it ends,
  * the page is read again, so the questions' own pages have its answers.
  */
@@ -31,8 +32,11 @@ export function RerunCard({ projectId, since }: { projectId: string; since: stri
   }, [running, router]);
 
   if (!rerun || rerun.status === "failed" || (!running && rerun.collectedAt <= since)) return null;
+  // Only what both asked alike is summed (6 Dec 2026, the audit's backlog: a question answered by ChatGPT in the check and
+  // by Gemini in the rerun read "0 / 1 → 1 / 1"); each other question says why it isn't compared
+  const compared = rerun.questions.filter((question) => question.compared);
   const sum = (side: "now" | "before") =>
-    rerun.questions.reduce((total, question) => ({ named: total.named + (question[side]?.named ?? 0), answers: total.answers + (question[side]?.answers ?? 0) }), { named: 0, answers: 0 });
+    compared.reduce((total, question) => ({ named: total.named + (question[side]?.named ?? 0), answers: total.answers + (question[side]?.answers ?? 0) }), { named: 0, answers: 0 });
   const now = sum("now");
   const before = sum("before");
 
@@ -47,7 +51,9 @@ export function RerunCard({ projectId, since }: { projectId: string; since: stri
       </div>
       {!running && (
         <p className="text-sm text-pretty">
-          {t("card.sentence", { named: now.named, answers: now.answers, beforeNamed: before.named, beforeAnswers: before.answers, count: rerun.questions.length })}
+          {compared.length > 0
+            ? t("card.sentence", { named: now.named, answers: now.answers, beforeNamed: before.named, beforeAnswers: before.answers, count: compared.length })
+            : t("card.noneCompared")}
         </p>
       )}
       <div className="@container overflow-x-auto">
@@ -66,8 +72,11 @@ export function RerunCard({ projectId, since }: { projectId: string; since: stri
                   <Link href={`/projects/${projectId}/prompts/${question.promptId}`} className="text-pretty hover:underline">
                     {question.text}
                   </Link>
+                  {!running && !question.compared && question.why && (
+                    <span className="mt-0.5 block text-xs text-pretty text-muted-foreground">{t(`card.why.${question.why}`, { text: question.textBefore ?? "" })}</span>
+                  )}
                 </td>
-                <td className="py-2 pr-3 text-right font-mono tabular-nums text-muted-foreground">{question.before ? `${question.before.named} / ${question.before.answers}` : "—"}</td>
+                <td className="py-2 pr-3 text-right font-mono tabular-nums text-muted-foreground">{question.compared && question.before ? `${question.before.named} / ${question.before.answers}` : "—"}</td>
                 <td className="py-2 text-right font-mono tabular-nums">{question.now ? `${question.now.named} / ${question.now.answers}` : "…"}</td>
               </tr>
             ))}

@@ -337,6 +337,7 @@
       "more": "{count} more are on the Actions page of the app.",
       "doneTitle": "Done so far",
       "doneProof": "Named on its questions:",
+      "doneProofByQuestion": "Named on its questions, each counted once: {before}% → {now}%",
       "donePending": "The result shows after the next check",
       "progress": "{done} of {total} actions done",
       "asOf": "The plan as it stood on {date}.",
@@ -422,7 +423,11 @@
       "you": "You: named in {now} of {of} answers, {before} of {ofBefore} before.",
       "brandsSteady": "No tracked competitor moved by {answers} answers or more.",
       "notCompared": "Nothing to compare.",
-      "materialNote": "A change is told when it moves by {answers} answers or more and {points} points or more: one answer either way can be chance."
+      "materialNote": "A change is told when it moves by {answers} answers or more and {points} points or more: one answer either way can be chance.",
+      "unknownPlace": "For {count, plural, one {# compared answer} other {# compared answers}}, one of the two checks didn’t record where it was asked from.",
+      "leftOut": "{count, plural, one {# answer} other {# answers}} to questions asked in other words or from another place than in the check before {count, plural, one {is} other {are}} not compared.",
+      "uneven": "Some questions got more answers in one check than in the other. Each question counts once, so a move shows only when the answers themselves changed, not when there were more of them.",
+      "byQuestion": "(each question counted once: {before}% → {now}%)"
     },
     "number": "No. {number}",
     "parts": {
@@ -5239,10 +5244,16 @@
       "title": "Rerun of {date}",
       "running": "Rerunning: {answered} of {total} answers in",
       "hint": "Only the questions picked. The numbers on this page count your last full check.",
-      "sentence": "On these {count, plural, one {# question} other {# questions}}, AI named you in {named} of {answers} answers. In your last full check: {beforeNamed} of {beforeAnswers}.",
+      "sentence": "On the {count, plural, one {# question} other {# questions}} asked on the same assistants as in your last full check, AI named you in {named} of {answers} answers; in that check, {beforeNamed} of {beforeAnswers}.",
+      "noneCompared": "None of these questions was asked on the same assistant, in the same words and from the same place as in your last full check: nothing to compare.",
       "question": "Question",
       "before": "Last check",
-      "now": "Rerun"
+      "now": "Rerun",
+      "why": {
+        "engines": "No assistant answered it in both: not compared.",
+        "words": "Asked before as “{text}”: not compared.",
+        "place": "Asked from another place than in your last full check: not compared."
+      }
     }
   },
   "Website": {

@@ -37,7 +37,9 @@ interface Item {
 /**
  * What changed since the report before: the events behind the numbers, for the reader who wants to know why they moved.
  * Since 6 Dec 2026 (the user's "Make it all true") the brands and the sites are counted only on the answers both checks
- * share, the questions asked on the same assistant in both (`metrics.change`, from the data object), in counts, and a
+ * share, the questions asked on the same assistant in both, in the same words and from the same place, each question
+ * counted once however many answers it got (`metrics.change`, from the data object; the audit's backlog: repeat answers
+ * of one question moved a share by themselves, 50 points), in counts, and a
  * move is told only when it is material (2 answers and 10 points, the digest's rule): the section compared the whole of
  * a check on two assistants (15 answers) with the whole of one on four (40), and told "You moved up from 6th to 4th
  * place" and "visibility down 8 points" from it. A line over the cards says what was compared. Then the wrong facts
@@ -76,6 +78,17 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
 
   const of = shared?.answers ?? 0;
   const ofBefore = shared?.answers_before ?? 0;
+  // Some questions answered more often in one check than the other (6 Dec 2026, the audit's backlog): the counts are
+  // what came, and each line adds the shares with every question counted once, which the move is read from
+  const uneven = comparable && shared?.even === false;
+  const byQuestion = (row: { share: number | null; share_before: number | null }) =>
+    uneven && row.share !== null && row.share_before !== null ? ` ${t("byQuestion", { before: row.share_before, now: row.share })}` : "";
+  // What isn't compared, or compared without knowing where it was asked from, said under the scope
+  const notes = [
+    uneven ? t("uneven") : null,
+    comparable && shared && shared.left_out > 0 ? t("leftOut", { count: shared.left_out }) : null,
+    comparable && shared && shared.unknown_place > 0 ? t("unknownPlace", { count: shared.unknown_place }) : null,
+  ].filter(Boolean);
   const client = change?.brands.find((row) => row.own);
   const brands: Item[] =
     change && comparable
@@ -86,7 +99,7 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
                   key: "you",
                   icon: client.material ? (up(client) ? ArrowUp : ArrowDown) : Minus,
                   tone: (client.material ? (up(client) ? "good" : "bad") : "neutral") as Tone,
-                  text: t("you", { now: client.now, of, before: client.before, ofBefore }),
+                  text: t("you", { now: client.now, of, before: client.before, ofBefore }) + byQuestion(client),
                 },
               ]
             : []),
@@ -98,7 +111,7 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
                 icon: up(row) ? ArrowUp : ArrowDown,
                 // A competitor gaining is bad news for the client
                 tone: up(row) ? "bad" : "good",
-                text: t(up(row) ? "competitorUp" : "competitorDown", { name: row.name, now: row.now, of, before: row.before, ofBefore }),
+                text: t(up(row) ? "competitorUp" : "competitorDown", { name: row.name, now: row.now, of, before: row.before, ofBefore }) + byQuestion(row),
               }),
             ),
         ]
@@ -112,7 +125,7 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
             key: `site-${site.domain}`,
             icon: site.before === 0 ? Plus : up(site) ? ArrowUp : ArrowDown,
             tone: "neutral",
-            text: t(site.before === 0 ? "siteNew" : up(site) ? "siteUp" : "siteDown", { site: site.domain, now: site.now, of: change.sites.cited, before: site.before, ofBefore: change.sites.cited_before }),
+            text: t(site.before === 0 ? "siteNew" : up(site) ? "siteUp" : "siteDown", { site: site.domain, now: site.now, of: change.sites.cited, before: site.before, ofBefore: change.sites.cited_before }) + byQuestion(site),
           }),
         )
       : [];
@@ -138,6 +151,7 @@ export function ReportChanges({ report, actions, change }: { report: Report; act
     <div className="flex flex-col gap-3">
       <p data-block="change-scope" className="text-sm text-pretty text-muted-foreground print:break-inside-avoid">
         {scope}
+        {notes.length > 0 && ` ${notes.join(" ")}`}
       </p>
       <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2">
         {groups.map(({ key, items, empty, ...rest }) => (

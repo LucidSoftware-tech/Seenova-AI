@@ -124,11 +124,16 @@ export function Recommendations({ report, actions }: { report: Report; actions: 
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {action.proof ? (
-                        // Each share beside the answers it stands on, before and after (Phase 0 item 0.3)
-                        <>
-                          {t("doneProof")} <Share k={action.proof.counts.before[0]} n={action.proof.counts.before[1]} /> →{" "}
-                          <Share k={action.proof.counts.after[0]} n={action.proof.counts.after[1]} />
-                        </>
+                        action.proof.even === false ? (
+                          // Its questions answered unevenly: the shares with each question counted once (6 Dec 2026)
+                          t("doneProofByQuestion", { before: Math.round(action.proof.before * 100), now: Math.round(action.proof.after * 100) })
+                        ) : (
+                          // Each share beside the answers it stands on, before and after (Phase 0 item 0.3)
+                          <>
+                            {t("doneProof")} <Share k={action.proof.counts.before[0]} n={action.proof.counts.before[1]} /> →{" "}
+                            <Share k={action.proof.counts.after[0]} n={action.proof.counts.after[1]} />
+                          </>
+                        )
                       ) : (
                         t("donePending")
                       )}

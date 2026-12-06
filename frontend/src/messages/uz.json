@@ -337,6 +337,7 @@
       "more": "Yana {count} tasi — Harakatlar sahifasida.",
       "doneTitle": "Bajarilganlar",
       "doneProof": "Shu savollarda tilga olinish:",
+      "doneProofByQuestion": "Shu savollarda tilga olinish, har biri bir marta hisoblangan: {before}% → {now}%",
       "donePending": "Natija keyingi tekshiruvdan keyin koʻrinadi",
       "progress": "{total} ta harakatdan {done} tasi bajarildi",
       "asOf": "Reja {date} holatiga koʻra.",
@@ -422,7 +423,11 @@
       "you": "Siz: {of} ta javobdan {now} tasida tilga olindingiz, avval {ofBefore} tadan {before} tasida.",
       "brandsSteady": "Hech bir kuzatilayotgan raqobatchi {answers} ta javob yoki undan koʻproqqa oʻzgarmadi.",
       "notCompared": "Solishtiradigan narsa yoʻq.",
-      "materialNote": "Oʻzgarish kamida {answers} ta javob va {points} punkt boʻlsa koʻrsatiladi: bir javob u yoki bu tomonga tasodif boʻlishi mumkin."
+      "materialNote": "Oʻzgarish kamida {answers} ta javob va {points} punkt boʻlsa koʻrsatiladi: bir javob u yoki bu tomonga tasodif boʻlishi mumkin.",
+      "unknownPlace": "Solishtirilgan {count} ta javobning qayerdan soʻralgani ikki tekshiruvdan birida yozib olinmagan.",
+      "leftOut": "Oldingi tekshiruvdagidan boshqa soʻzlar bilan yoki boshqa joydan soʻralgan savollarga {count} ta javob solishtirilmaydi.",
+      "uneven": "Ayrim savollarga bir tekshiruvda ikkinchisidagiga qaraganda koʻproq javob kelgan. Har bir savol bir marta hisoblanadi: oʻzgarish javoblar soni oshganda emas, javoblarning oʻzi oʻzgarganda koʻrinadi.",
+      "byQuestion": "(har bir savol bir marta hisoblangan: {before}% → {now}%)"
     },
     "number": "№ {number}",
     "parts": {
@@ -5239,10 +5244,16 @@
       "title": "{date}dagi qayta tekshiruv",
       "running": "Qayta tekshirilmoqda: {total} ta javobdan {answered} tasi keldi",
       "hint": "Faqat tanlangan savollar. Bu sahifadagi raqamlar oxirgi toʻliq tekshiruv boʻyicha.",
-      "sentence": "Shu {count} ta savolda AI sizni {answers} ta javobdan {named} tasida tilga oldi. Oxirgi toʻliq tekshiruvda: {beforeAnswers} tadan {beforeNamed} ta.",
+      "sentence": "Oxirgi toʻliq tekshiruvdagi oʻsha assistentlarga berilgan {count} ta savolda AI sizni {answers} ta javobdan {named} tasida tilga oldi; u tekshiruvda {beforeAnswers} tadan {beforeNamed} tasida.",
+      "noneCompared": "Bu savollarning hech biri oxirgi toʻliq tekshiruvdagi oʻsha assistentga, oʻsha soʻzlar bilan va oʻsha joydan berilmagan: solishtiradigan narsa yoʻq.",
       "question": "Savol",
       "before": "Oxirgi tekshiruv",
-      "now": "Qayta tekshiruv"
+      "now": "Qayta tekshiruv",
+      "why": {
+        "engines": "Ikkalasida ham unga javob bergan assistent yoʻq: solishtirilmaydi.",
+        "words": "Avval “{text}” deb soʻralgan: solishtirilmaydi.",
+        "place": "Oxirgi toʻliq tekshiruvdagidan boshqa joydan soʻralgan: solishtirilmaydi."
+      }
     }
   },
   "Website": {

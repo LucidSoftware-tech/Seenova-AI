@@ -19,8 +19,9 @@ from __future__ import annotations
 import json
 import re
 import statistics
-from collections import Counter
-from typing import Any, Dict, List, Optional, Set, Tuple
+from collections import Counter, defaultdict
+from fractions import Fraction
+from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
 
 from . import domains
 
@@ -622,54 +623,149 @@ def _by_engine(answers: List[Dict[str, Any]]) -> Dict[str, int]:
     return {engine: counted[engine] for engine in [*ENGINE_ORDER, *sorted(set(counted) - set(ENGINE_ORDER))] if counted[engine]}
 
 
-def shared_pairs(wave: Dict[str, Any], before: Dict[str, Any]) -> Set[Tuple[str, str]]:
-    """What two checks are compared on: each (question, assistant) whose buyer question both answered on that assistant,
-    asked in the same words (a check's data object holds each question in the words it was asked: `wave.build`). The
-    audit's second review, 6 Dec 2026: a question reworded between the two checks was compared as the same one."""
-    words_now = {prompt["id"]: prompt.get("text") for prompt in wave["prompts"]}
-    words_then = {prompt["id"]: prompt.get("text") for prompt in before["prompts"]}
-    pairs = {(answer["prompt_id"], answer["engine"]) for answer in _discovery(wave)} & {(answer["prompt_id"], answer["engine"]) for answer in _discovery(before)}
-    return {(prompt, engine) for prompt, engine in pairs if words_now.get(prompt) == words_then.get(prompt)}
+# --- one rule for comparing two checks ---------------------------------------------------------------------------------
+# The audit's backlog of 6 Dec 2026: "what changed", the digest, a done action's before and after and the daily rerun
+# compare two checks the same way. A (question, assistant) is compared when both checks answered it, in the same words and
+# from the same place (`match`); each counts once, its answers sharing its weight (`weigh`), so a check with more repeat
+# answers of one question than of another doesn't move the share by that alone. Found: one question always naming the
+# client and one never, answered 1 and 3 times, then 3 and 1, read as 25% → 75%, a 50-point rise, though neither changed;
+# two questions swapping Tashkent and Samarkand were compared as asked alike.
+
+Pair = Tuple[str, str]
+Asked = Dict[Pair, Tuple[Optional[str], FrozenSet[Any]]]
+
+
+def place_key(location: Any) -> Optional[Tuple[bool, str, str]]:
+    """Where an answer was asked from, as two checks are compared on it: whether the assistant was told a place, the
+    country and the city (a Google search made from the whole country is not one made from its city). None: not known,
+    an answer without its slot."""
+    if not isinstance(location, dict):
+        return None
+    return (bool(location.get("set")), str(location.get("country") or "").upper(), str(location.get("city") or "").strip().casefold())
+
+
+def asked_pairs(words: Dict[str, Optional[str]], answers: Iterable[Dict[str, Any]], places: Dict[str, Any]) -> Asked:
+    """Each (question, assistant) a check answered: the words its question was asked in (`words`, by question) and the
+    places its answers were asked from (`places`: an answer's id to its slot's location)."""
+    found: Dict[Pair, Set[Any]] = defaultdict(set)
+    for answer in answers:
+        found[(answer["prompt_id"], answer["engine"])].add(place_key(places.get(answer["id"])))
+    return {pair: (words.get(pair[0]), frozenset(keys)) for pair, keys in found.items()}
+
+
+def match(now: Asked, before: Asked) -> Tuple[Set[Pair], Set[Pair], Set[Pair]]:
+    """The pairs two checks are compared on: answered on the same assistant in both, in the same words, from the same
+    place; then the pairs both answered but in other words or from another place (left out), and the compared ones whose
+    place one check doesn't know (compared, and said so)."""
+    pairs: Set[Pair] = set()
+    left: Set[Pair] = set()
+    unknown: Set[Pair] = set()
+    for pair in set(now) & set(before):
+        (words_now, places_now), (words_then, places_then) = now[pair], before[pair]
+        blind = None in places_now or None in places_then
+        if words_now != words_then or not (blind or places_now == places_then):
+            left.add(pair)
+            continue
+        pairs.add(pair)
+        if blind:
+            unknown.add(pair)
+    return pairs, left, unknown
+
+
+def weigh(answers: Iterable[Dict[str, Any]], pairs: Set[Pair], hit: Callable[[Dict[str, Any]], bool], counted: Callable[[Dict[str, Any]], bool] = lambda answer: True) -> Dict[str, Any]:
+    """Over `pairs`, each (question, assistant) counted once, its answers sharing its weight. `counted`: the answers a
+    share is counted over (all, or those citing a site); `hit`: those among them it counts. Returns the weighted `hits`
+    of the weighted `of` (exact fractions: the one rounding rule takes them, `share`), the raw `k` of `n`, and `even`:
+    every pair has as many answers, so the raw counts read as the weighted ones (one answer a question, as every weekly
+    check asks)."""
+    groups: Dict[Pair, List[Dict[str, Any]]] = defaultdict(list)
+    for answer in answers:
+        pair = (answer["prompt_id"], answer["engine"])
+        if pair in pairs:
+            groups[pair].append(answer)
+    hits, of, k, n = Fraction(0), Fraction(0), 0, 0
+    for group in groups.values():
+        kept = [answer for answer in group if counted(answer)]
+        told = sum(1 for answer in kept if hit(answer))
+        hits += Fraction(told, len(group))
+        of += Fraction(len(kept), len(group))
+        k, n = k + told, n + len(kept)
+    return {"hits": hits, "of": of, "k": k, "n": n, "even": len({len(group) for group in groups.values()}) <= 1}
+
+
+def _wave_asked(wave: Dict[str, Any]) -> Asked:
+    words = {prompt["id"]: prompt.get("text") for prompt in wave["prompts"]}
+    where = {slot["id"]: slot.get("location") for slot in wave.get("slots") or []}
+    answers = _discovery(wave)
+    return asked_pairs(words, answers, {answer["id"]: where.get(answer.get("slot_id")) for answer in answers})
+
+
+def shared_pairs(wave: Dict[str, Any], before: Dict[str, Any]) -> Set[Pair]:
+    """What two checks are compared on (`match`): each (question, assistant) whose buyer question both answered on that
+    assistant, asked in the same words (a check's data object holds each question in the words it was asked: `wave.build`)
+    and from the same place (its slots). The audit's second review, 6 Dec 2026: a question reworded between the two checks
+    was compared as the same one; its backlog, the same day: so was one asked from another city."""
+    return match(_wave_asked(wave), _wave_asked(before))[0]
 
 
 def change(wave: Dict[str, Any], before: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """This check against the check before it, counted only over the answers both share: the questions asked on the same
-    assistant in both, in the same words (`shared_pairs`; spec §4.15's matched questions, §9.2). What each check asked (`now`, `before`), whether the two
-    were asked alike (`same_way`: the slot log's settings), and on the shared answers the client's and every tracked
-    brand's count with its move in points (signed: `points`, the arrow's way) and whether it is one to tell
-    (`material`, `move`), and the sites whose citations moved that much, each over the shared answers that cite a site
-    (`compared` False when one check's cite none). None for a first check. 6 Dec 2026 (the user's "Make it all true"): the
-    report compared the whole of a check on two assistants (15 answers) with the whole of one on four (40), and told
-    "You rose to 4th place" and "visibility down 8 points" from it."""
+    assistant in both, in the same words, from the same place (`match`; spec §4.15's matched questions, §9.2), each
+    counted once (`weigh`). What each check asked (`now`, `before`), whether the two were asked alike (`same_way`: the
+    slot log's settings, question by question), and on the shared answers the client's and every tracked brand's count
+    with its move in points (signed: `points`, the arrow's way; from the shares each question counted once, `share` and
+    `share_before`) and whether it is one to tell (`material`, `move`), and the sites whose citations moved that much,
+    each over the shared answers that cite a site (`compared` False when one check's cite none). `shared.even`: every
+    question has as many answers, so the counts read as the shares; `left_out`: this check's answers to questions asked
+    in other words or from another place; `unknown_place`: those compared whose place one check doesn't record. None for
+    a first check. 6 Dec 2026 (the user's "Make it all true"): the report compared the whole of a check on two assistants
+    (15 answers) with the whole of one on four (40), and told "You rose to 4th place" and "visibility down 8 points" from
+    it; the audit's backlog, the same day: repeat answers weighed a question more, and a city swapped was compared."""
     if before is None:
         return None
     now_all, then_all = _discovery(wave), _discovery(before)
-    pairs = shared_pairs(wave, before)
-    now = [answer for answer in now_all if (answer["prompt_id"], answer["engine"]) in pairs]
-    then = [answer for answer in then_all if (answer["prompt_id"], answer["engine"]) in pairs]
+    pairs, left, unknown = match(_wave_asked(wave), _wave_asked(before))
+
+    def on(answers: List[Dict[str, Any]], kept: Set[Pair]) -> List[Dict[str, Any]]:
+        return [answer for answer in answers if (answer["prompt_id"], answer["engine"]) in kept]
+
+    now, then = on(now_all, pairs), on(then_all, pairs)
+    everyone = weigh(now, pairs, lambda answer: True), weigh(then, pairs, lambda answer: True)
     known_before = {brand["id"] for brand in _tracked(before)}
     brands = []
     for brand in _tracked(wave):
         if brand["id"] not in known_before:
             continue
-        k_now, k_then = _named_in(now, brand["id"]), _named_in(then, brand["id"])
-        points, material = move(k_now, len(now), k_then, len(then))
-        brands.append({"id": brand["id"], "name": brand["name"], "own": brand["own"], "now": k_now, "before": k_then, "points": points, "material": material})
-    cited_now = [answer for answer in now if answer["citations"]]
-    cited_then = [answer for answer in then if answer["citations"]]
+
+        def named(answer: Dict[str, Any], key: str = brand["id"]) -> bool:
+            return any(mention["brand_id"] == key for mention in answer["mentions"])
+
+        a, b = weigh(now, pairs, named), weigh(then, pairs, named)
+        points, material = move(a["hits"], a["of"], b["hits"], b["of"])
+        brands.append({"id": brand["id"], "name": brand["name"], "own": brand["own"], "now": a["k"], "before": b["k"], "points": points, "material": material, "share": share(a["hits"], a["of"]), "share_before": share(b["hits"], b["of"])})
+
+    def cites(answer: Dict[str, Any]) -> bool:
+        return bool(answer["citations"])
+
+    cited_now, cited_then = [answer for answer in now if cites(answer)], [answer for answer in then if cites(answer)]
     counted_now = Counter(domain for answer in cited_now for domain in {citation["domain"] for citation in answer["citations"]})
     counted_then = Counter(domain for answer in cited_then for domain in {citation["domain"] for citation in answer["citations"]})
     # A site's move needs answers citing sites in both checks: none before is no share to move from, and every site
     # cited now would read as new (6 Dec 2026, the audit)
     sites = []
     for domain in sorted(set(counted_now) | set(counted_then)):
-        points, material = move(counted_now[domain], len(cited_now), counted_then[domain], len(cited_then))
+
+        def there(answer: Dict[str, Any], site: str = domain) -> bool:
+            return any(citation["domain"] == site for citation in answer["citations"])
+
+        a, b = weigh(now, pairs, there, cites), weigh(then, pairs, there, cites)
+        points, material = move(a["hits"], a["of"], b["hits"], b["of"])
         if material:
-            sites.append({"domain": domain, "now": counted_now[domain], "before": counted_then[domain], "points": points})
+            sites.append({"domain": domain, "now": a["k"], "before": b["k"], "points": points, "share": share(a["hits"], a["of"]), "share_before": share(b["hits"], b["of"])})
     sites.sort(key=lambda site: -abs(site["points"]))
     shared_engines = Counter(engine for _, engine in pairs)
     return {
-        "before": {"id": before["wave"]["id"], "collected_at": before["wave"]["collected_at"], "answers": len(then_all), "engines": _by_engine(then_all)},
+        "before": {"id": before["wave"].get("id"), "collected_at": before["wave"].get("collected_at"), "answers": len(then_all), "engines": _by_engine(then_all)},
         "now": {"answers": len(now_all), "engines": _by_engine(now_all)},
         "same_way": before["wave"].get("settings_hash") == wave["wave"].get("settings_hash"),
         # The questions asked on the same assistant in both checks, by assistant, and the answers each check has on them
@@ -680,6 +776,13 @@ def change(wave: Dict[str, Any], before: Optional[Dict[str, Any]]) -> Optional[D
             "answers_before": len(then),
             # This check's answers among them: the evidence a change stands on
             "ids": [answer["id"] for answer in now],
+            # The (question, assistant) pairs compared, each counted once; whether each has as many answers in each check
+            "pairs": len(pairs),
+            "even": everyone[0]["even"] and everyone[1]["even"],
+            # This check's answers both checks asked but in other words or from another place: not compared
+            "left_out": len(on(now_all, left)),
+            # The compared answers whose place one check doesn't record (a check before the slot log)
+            "unknown_place": len(on(now, unknown)),
         },
         "brands": brands,
         "sites": {"cited": len(cited_now), "cited_before": len(cited_then), "compared": bool(cited_now and cited_then), "rows": sites[:CHANGED_SITES]},

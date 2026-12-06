@@ -1161,7 +1161,14 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   stay as they stood when its plan was made, whatever is edited or done later. The report's page and a report in
   Hisobotlar ask for that check's plan (`api.getActions(id, runId)`); the app's pages, the Actions page and Hisobotlar's
   register read the plan as it stands (`api.getActions(id)`). The plan's section says when it stood
-  (`Report.issuedAt`, `Report.actions.asOf`).
+  (`Report.issuedAt`, `Report.actions.asOf`). Its backlog, the same day: two checks are compared on the same question on
+  the same assistant, in the same words and from the same place, each question counted once (`WaveChange.shared.pairs`,
+  `even`, `left_out`, `unknown_place`; each row's `share` and `share_before`). "What changed" keeps the counts that came
+  and, when the questions were answered unevenly (`even` false), adds each line's shares with every question counted
+  once (`Report.changes.byQuestion`) and says why under its scope (`uneven`, `leftOut`, `unknownPlace`); a done action's
+  result does the same (`proof.even`, `Report.actions.doneProofByQuestion`). The Overview's rerun card sums only the
+  questions compared (`RerunQuestion.compared`) and says why another isn't (`why`: no shared assistant, other words,
+  another place; `Rerun.card.why`).
 
 The sections are drawn by one component (`ReportBody`), so the shared report and Hisobotlar's report page never
 differ.

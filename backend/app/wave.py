@@ -394,8 +394,9 @@ def _brand(brand: Any) -> BrandRecord:
 
 def _settings_hash(found: List[SlotRecord]) -> str:
     """What a comparison between two checks has to hold the same (spec §6.2): each assistant's model, surface and
-    location, and the runs per question."""
-    settings = sorted({json.dumps([slot.engine, slot.model, slot.surface, slot.location.model_dump(), slot.run_index], sort_keys=True) for slot in found if slot.status != "excluded"})
+    location, and the runs, question by question (the audit's backlog, 6 Dec 2026: two questions swapping Tashkent and
+    Samarkand left the set of the check's places, and so the hash, as it was: "asked alike")."""
+    settings = sorted({json.dumps([slot.prompt_id, slot.engine, slot.model, slot.surface, slot.location.model_dump(), slot.run_index], sort_keys=True) for slot in found if slot.status != "excluded"})
     return hashlib.sha1("\n".join(settings).encode("utf-8")).hexdigest()[:12]
 
 

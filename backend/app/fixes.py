@@ -27,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as Db
 
 from . import cache, domains, engines, metrics, overview, projects, research, translate, website
-from .db import Action, Answer, Brand, Mention, Project, Prompt, Run, SessionLocal, WrongFact, now
+from .db import Action, Answer, Brand, Mention, Project, Prompt, Run, SessionLocal, Slot, WrongFact, now
 from .engines import web
 from .firstrun import STR, arr, obj
 
@@ -290,38 +290,45 @@ def sync(db: Db, project: Project) -> None:
 
 def _proof(db: Db, project: Project, action: Action, runs: List[Run], client: Brand) -> Optional[Dict[str, Any]]:
     """Fix → proof: the client's visibility on the action's questions in the last check before it was done, and in the
-    latest one, over the questions both answered on the same assistant, asked in the same words (as "what changed"
-    compares two checks, `metrics.shared_pairs`); none while the two share no such answer. 6 Dec 2026, the audit: a later
-    check that didn't ask the questions read as a fall to 0% (0 of 0), and one asked on another assistant compared other
-    answers; its second review: the same assistant answering question A before and question B after read "0 of 1 → 1 of
-    1" over answers to different questions."""
+    latest one, by the rule "what changed" compares two checks with (`metrics.match`, `metrics.weigh`): the questions
+    both answered on the same assistant, asked in the same words from the same place, each counted once; none while the
+    two share no such answer. 6 Dec 2026, the audit: a later check that didn't ask the questions read as a fall to 0% (0
+    of 0), and one asked on another assistant compared other answers; its second review: the same assistant answering
+    question A before and question B after read "0 of 1 → 1 of 1"; its backlog: a question answered more often in one
+    check weighed more, and one asked from another city was compared."""
     if action.status != "done" or action.done_at is None or not action.prompt_ids:
         return None
     before = [run for run in runs if run.collected_at <= action.done_at]
     after = [run for run in runs if run.collected_at > action.done_at]
     if not before or not after:
         return None
+    texts = {prompt.id: prompt.text for prompt in projects.prompts_of(db, project.id)}
 
-    def answers_of(run: Run) -> List[Tuple[str, str, str]]:
-        return [(row.id, row.prompt_id, row.engine) for row in db.scalars(select(Answer).where(Answer.run_id == run.id, Answer.prompt_id.in_(action.prompt_ids)))]
+    def asked(run: Run) -> Tuple[List[Dict[str, Any]], metrics.Asked]:
+        """The check's answers to the action's questions, each naming the client or not, and how each was asked."""
+        rows = list(db.scalars(select(Answer).where(Answer.run_id == run.id, Answer.prompt_id.in_(action.prompt_ids))))
+        ids = [row.id for row in rows]
+        named = set(db.scalars(select(Mention.answer_id).where(Mention.answer_id.in_(ids), Mention.brand_id == client.id))) if ids else set()
+        places = {slot.answer_id: slot.location for slot in db.scalars(select(Slot).where(Slot.run_id == run.id, Slot.answer_id.in_(ids)))} if ids else {}
+        # Each question in the words the check asked it, else as it reads now (as its data object has it)
+        words = {**texts, **{prompt: text for prompt, (text, _) in projects.asked_words(db, project, run).items() if text}}
+        answers = [{"id": row.id, "prompt_id": row.prompt_id, "engine": row.engine, "named": row.id in named} for row in rows]
+        return answers, metrics.asked_pairs(words, answers, places)
 
-    then, latest = answers_of(before[-1]), answers_of(after[-1])
-    # A question reworded between the two checks is another question: compared only where both its words are known alike
-    words_then, words_now = projects.asked_words(db, project, before[-1]), projects.asked_words(db, project, after[-1])
-    pairs = {(prompt, engine) for _, prompt, engine in then} & {(prompt, engine) for _, prompt, engine in latest}
-    pairs = {(prompt, engine) for prompt, engine in pairs if prompt not in words_then or prompt not in words_now or words_then[prompt][0] == words_now[prompt][0]}
+    (then, asked_then), (latest, asked_now) = asked(before[-1]), asked(after[-1])
+    pairs, _, _ = metrics.match(asked_now, asked_then)
     if not pairs:
         return None
-
-    def counted(answers: List[Tuple[str, str, str]]) -> Tuple[int, int]:
-        """The answers on those questions and assistants, and those naming the client."""
-        ids = [answer_id for answer_id, prompt, engine in answers if (prompt, engine) in pairs]
-        named = set(db.scalars(select(Mention.answer_id).where(Mention.answer_id.in_(ids), Mention.brand_id == client.id)))
-        return len(named), len(ids)
-
-    (was, of_was), (now, of_now) = counted(then), counted(latest)
+    was, now_ = metrics.weigh(then, pairs, lambda answer: answer["named"]), metrics.weigh(latest, pairs, lambda answer: answer["named"])
+    # The shares each question counted once; the counts beside them are what came (`even`: then they read the same).
     # The counts too since 21 Nov 2026 (report spec Phase 0 item 0.3): the report shows each share beside its count
-    return {"before": round(was / of_was, 4), "after": round(now / of_now, 4), "runs": len(after), "counts": {"before": [was, of_was], "after": [now, of_now]}}
+    return {
+        "before": round(float(was["hits"] / was["of"]), 4),
+        "after": round(float(now_["hits"] / now_["of"]), 4),
+        "runs": len(after),
+        "counts": {"before": [was["k"], was["n"]], "after": [now_["k"], now_["n"]]},
+        "even": was["even"] and now_["even"],
+    }
 
 
 def _allowed_now(db: Db, project: Project, actions: List[Action], brands: List[Brand]) -> List[Action]:
