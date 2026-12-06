@@ -22,9 +22,12 @@ export function ActionWhy({ action, competitors, prominent = false }: { action: 
       const names = action.competitorIds.flatMap((id) => competitors.get(id) ?? []);
       return (
         <p className={text}>
-          {names.length
-            ? t("listing", { answers: action.answers, domain: action.domain, competitors: names.join(", ") })
-            : t("listingAlone", { answers: action.answers, domain: action.domain })}
+          {/* A site whose cited pages weren't read: look, never "they don't name you" (6 Dec 2026, the audit) */}
+          {action.checked === false
+            ? t("listingUnread", { answers: action.answers, domain: action.domain })
+            : names.length
+              ? t("listing", { answers: action.answers, domain: action.domain, competitors: names.join(", ") })
+              : t("listingAlone", { answers: action.answers, domain: action.domain })}
         </p>
       );
     }

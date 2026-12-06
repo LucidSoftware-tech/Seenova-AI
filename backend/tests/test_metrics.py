@@ -430,3 +430,31 @@ def test_a_change_is_counted_on_the_answers_both_checks_share() -> None:
     elsewhere = _check([_answer("x1", "p9", "Bolt", [("bolt", "", "neutral")], engine="chatgpt")], "other", "2026-11-01")
     nothing = metrics.change(now, elsewhere)
     assert nothing is not None and nothing["shared"]["answers"] == 0 and not any(row["material"] for row in nothing["brands"])
+
+
+def test_a_move_between_checks_of_different_runs_goes_by_its_share() -> None:
+    """The audit of 6 Dec 2026: a check of three runs a question (30 answers) before, one of one run (10) now. Bolt was
+    named in 9 of 30 before and 5 of 10 now: its count down, its share up from 30% to 50%, and the report showed it
+    falling, in green. A move goes by its share, signed, and is told when it comes to 2 answers on the smaller check."""
+    before = _check([_answer(f"b{p}-{r}", f"p{p}", "x", [("bolt", "", "neutral")] if p * 3 + r < 9 else []) for p in range(10) for r in range(3)], "three", "2026-11-22")
+    now = _check([_answer(f"n{p}", f"p{p}", "x", [("bolt", "", "neutral")] if p < 5 else []) for p in range(10)], "one", "2026-12-05")
+    bolt = next(row for row in metrics.change(now, before)["brands"] if row["id"] == "bolt")
+    assert (bolt["before"], bolt["now"], bolt["points"], bolt["material"]) == (9, 5, 20, True)
+    # The other way round: 1 of 10 before, 6 of 30 now is 10 points up, and one answer on the check of 10: chance
+    before = _check([_answer(f"b{p}", f"p{p}", "x", [("acme", "", "neutral")] if p < 1 else []) for p in range(10)], "one", "2026-11-22")
+    now = _check([_answer(f"n{p}-{r}", f"p{p}", "x", [("acme", "", "neutral")] if p * 3 + r < 6 else []) for p in range(10) for r in range(3)], "three", "2026-12-05")
+    acme = next(row for row in metrics.change(now, before)["brands"] if row["own"])
+    assert (acme["before"], acme["now"], acme["points"], acme["material"]) == (1, 6, 10, False)
+    # Checks of the same size keep the rule as it was: 2 answers and 10 points, the sign of the count's
+    assert metrics.move(3, 10, 1, 10) == (20, True) and metrics.move(1, 10, 3, 10) == (-20, True)
+    # One answer either way is chance; nothing to count over is no move
+    assert metrics.move(2, 10, 1, 10) == (10, False) and metrics.move(0, 0, 1, 10) == (None, False)
+
+
+def test_sites_are_not_compared_when_the_check_before_cited_none() -> None:
+    """A site is "new" only against a check whose answers cited sites: with no citation before there is no share to
+    move from (the audit of 6 Dec 2026), and every site cited now read as new."""
+    before = _check([_answer(f"b{p}", f"p{p}", "x", []) for p in range(3)], "same", "2026-11-22")
+    now = _check([_answer(f"n{p}", f"p{p}", "x", [], cites=["a.uz"]) for p in range(3)], "same", "2026-12-05")
+    sites = metrics.change(now, before)["sites"]
+    assert (sites["cited"], sites["cited_before"], sites["compared"], sites["rows"]) == (3, 0, False, [])

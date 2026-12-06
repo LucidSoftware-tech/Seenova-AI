@@ -1,7 +1,10 @@
 import type { Source } from "@/shared/types/api";
 
-/** Whom a cited site works for: the client's own site, a site it is on, one it is missing from, a competitor's. */
-export type SitePresence = "own" | "listed" | "missing" | "competitor";
+/**
+ * Whom a cited site works for: the client's own site, a site it is on, one it is missing from, a competitor's, or one
+ * whose cited pages weren't read (6 Dec 2026, the audit: it counted as missing), so it isn't known.
+ */
+export type SitePresence = "own" | "listed" | "missing" | "competitor" | "unread";
 /** Whom a cited page names: the client, only competitors, no tracked brand, or unknown (it couldn't be read). */
 export type PagePresence = "you" | "rivals" | "nobody" | "unknown";
 
@@ -35,7 +38,7 @@ export function sitePresence(sources: Source[]): PresenceRow<SitePresence>[] {
 
 /** Whom one cited site works for. */
 export const presenceOf = (source: Source): SitePresence =>
-  source.type === "own" ? "own" : source.type === "competitor" ? "competitor" : source.brandListed ? "listed" : "missing";
+  source.type === "own" ? "own" : source.type === "competitor" ? "competitor" : source.brandListed ? "listed" : source.checked === false ? "unread" : "missing";
 
 /** The same for the cited pages: whether each names the client, only competitors, or no tracked brand. */
 export function pagePresence(sources: Source[], youId: string): PresenceRow<PagePresence>[] {

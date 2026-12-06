@@ -59,6 +59,9 @@ export function SourceVerdict({
     main = t("competitor", { name: owner ?? domain, citing });
   } else if (source.brandListed) {
     main = t("listed", { domain, citing, named });
+  } else if (source.checked === false) {
+    // Its cited pages weren't read: whether they name the client isn't known (6 Dec 2026, the audit)
+    main = t("unread", { domain, share: formatPercent(share, locale) });
   } else {
     main = t("missing", { domain, share: formatPercent(share, locale) });
     more = rivals.length > 0 ? t("rivals", { rivals: rivals.join(", ") }) : null;

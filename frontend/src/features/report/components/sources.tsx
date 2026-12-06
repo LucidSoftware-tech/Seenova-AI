@@ -62,11 +62,24 @@ function Typed({ source }: { source: WaveSource }) {
   );
 }
 
-/** Whether the client is on a site: its own says so, a competitor's own site is a no, and a type nobody acts on isn't checked. */
+/** A site whose cited pages weren't read (6 Dec 2026, the audit: it read "No"): whether they name the client isn't known. */
+const unread = (source: WaveSource) => PLACEABLE.includes(source.type) && !source.listed && source.checked === false;
+
+/**
+ * Whether the client is on a site: its own says so, a competitor's own site is a no, a type nobody acts on isn't
+ * checked, and a site whose cited pages couldn't be read is "not read".
+ */
 function Presence({ source }: { source: WaveSource }) {
   const t = useTranslations("Report.sources");
   if (source.type === "client_owned") return <span className="text-muted-foreground">{t("own")}</span>;
   if (source.type === "competitor_site") return <span className="text-muted-foreground">{t("notListed")}</span>;
+  if (unread(source)) {
+    return (
+      <Hint text={t("notReadHint")} focusable={false} className="text-muted-foreground">
+        {t("notRead")}
+      </Hint>
+    );
+  }
   if (!PLACEABLE.includes(source.type)) {
     // A dash, explained on hover and under the table: a long word didn't fit the column on a phone
     return (
@@ -87,9 +100,9 @@ function Presence({ source }: { source: WaveSource }) {
 /**
  * The sites AI relies on, from the check's data object (Phase 0 items 0.3 and 0.4). First the cited sites by the
  * spec's type (§4.6), counted in sites, as one bar with its legend; then the placement target list, the only
- * sites a "get listed" step may name (§7: a directory, media or community site with a known way onto it, where
- * the answers name competitors and not the client), each with that way; then every cited site with its type, who
- * controls it and who typed it, the answers citing it (once an answer) of the answers that cite any site (§6.3),
+ * sites a "get listed" step may name (§7: a directory, media or community site whose cited pages don't name the
+ * client, or couldn't be read: "not read", 6 Dec 2026), each with the way onto it where it is known; then every cited
+ * site with its type, who controls it and who typed it, the answers citing it (once an answer) of the answers that cite any site (§6.3),
  * whether the client is on it and the competitors beside it. Every share stands beside its count. Since 29 Nov 2026
  * (the user's "Short table, rest folded"): one line a site, what every row shares said once under the table, the
  * sites cited least folded on the screen past twelve, every site on paper.
@@ -161,6 +174,11 @@ export function Sources({ metrics }: { metrics: WaveMetrics }) {
                       <span className="truncate">{source.domain}</span>
                     </span>
                     <span className="text-muted-foreground">{types(`names.${source.type}`)}</span>
+                    {unread(source) && (
+                      <Hint text={t("notReadHint")} focusable={false} className="text-xs text-muted-foreground">
+                        ({t("notRead").toLowerCase()})
+                      </Hint>
+                    )}
                     <Share k={source.cited} n={sources.cited_answers} className="font-semibold whitespace-nowrap" />
                     {source.route && (
                       <a href={source.route.url} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 font-medium text-primary underline-offset-2 hover:underline">
@@ -250,6 +268,7 @@ export function Sources({ metrics }: { metrics: WaveMetrics }) {
               {oneControl && <p>{t("controlAll", { control: types(`control.${oneControl}`) })}</p>}
               {sources.rows.some((row) => row.review === "automated") && <p>{t("automatedNote")}</p>}
               {sources.rows.some((row) => !checked(row.type)) && <p>{t("dashNote")}</p>}
+              {sources.rows.some(unread) && <p>{t("notReadNote")}</p>}
             </div>
           </ReportCard>
         )}

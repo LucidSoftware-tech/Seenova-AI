@@ -179,8 +179,6 @@ def render(built: Dict[str, Any], computed: Dict[str, Any], language: str, link:
         lines.append(words["first"])
     else:
         # The questions asked on the same assistant in both checks, and the answers each check has on them
-        from .metrics import share
-
         then_built = previous["wave"]
         pairs = {(answer["prompt_id"], answer["engine"]) for answer in _buyer_answers(built)} & {(answer["prompt_id"], answer["engine"]) for answer in _buyer_answers(then_built)}
         now_n = sum(1 for answer in _buyer_answers(built) if (answer["prompt_id"], answer["engine"]) in pairs)
@@ -189,14 +187,15 @@ def render(built: Dict[str, Any], computed: Dict[str, Any], language: str, link:
             lines.append(words["unmatched"])
         else:
             # The tracked brand whose share of those answers moved most, in whole points by the one rounding rule,
-            # of those whose move is material (MATERIAL_ANSWERS and MATERIAL_POINTS)
+            # of those whose move is material: the report's rule (`metrics.move`, 6 Dec 2026), so two checks of
+            # different sizes compare by their shares and one answer either way is never a change
             then_rows = {row["id"] for row in previous["metrics"]["brands"]["rows"]}
             counts = {key: (_named_on(built, pairs, key), _named_on(then_built, pairs, key)) for key in rows if key in then_rows}
             moves = []
             for key, (now, then) in counts.items():
-                points = abs((share(now, now_n) or 0) - (share(then, then_n) or 0))
-                if points >= MATERIAL_POINTS and abs(now - then) >= MATERIAL_ANSWERS:
-                    moves.append((points, key))
+                points, material = metrics.move(now, now_n, then, then_n)
+                if material and points is not None:
+                    moves.append((abs(points), key))
             moved = max(moves, default=(0, None))
             if moved[1] is not None:
                 key = moved[1]

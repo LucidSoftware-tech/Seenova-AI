@@ -13,13 +13,16 @@ import { slotsByAnswer } from "../hooks/use-slot-words";
 import { AnswerCard } from "./evidence";
 import { BlockTitle, ReportCard } from "./report-parts";
 
+/** The businesses not tracked a top finding names when AI named no tracked one, the most named first. */
+const OTHERS_NAMED = 3;
+
 /**
  * The report's top finding (spec §4.1, §4.14, Phase 0 item 0.5), computed by the backend (`metrics.top_finding`):
  * one buyer question with who appeared in its answers and whether the client did, each answer by its assistant,
  * date and a passage word for word, and "Open evidence" with the whole answers and their cited pages. On paper it
  * can't open: it points to the answers in the questions section. With no tracked business named anywhere, the
- * open shelf. The question reads in the reader's language with its original under it, and the passages stand apart as
- * quotes (6 Dec 2026).
+ * businesses AI named instead, or the open shelf when it named none. The question reads in the reader's language with
+ * its original under it, and the passages stand apart as quotes (6 Dec 2026).
  */
 export function TopFinding({
   wave,
@@ -46,10 +49,16 @@ export function TopFinding({
   const client = brands.find((brand) => brand.id === youId);
 
   if (found.kind === "open" || !found.prompt_id) {
+    // No tracked business named: the open shelf only when AI named no business at all, else the ones it named instead
+    // (6 Dec 2026, the audit: "the shelf is open to whoever gets there first" stood where AI named others in every answer)
+    const { providers } = wave.metrics;
+    const others = providers.rows.filter((row) => !row.tracked && row.answers > 0).slice(0, OTHERS_NAMED);
     return (
       <div data-block="top-finding" className="flex flex-col gap-2 print:break-inside-avoid">
         <BlockTitle>{t("title")}</BlockTitle>
-        <ReportCard className="p-4 text-sm text-pretty">{t("open")}</ReportCard>
+        <ReportCard className="p-4 text-sm text-pretty">
+          {others.length > 0 ? t("openOthers", { names: words.names(others.map((row) => `${row.name} (${row.answers})`)), answers: providers.answers, count: others.length }) : t("open")}
+        </ReportCard>
       </div>
     );
   }

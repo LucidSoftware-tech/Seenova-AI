@@ -452,6 +452,9 @@ class _Check:
                     "review": typed["review"],
                     "count": len(sites[domain]["answers"]),
                     "brandListed": typed["type"] == "client_owned" or bool(known.get("brandListed")),
+                    # Whether its cited pages were read: one read names the client or says whom it names. A site whose
+                    # pages weren't read read "No" (6 Dec 2026, the audit): it is "not read" now (`fixes.read_pages`)
+                    "checked": typed["type"] == "client_owned" or bool(known.get("brandListed")) or any(names is not None for names in (known.get("pages") or {}).values()),
                     "rivals": sorted(sites[domain]["rivals"] | on_pages),
                     # Who a page names is known once it was read (`fixes.read_pages`)
                     "pages": [{"url": url, "title": sites[domain]["titles"].get(url), "count": len(cited), "mentions": (known.get("pages") or {}).get(url)} for url, cited in pages[:10]],
@@ -559,7 +562,39 @@ def _wrong_facts(db: Db, project: Project, checks: List[_Check], prompt_ids: set
     ]
 
 
-def report(db: Db, project: Project, language: Optional[str] = None, topic: Optional[str] = None, prompt_id: Optional[str] = None, run_id: Optional[str] = None, engine: Optional[str] = None) -> Dict[str, Any]:
+def asked_words(db: Db, project: Project, run: Run) -> Dict[str, Tuple[str, str]]:
+    """The words a check asked each of its questions in, and their language, by the question's id: the slot log's (since
+    21 Nov 2026), else a first check's own list, each question the one its answers were saved under (their words are the
+    same). A question reworded since shows what its answers answered (6 Dec 2026, the audit)."""
+    found: Dict[str, Tuple[str, str]] = {}
+    for slot in db.scalars(select(Slot).where(Slot.run_id == run.id, Slot.prompt_group == "discovery").order_by(Slot.run_index)):
+        if slot.prompt_id:
+            found.setdefault(slot.prompt_id, (slot.question, slot.language))
+    if found or run.kind != "first" or not project.first_run_id:
+        return found
+    first = db.get(FirstRun, project.first_run_id)
+    raw = (first.raw or {}) if first is not None else {}
+    questions = (raw.get("profile") or {}).get("questions") or []
+    saved = {(answer.engine, answer.text): answer.prompt_id for answer in db.scalars(select(Answer).where(Answer.run_id == run.id))}
+    for item in raw.get("answers") or []:
+        index, prompt = item.get("question"), saved.get((item.get("engine"), item.get("text")))
+        if prompt and isinstance(index, int) and 0 <= index < len(questions):
+            found.setdefault(prompt, (str(questions[index].get("text") or ""), str(questions[index].get("language") or "")))
+    return found
+
+
+def _in_words(results: List[Dict[str, Any]], words: Dict[str, Tuple[str, str]]) -> List[Dict[str, Any]]:
+    """Each question as the check asked it (`asked_words`), where the check wrote that down."""
+    return [{**result, "prompt": {**result["prompt"], "text": words[result["prompt"]["id"]][0] or result["prompt"]["text"], "language": words[result["prompt"]["id"]][1] or result["prompt"]["language"]}} if result["prompt"]["id"] in words else result for result in results]
+
+
+def report(db: Db, project: Project, language: Optional[str] = None, topic: Optional[str] = None, prompt_id: Optional[str] = None, run_id: Optional[str] = None, engine: Optional[str] = None, asked: Optional[bool] = None) -> Dict[str, Any]:
+    """The report of the project's latest check, or of `run_id`'s, with every check before it. `asked`: every question
+    the checks asked, archived since or not, in the words the latest of them asked it (`asked_words`): a check's report
+    is the check as it was, as its data object is (6 Dec 2026, the audit: a question archived after its check left the
+    report's lists, 15 answers became 13, while the data object counted 15). A check's own report (`run_id`) is asked so
+    by default; the app's pages read the latest without the archived questions, as before."""
+    asked = run_id is not None if asked is None else asked
     brands = brands_of(db, project.id)
     prompts = prompts_of(db, project.id)
     if prompt_id is not None:
@@ -568,7 +603,7 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
         if not prompts:
             raise ProjectError(404, "prompt_not_found")
     else:
-        prompts = [prompt for prompt in prompts if prompt.archived_at is None and (not language or prompt.language == language) and (not topic or prompt.topic == topic)]
+        prompts = [prompt for prompt in prompts if (asked or prompt.archived_at is None) and (not language or prompt.language == language) and (not topic or prompt.topic == topic)]
     checks = _checks(db, project, [prompt.id for prompt in prompts], run_id, reruns=prompt_id is not None)
     # The assistants that answered in the latest check, whatever one the page is looking at
     answered = Counter(answer.engine for answer in checks[-1].answers) if checks else Counter()
@@ -596,7 +631,7 @@ def report(db: Db, project: Project, language: Optional[str] = None, topic: Opti
         "period": "week",
         "method": {**method, "collectedAt": iso(latest.run.collected_at if latest else now())},
         "scores": [{**score, "trend": round(score["visibility"] - earlier.get(score["brandId"], score["visibility"]), 4)} for score in scores],
-        "prompts": latest.results(prompts, brands, not_businesses(top)) if latest else [],
+        "prompts": _in_words(latest.results(prompts, brands, not_businesses(top)), asked_words(db, project, latest.run) if asked else {}) if latest else [],
         "topSources": top,
         "wrongFacts": wrong,
         # False: nobody checked this run's answers against the client's facts, so an empty list is not "none found"

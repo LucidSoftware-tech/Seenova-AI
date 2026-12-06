@@ -20,7 +20,7 @@ import json
 import re
 import statistics
 from collections import Counter
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from . import domains
 
@@ -333,14 +333,14 @@ def groups(wave: Dict[str, Any], by: str) -> List[Dict[str, Any]]:
 def sources(wave: Dict[str, Any]) -> Dict[str, Any]:
     """The sites the buyers' answers cite (spec §4.6, §6.3): each counted once per answer, over the answers that
     cite any site, the most cited first, with its type, who controls it, who typed it, whether it lists the client
-    and how many tracked competitors are beside it; the sites by type, counted in sites; and the placement target
+    (and whether its cited pages were read at all: `checked`) and how many tracked competitors are beside it; the sites by type, counted in sites; and the placement target
     list, the only sites a "get listed" action may name (§7: `domains.placeable`)."""
     answers = [answer for answer in _discovery(wave) if answer["citations"]]
     typed = {domain["domain"]: domain for domain in wave["domains"]}
     cited: Counter = Counter(domain for answer in answers for domain in {citation["domain"] for citation in answer["citations"]})
     rows = []
     for domain, count in sorted(cited.items(), key=lambda item: (-item[1], item[0])):
-        site = typed.get(domain) or {"type": "unclassified", "control": "not_addressable", "route": None, "review": "seed", "listed": False, "rivals": []}
+        site = typed.get(domain) or {"type": "unclassified", "control": "not_addressable", "route": None, "review": "seed", "listed": False, "checked": False, "rivals": []}
         rows.append(
             {
                 "domain": domain,
@@ -349,6 +349,8 @@ def sources(wave: Dict[str, Any]) -> Dict[str, Any]:
                 "review": site["review"],
                 "route": site["route"],
                 "listed": bool(site["listed"]),
+                # Whether its cited pages were read: "not read" where it would say "not listed" (6 Dec 2026)
+                "checked": bool(site.get("checked", True)),
                 "rivals": len(site["rivals"]),
                 "cited": count,
                 "target": domains.placeable(site["type"], site["route"], bool(site["listed"]), site["rivals"]),
@@ -600,8 +602,19 @@ MATERIAL_POINTS = 10
 CHANGED_SITES = 8
 
 
-def _material(now: int, of_now: int, before: int, of_before: int) -> bool:
-    return abs(now - before) >= MATERIAL_ANSWERS and abs((share(now, of_now) or 0) - (share(before, of_before) or 0)) >= MATERIAL_POINTS
+def move(now: int, of_now: int, before: int, of_before: int) -> Tuple[Optional[int], bool]:
+    """A count's move from the check before: its share's, in whole points by the one rounding rule, signed (up is
+    more), and whether it is one to tell: MATERIAL_POINTS or more, and MATERIAL_ANSWERS or more on the smaller of the
+    two checks, so one answer either way is never a change. Checks of the same size keep the rule of 22 Nov 2026 (2
+    answers and 10 points). None and nothing to tell when a check has nothing to count over. 6 Dec 2026 (the audit): a
+    check of three runs a question against one of one gave 9 of 30 and 5 of 10, a count down and a share up 20
+    points, and the report showed a competitor falling, in green."""
+    if of_now <= 0 or of_before <= 0:
+        return None, False
+    points = (share(now, of_now) or 0) - (share(before, of_before) or 0)
+    # The move in answers on the smaller check, (now/of_now - before/of_before) * min, in whole numbers
+    answers = abs(now * of_before - before * of_now) * min(of_now, of_before)
+    return points, abs(points) >= MATERIAL_POINTS and answers >= MATERIAL_ANSWERS * of_now * of_before
 
 
 def _by_engine(answers: List[Dict[str, Any]]) -> Dict[str, int]:
@@ -613,8 +626,9 @@ def change(wave: Dict[str, Any], before: Optional[Dict[str, Any]]) -> Optional[D
     """This check against the check before it, counted only over the answers both share: the questions asked on the same
     assistant in both (spec §4.15's matched questions, §9.2). What each check asked (`now`, `before`), whether the two
     were asked alike (`same_way`: the slot log's settings), and on the shared answers the client's and every tracked
-    brand's count with whether its move is one to tell (`material`), and the sites whose citations moved that much, each
-    over the shared answers that cite a site. None for a first check. 6 Dec 2026 (the user's "Make it all true"): the
+    brand's count with its move in points (signed: `points`, the arrow's way) and whether it is one to tell
+    (`material`, `move`), and the sites whose citations moved that much, each over the shared answers that cite a site
+    (`compared` False when one check's cite none). None for a first check. 6 Dec 2026 (the user's "Make it all true"): the
     report compared the whole of a check on two assistants (15 answers) with the whole of one on four (40), and told
     "You rose to 4th place" and "visibility down 8 points" from it."""
     if before is None:
@@ -629,17 +643,20 @@ def change(wave: Dict[str, Any], before: Optional[Dict[str, Any]]) -> Optional[D
         if brand["id"] not in known_before:
             continue
         k_now, k_then = _named_in(now, brand["id"]), _named_in(then, brand["id"])
-        brands.append({"id": brand["id"], "name": brand["name"], "own": brand["own"], "now": k_now, "before": k_then, "material": bool(pairs) and _material(k_now, len(now), k_then, len(then))})
+        points, material = move(k_now, len(now), k_then, len(then))
+        brands.append({"id": brand["id"], "name": brand["name"], "own": brand["own"], "now": k_now, "before": k_then, "points": points, "material": material})
     cited_now = [answer for answer in now if answer["citations"]]
     cited_then = [answer for answer in then if answer["citations"]]
     counted_now = Counter(domain for answer in cited_now for domain in {citation["domain"] for citation in answer["citations"]})
     counted_then = Counter(domain for answer in cited_then for domain in {citation["domain"] for citation in answer["citations"]})
-    sites = [
-        {"domain": domain, "now": counted_now[domain], "before": counted_then[domain]}
-        for domain in sorted(set(counted_now) | set(counted_then))
-        if _material(counted_now[domain], len(cited_now), counted_then[domain], len(cited_then))
-    ]
-    sites.sort(key=lambda site: -abs((share(site["now"], len(cited_now)) or 0) - (share(site["before"], len(cited_then)) or 0)))
+    # A site's move needs answers citing sites in both checks: none before is no share to move from, and every site
+    # cited now would read as new (6 Dec 2026, the audit)
+    sites = []
+    for domain in sorted(set(counted_now) | set(counted_then)):
+        points, material = move(counted_now[domain], len(cited_now), counted_then[domain], len(cited_then))
+        if material:
+            sites.append({"domain": domain, "now": counted_now[domain], "before": counted_then[domain], "points": points})
+    sites.sort(key=lambda site: -abs(site["points"]))
     shared_engines = Counter(engine for _, engine in pairs)
     return {
         "before": {"id": before["wave"]["id"], "collected_at": before["wave"]["collected_at"], "answers": len(then_all), "engines": _by_engine(then_all)},
@@ -655,6 +672,6 @@ def change(wave: Dict[str, Any], before: Optional[Dict[str, Any]]) -> Optional[D
             "ids": [answer["id"] for answer in now],
         },
         "brands": brands,
-        "sites": {"cited": len(cited_now), "cited_before": len(cited_then), "rows": sites[:CHANGED_SITES]},
+        "sites": {"cited": len(cited_now), "cited_before": len(cited_then), "compared": bool(cited_now and cited_then), "rows": sites[:CHANGED_SITES]},
         "material": {"answers": MATERIAL_ANSWERS, "points": MATERIAL_POINTS},
     }
