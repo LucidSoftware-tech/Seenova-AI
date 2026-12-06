@@ -1,6 +1,6 @@
 import { CaretDownIcon as ChevronDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
-import { isEngineKey, TIME_ZONE } from "@/shared/constants";
+import { ENGINES, isEngineKey, TIME_ZONE } from "@/shared/constants";
 import { formatShortDate } from "@/shared/helpers/dates";
 import { seriesBrands } from "@/shared/helpers/scores";
 import { cn } from "@/shared/helpers/utils";
@@ -47,7 +47,14 @@ export function CompetitivePosition({ report, metrics, wave }: { report: Report;
   const compared = report.history.length > 1;
   const askedOtherWays = report.history.some((point, index) => index > 0 && Boolean(point.asked) && Boolean(report.history[index - 1].asked) && point.asked !== report.history[index - 1].asked);
   const askedList = report.history
-    .map((point) => `${formatShortDate(point.collectedAt, locale, timeZone)}: ${Object.entries(point.engines ?? {}).map(([engine, count]) => `${isEngineKey(engine) ? engineNames(engine) : engine} ${count}`).join(", ")}`)
+    .map(
+      (point) =>
+        `${formatShortDate(point.collectedAt, locale, timeZone)}: ${Object.entries(point.engines ?? {})
+          // In the order the report names the assistants everywhere
+          .sort(([a], [b]) => (ENGINE_KEYS.indexOf(a) + 1 || 99) - (ENGINE_KEYS.indexOf(b) + 1 || 99))
+          .map(([engine, count]) => `${isEngineKey(engine) ? engineNames(engine) : engine} ${count}`)
+          .join(", ")}`,
+    )
     .join("; ");
   const { providers } = wave.metrics;
   const answers = providers.answers;
@@ -143,6 +150,9 @@ export function CompetitivePosition({ report, metrics, wave }: { report: Report;
     </div>
   );
 }
+
+/** The assistants' keys in the report's order. */
+const ENGINE_KEYS: string[] = ENGINES.map((engine) => engine.key);
 
 /** The names past the list, folded on the screen with their counts; on paper the line that says how many. */
 function RestOfNames({ rest, answers }: { rest: WaveResponse["metrics"]["providers"]["rows"]; answers: number }) {
