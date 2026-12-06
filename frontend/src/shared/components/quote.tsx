@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
+import { IncludeQuotes } from "@/shared/components/include-quotes";
 import { cn } from "@/shared/helpers/utils";
 
 /**
@@ -7,9 +8,10 @@ import { cn } from "@/shared/helpers/utils";
  * the page's own sentences (6 Dec 2026, the user: "English, Russian, and Uzbek is mixed up in the report … make it
  * somehow separate from main language"): on a tinted ground with its language's tag, never inside a sentence of ours.
  *
- * In the report, a quote in another language than the reader's hides when the reader says so (`QuotesRoot`, its
- * `group/quotes`); elsewhere it always shows. Hidden, a line says a quote is there (`placeholder`), or nothing does: a
- * question's original, under its translation. `line`: one line under a heading, its tag before it.
+ * In the report, a quote in another language than the reader's is left out until the reader includes that text
+ * (`QuotesRoot`, its `group/quotes`; `quotes-choice`); elsewhere it always shows. Left out, a line says a quote is there
+ * with its own "Include" (`placeholder`), or nothing does: a question's original, under its translation. `line`: one line
+ * under a heading, its tag before it.
  */
 export function Quote({
   lang,
@@ -51,7 +53,15 @@ export function Quote({
         <span className="sr-only">{t("in", { language })}</span>
         <div className="min-w-0">{children}</div>
       </div>
-      {foreign && placeholder && <p className="hidden text-xs text-muted-foreground italic group-data-[quotes=hide]/quotes:block">{t("hidden", { language })}</p>}
+      {foreign && placeholder && (
+        <p className="hidden flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground italic group-data-[quotes=hide]/quotes:flex">
+          <span>{capitalized(t("hidden", { language }))}</span>
+          <IncludeQuotes />
+        </p>
+      )}
     </div>
   );
 }
+
+/** Uzbek's sentences start with the language's name, in lower case. */
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

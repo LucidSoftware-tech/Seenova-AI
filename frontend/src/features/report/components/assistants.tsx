@@ -183,6 +183,7 @@ function AssistantKnows({ views, report }: { views: BrandView[]; report: Report 
   const count = (known: BrandView["known"]) => views.filter((view) => view.known === known).length;
   // The worst case first: an answer that takes it for another business is the one to act on (as the wrong facts page)
   const known: BrandView["known"] = count("confuses") > 0 ? "confuses" : count("knows") > 0 ? "knows" : "unknown";
+  const cases = (["confuses", "unknown", "knows"] as const).filter((each) => count(each) > 0);
   const statements = byTopic(statementsOf(views, locale)).flatMap((group) => group.statements);
   const toAct = ACT_ORDER.flatMap((check) => statements.filter((statement) => statement.check === check));
   const matching = statements.filter((statement) => statement.check === "confirmed");
@@ -197,7 +198,20 @@ function AssistantKnows({ views, report }: { views: BrandView[]; report: Report 
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 print:break-after-avoid">
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span className="text-[0.9375rem] font-semibold">{name}</span>
-          <span className={cn("text-sm font-semibold", KNOWN_TONE[known])}>{t(`status.${known}`, { count: count(known), total: views.length })}</span>
+          {cases.length > 1 ? (
+            // Its answers differ: every case counted, the worst first (6 Dec 2026: the worst alone hid the rest)
+            <span className="text-sm">
+              <span className="text-muted-foreground">{t("statusOf", { total: views.length })} </span>
+              {cases.map((each, index) => (
+                <span key={each} className={cn("font-semibold", KNOWN_TONE[each])}>
+                  {index > 0 && <span className="font-normal text-muted-foreground"> · </span>}
+                  {t(`statusPart.${each}`, { count: count(each) })}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className={cn("text-sm font-semibold", KNOWN_TONE[known])}>{t(`status.${known}`, { count: count(known), total: views.length })}</span>
+          )}
         </p>
         {statements.length > 0 && <CheckCounts statements={statements} />}
       </div>
