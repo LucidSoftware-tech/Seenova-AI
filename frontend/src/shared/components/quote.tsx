@@ -2,7 +2,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/shared/helpers/utils";
 
 /**
- * Words quoted as they were written: an assistant's answer, a page's text, a question as it was asked. Set apart from
+ * Words quoted as they were written: an assistant's answer, a page's text, a question as it was asked; and the copy we
+ * suggest for the client's own page, in its site's language (`className` dashed). Set apart from
  * the page's own sentences (6 Dec 2026, the user: "English, Russian, and Uzbek is mixed up in the report … make it
  * somehow separate from main language"): on a tinted ground with its language's tag, never inside a sentence of ours.
  *

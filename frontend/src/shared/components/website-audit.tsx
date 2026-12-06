@@ -199,7 +199,9 @@ function FixText({ fix, page }: { fix: string; page: string | null }) {
       <p className="text-xs font-semibold text-foreground">
         {t("toAdd")} {page ? t("onPage", { page: pathOf(page) || "/" }) : t("newPage")}
       </p>
-      <p className="rounded-md bg-card px-3 py-2 text-pretty text-foreground ring-1 ring-foreground/10">{fix}</p>
+      <Quote lang={languageOf(fix)} className="border border-dashed border-foreground/25 bg-card text-foreground">
+        {fix}
+      </Quote>
       {fix.includes("[") && <p className="text-xs text-muted-foreground">{t("blanks")}</p>}
     </div>
   );

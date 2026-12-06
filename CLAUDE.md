@@ -86,9 +86,9 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `report-languages`, not committed:** the report in its reader's language with the
-quotes set apart and a switch for them, section 4 a block per assistant, one section for every question and its answers
-("Done", 6 Dec).
+**The latest work (6 Dec), on the branch `report-languages`, merged, pushed and deployed, every project translated:** the report
+in its reader's language with the quotes set apart and a switch for them, section 4 a block per assistant, one section for
+every question and its answers ("Done", 6 Dec).
 
 **The work before it (6 Dec), on the branch `report-full-screen`, merged and pushed:** a report's page in the app keeps its top
 in place and scrolls only the report, with a full-screen view ("Done", 6 Dec).
@@ -331,7 +331,8 @@ that is committed.
 ## Done (newest first; the latest of 6 December 2026)
 
 - **Built, waiting for the user's look: the report's languages, its section on each assistant and one section for the
-  questions (6 Dec), on the branch `report-languages`, not committed.** The user: "the section each question gemini knows
+  questions (6 Dec), on the branch `report-languages`; merged, pushed and deployed the same day, every project
+  translated (the user: "Deploy and translate").** The user: "the section each question gemini knows
   you, and after gemini and AI overview again gemini knows you repeated, I need to make it under section gemini info
   about you or more professional way … and all questions and answers under one"; "I dont like the English, Russian, and
   Uzbek is mixed up in the report … either ask to include or not if yes just make it somehow separate from main
@@ -344,7 +345,7 @@ that is committed.
   Amazon's translate-all); brand perception reports give each assistant one block (Semrush's Perception). Asked, the
   user chose "One block per assistant", "One section, a card each" and "Switch + set apart". Built: (1) the questions,
   brand questions and topics translated once a project into the three languages (`app/translate.py`,
-  `projects.translations`, the first step after every check, `python -m app.admin translate <project | all>`, under a
+  `projects.translations`, the first step after every check, `python -m app.admin translate <project | all>`, about a
   cent a project; a translation whose numbers differ from its original's dropped) and served with the report
   (`Report.translations`); (2) every quote (answers, pages, a question's original) in a tinted block with its language's
   tag (`Quote`), never inside a sentence of ours, and "Quotes in Russian and Uzbek: Show / Hide" over the paper
@@ -359,7 +360,14 @@ that is committed.
   at 390px with nothing wider than the screen. Not looked at with real data: section 4's blocks and the translations
   (after a deploy and `translate all`). The page tests weren't run (the user's dev server holds the frontend's folder);
   the one that read the evidence section reads section 10. No new variable; a new column `projects.translations`,
-  added at start.
+  added at start. Deployed (the server's previous `app/` kept as `app.bak-before-report-languages`; nothing was running;
+  `/health` answers, the column made at start) and `translate all` run: the seven projects' questions and topics in the
+  three languages, $0.0722 (one call timed out on the test clinic and was asked again). On the live report of the user's
+  platform in English: four blocks in section 4 ("Knows you · 6 of 6 answers" each), the six brand questions in English
+  with their originals, section 10's ten cards in English, the topics' names in English ("Write a page about “best
+  platform”"); of the text shown, 23% Russian or Uzbek with the quotes shown and 13% hidden, most of the rest the copy
+  suggested for the client's pages, in its site's language, which then hid with the quotes too ("Text in Russian and
+  Uzbek: Show / Hide", pushed the same day).
 
 - **Built, waiting for the user's look: a report's page with its top in place and a full-screen view (6 Dec), on the
   branch `report-full-screen`; merged and pushed the same day, when the user chose "Commit and push" (frontend only, so
