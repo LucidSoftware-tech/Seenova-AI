@@ -31,7 +31,11 @@ export function HeadlineSummary({ metrics, findings, className }: { metrics: Wav
 
   // Each counted area against the strongest competitor on the same count (the data object's `rivals_top`)
   const compared: Partial<Record<ReportArea, { versus: Versus; rival: string; count: string }>> = {
-    visibility: { versus: versusOf(seen.named, top.named.value), rival: rivalNames(top.named.ids), count: words.fraction(top.named.value, seen.answers) },
+    // The same count as the headline: against the same rival, a business not tracked when one is named more
+    visibility:
+      ahead.length > 0
+        ? { versus: versusOf(seen.named, ahead[0].answers), rival: `${words.names(topAhead.map((row) => row.name))} (${t("notTracked")})`, count: words.fraction(ahead[0].answers, seen.answers) }
+        : { versus: versusOf(seen.named, top.named.value), rival: rivalNames(top.named.ids), count: words.fraction(top.named.value, seen.answers) },
     competition: { versus: versusOf(seen.named, top.named.value), rival: rivalNames(top.named.ids), count: words.fraction(top.named.value, seen.answers) },
     coverage: { versus: versusOf(seen.prompts_named, top.prompts_named.value), rival: rivalNames(top.prompts_named.ids), count: words.fraction(top.prompts_named.value, seen.prompts) },
     ...(seen.cited_answers > 0 ? { sources: { versus: versusOf(seen.client_cited, top.cited.value), rival: rivalNames(top.cited.ids), count: words.fraction(top.cited.value, seen.cited_answers) } } : {}),
