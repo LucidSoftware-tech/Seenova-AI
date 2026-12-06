@@ -173,7 +173,8 @@
       "insteadCount": "{total} tadan {count}",
       "why": "Nega: boy berilgan {lost} ta savoldan {compared} tasida AI havola qilgan sahifalarda sizda yoʻq {facts} ta fakt bor.",
       "whySection": "{section}-boʻlimga qarang.",
-      "decide": "Shu haftaning qarori: ulardan qaysi birini boshlash va jamoangizda har birini kim bajarishi."
+      "decide": "Shu haftaning qarori: ulardan qaysi birini boshlash va jamoangizda har birini kim bajarishi.",
+      "worthTracking": "«Kuzatilmaydi» — nomlar AI yozganidek, tekshirilmagan. Siz bilan raqobatlashadiganlarini har bir tekshiruvda kuzatish uchun «Raqobatchilar» boʻlimida qoʻshing."
     },
     "scorecard": {
       "lead": "Shu tekshiruv raqamlari, har biri nimadan hisoblangani bilan: sizniki va eng kuchli raqobatchiniki yonma-yon. Teng brendlar birga koʻrsatiladi.",
@@ -610,7 +611,10 @@
       "smallSample": "Kichik namuna",
       "smallSampleNote": "{minimum} tadan kam javobda bitta javob ham hisobni sezilarli oʻzgartiradi.",
       "byArea": "Yoʻnalishlar boʻyicha",
-      "verdict": "{brand} xaridorlarga berilgan {answers} ta javobdan {named} tasida tilga olindi."
+      "verdict": "{brand} xaridorlarga berilgan {answers} ta javobdan {named} tasida tilga olindi.",
+      "notTracked": "kuzatilmaydi",
+      "rankTracked": "kuzatilayotganlar orasida {rank}",
+      "untrackedLead": "AI eng koʻp tilga olayotganlar siz kuzatayotganlar emas: {answers} ta javobdan {names}. Kuzatilayotgan raqobatchilaringiz {tracked, plural, =0 {birorta javobda tilga olinmagan} other {koʻpi bilan # ta javobda tilga olingan}}."
     },
     "counts": {
       "na": "Oʻlchanmaydi",

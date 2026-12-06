@@ -84,7 +84,7 @@ export function ReportBody({
         wave={wave}
         findings={{
           visibility: findings.visibility.finding,
-          competition: findings.competition.finding,
+          competition: [findings.competition.finding, findings.competition.detail].filter(Boolean).join(" "),
           coverage: findings.coverage.finding,
           sources: findings.sources.finding,
           accuracy: findings.accuracy.finding,

@@ -3,6 +3,7 @@ import { REPORT_AREAS } from "@/shared/helpers/areas";
 import { cn } from "@/shared/helpers/utils";
 import type { ReportArea, WaveMetrics } from "@/shared/types/api";
 import { useCountWords } from "@/shared/hooks/use-count-words";
+import { untrackedAhead } from "../helpers/untracked";
 import { TONE_TEXT, VERSUS_TEXT, VersusTag, versusOf, yourCountClass, type Versus } from "./versus";
 
 /**
@@ -11,7 +12,10 @@ import { TONE_TEXT, VERSUS_TEXT, VersusTag, versusOf, yourCountClass, type Versu
  * all of them, large, with the "small sample" badge under 20 answers; beside it the five areas, each with its
  * own count and the sentence behind it. The same in the report's summary and at the top of Hisobotlar. Since 2 Dec 2026
  * (the user: "numbers are not colored and not visible") the client's counts are in its color and each area says, in
- * green or red, how it compares with the strongest competitor on the same count: a comparison, never a grade.
+ * green or red, how it compares with the strongest competitor on the same count: a comparison, never a grade. Since
+ * 6 Dec 2026 (the user: "Summary: the real story"), when AI names a business it doesn't track more often than every
+ * tracked one, the headline compares the client with that business, said not to be tracked, and its place among the
+ * brands reads "among tracked".
  */
 export function HeadlineSummary({ metrics, findings, className }: { metrics: WaveMetrics; findings: Record<ReportArea, string>; className?: string }) {
   const t = useTranslations("Report.headline");
@@ -21,6 +25,9 @@ export function HeadlineSummary({ metrics, findings, className }: { metrics: Wav
   const client = metrics.brands.rows.find((row) => row.own);
   const { rows, rivals_top: top } = metrics.brands;
   const rivalNames = (ids: string[]) => words.names(ids.flatMap((id) => rows.filter((row) => row.id === id).map((row) => row.name)));
+  // A business not tracked named more often than every tracked one: the headline's real rival (spec rule 7, unverified)
+  const ahead = untrackedAhead(metrics);
+  const topAhead = ahead.filter((row) => row.answers === ahead[0]?.answers);
 
   // Each counted area against the strongest competitor on the same count (the data object's `rivals_top`)
   const compared: Partial<Record<ReportArea, { versus: Versus; rival: string; count: string }>> = {
@@ -29,7 +36,8 @@ export function HeadlineSummary({ metrics, findings, className }: { metrics: Wav
     coverage: { versus: versusOf(seen.prompts_named, top.prompts_named.value), rival: rivalNames(top.prompts_named.ids), count: words.fraction(top.prompts_named.value, seen.prompts) },
     ...(seen.cited_answers > 0 ? { sources: { versus: versusOf(seen.client_cited, top.cited.value), rival: rivalNames(top.cited.ids), count: words.fraction(top.cited.value, seen.cited_answers) } } : {}),
   };
-  const headline = versusOf(seen.named, top.named.value);
+  // The count's color follows the same comparison as its tag
+  const headline = ahead.length > 0 ? versusOf(seen.named, ahead[0].answers) : versusOf(seen.named, top.named.value);
   const valueClass = (area: ReportArea) => {
     if (area === "accuracy") return client?.tone.summary ? TONE_TEXT[client.tone.summary] : "text-muted-foreground";
     const against = compared[area];
@@ -39,7 +47,7 @@ export function HeadlineSummary({ metrics, findings, className }: { metrics: Wav
   // Each area's own count, in the words its sentence uses
   const value: Record<ReportArea, string> = {
     visibility: words.fraction(seen.named, seen.answers),
-    competition: client ? words.rank(client) : words.na,
+    competition: client ? (ahead.length > 0 ? t("rankTracked", { rank: words.rank(client) }) : words.rank(client)) : words.na,
     coverage: words.fraction(seen.prompts_named, seen.prompts),
     sources: seen.cited_answers > 0 ? words.fraction(seen.client_cited, seen.cited_answers) : words.na,
     accuracy: client ? words.tone(client) : words.na,
@@ -55,7 +63,11 @@ export function HeadlineSummary({ metrics, findings, className }: { metrics: Wav
             <span data-metric="headline">{words.fraction(seen.named, seen.answers)}</span>
           </p>
           <p className="text-sm text-pretty text-muted-foreground">{t("of", { answers: seen.answers })}</p>
-          <VersusTag versus={headline} rival={rivalNames(top.named.ids)} count={words.fraction(top.named.value, seen.answers)} />
+          {ahead.length > 0 ? (
+            <VersusTag versus={versusOf(seen.named, ahead[0].answers)} rival={`${words.names(topAhead.map((row) => row.name))} (${t("notTracked")})`} count={words.fraction(ahead[0].answers, seen.answers)} />
+          ) : (
+            <VersusTag versus={headline} rival={rivalNames(top.named.ids)} count={words.fraction(top.named.value, seen.answers)} />
+          )}
           {seen.small_sample && (
             <p className="mt-1 flex flex-col gap-1">
               <span className="w-fit rounded-[3px] bg-progress/10 px-2 py-0.5 text-xs font-semibold ring-1 ring-progress/40">{t("smallSample")}</span>

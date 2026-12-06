@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
+import { useCountWords } from "@/shared/hooks/use-count-words";
 import { ActionTitle } from "@/shared/components/actions/action-title";
 import { ImpactBadge } from "@/shared/components/actions/impact-badge";
 import type { Action, Report, ReportArea, WaveResponse } from "@/shared/types/api";
@@ -8,6 +9,7 @@ import { weekEvents } from "../helpers/weeks";
 import { HeadlineSummary } from "./headline-summary";
 import { BlockTitle, Share, Verdict } from "./report-parts";
 import { researchShown } from "@/shared/components/research";
+import { mostTrackedRival, untrackedAhead } from "../helpers/untracked";
 import { ShelfStatus } from "./shelf-status";
 import { TopFinding } from "./top-finding";
 import { WeekEventLine } from "./week-event";
@@ -51,6 +53,9 @@ export function ExecutiveSummary({
   // Who AI named in the client's place, the most named first: tracked or not (spec rule 7)
   const { providers } = metrics;
   const instead = providers.rows.filter((row) => !row.own && row.answers > 0).slice(0, INSTEAD);
+  // The real story when AI names businesses the client doesn't track more often than every tracked one (6 Dec 2026)
+  const ahead = untrackedAhead(metrics);
+  const words = useCountWords();
   // Why, from the research: the lost questions compared, and the facts the rivals' pages state that the client's don't
   const researched = researchShown(report);
   const comparedFindings = researched?.filter((finding) => finding.status === "compared") ?? [];
@@ -68,7 +73,10 @@ export function ExecutiveSummary({
       <HeadlineSummary metrics={metrics} findings={findings} />
 
       <Verdict>
-        {t("headline.verdict", { brand: report.project.brand.name, named: seen.named, answers: seen.answers })} {findings.competition}
+        {t("headline.verdict", { brand: report.project.brand.name, named: seen.named, answers: seen.answers })}{" "}
+        {ahead.length > 0
+          ? t("headline.untrackedLead", { names: words.names(ahead.map((row) => `${row.name} (${row.answers})`)), answers: providers.answers, tracked: mostTrackedRival(metrics) })
+          : findings.competition}
       </Verdict>
 
       {/* The decision page (spec §4.1; 23 Nov 2026, the user's "Build research + decision page"): who holds each
@@ -86,9 +94,12 @@ export function ExecutiveSummary({
                 <li key={row.key} className="flex items-baseline gap-1.5">
                   <span className="font-medium">{row.name}</span>
                   <Share k={row.answers} n={providers.answers} text={t("summary.insteadCount", { count: row.answers, total: providers.answers })} className="font-semibold text-worse" />
+                  {!row.tracked && <span className="text-xs text-muted-foreground">{t("headline.notTracked")}</span>}
                 </li>
               ))}
             </ul>
+            {/* The names to follow: as the AI wrote them, not verified (spec rule 7); the owner tracks them in Competitors */}
+            {instead.some((row) => !row.tracked) && <p className="text-xs text-pretty text-muted-foreground">{t("summary.worthTracking")}</p>}
             {why && (
               <p className="text-sm text-pretty">
                 {t("summary.why", { compared: why.compared, lost: why.lost, facts: why.facts })}{" "}

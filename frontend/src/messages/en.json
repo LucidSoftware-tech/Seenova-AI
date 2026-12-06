@@ -173,7 +173,8 @@
       "insteadCount": "{count} of {total}",
       "why": "Why: in {compared} of the {lost} questions you lost, the pages AI cited for them state {facts, plural, one {# fact} other {# facts}} yours don't.",
       "whySection": "See section {section}.",
-      "decide": "Decision for this week: which of these to start, and who on your team does each."
+      "decide": "Decision for this week: which of these to start, and who on your team does each.",
+      "worthTracking": "“Not tracked”: names as the AI wrote them, not verified. Add the ones that compete with you in Competitors to follow them in every check."
     },
     "scorecard": {
       "lead": "This check’s numbers, each with what it is counted over: yours beside the strongest competitor’s. Brands that tie are named together.",
@@ -610,7 +611,10 @@
       "smallSample": "Small sample",
       "smallSampleNote": "Under {minimum} answers, one answer moves the count a lot.",
       "byArea": "By area",
-      "verdict": "{brand} appeared in {named} of {answers} buyer answers."
+      "verdict": "{brand} appeared in {named} of {answers} buyer answers.",
+      "notTracked": "not tracked",
+      "rankTracked": "{rank} among tracked",
+      "untrackedLead": "The businesses AI names most are not the ones you track: {names} of {answers} answers. Your tracked competitors {tracked, plural, =0 {appear in none of them} one {appear in at most # answer} other {appear in at most # answers}}."
     },
     "counts": {
       "na": "N/A",
