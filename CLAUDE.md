@@ -86,7 +86,7 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `resume-reruns-timer`, not committed:** the audit's review of the resume and its
+**The latest work (6 Dec), on the branch `resume-reruns-timer`, merged, pushed and deployed; its bar not looked at live:** the audit's review of the resume and its
 document on the next check's timer and reruns (`docs/`), checked against the code: a rerun given to `--resume` no longer
 becomes a full check, two resumes of one check no longer both send its report, a rerun left by a restart no longer
 blocks the next; Pro has 3 reruns a week; the bar's timer says what the server says the check is doing, on a phone too
@@ -376,7 +376,8 @@ that is committed.
 ## Done (newest first; the latest of 6 December 2026)
 
 - **Built, waiting for the user's look: the resume kept to weekly checks and to one process, Pro's 3 reruns a week, and the
-  bar's timer from the server (6 Dec), on the branch `resume-reruns-timer`, not committed.** The user: "check updated
+  bar's timer from the server (6 Dec), on the branch `resume-reruns-timer`; merged, pushed and deployed the same day (the
+  user chose "Commit, push, deploy").** The user: "check updated
   report". The audit (`docs/`) had a new section on `03ee864` and a new document, "When is my next Seenova check?" Checked
   against the code, with tests that failed first: (1) holds: a failed rerun's id given to `--resume` was taken for a weekly
   check, ended `done` (so a full check in the project's history, its ten questions or fewer), its report issued and emailed;
@@ -415,7 +416,13 @@ that is committed.
   one new column. No paid Pro project is on the server, so nobody's reruns change; no other page or plan text speaks of
   reruns. Not done from the document: a request id on a start (a second press giving back the same rerun), a history of
   uses with the rule's version, a block of its own on the Overview (the bar shows both on every page), and "delayed" for a
-  check the timer never started (after 6 hours the countdown goes on to the next).
+  check the timer never started (after 6 hours the countdown goes on to the next). Deployed (the server's previous `app/`
+  kept as `app.bak-before-resume-reruns`; nothing was running; `runs.moved_at` made at start; Vercel's build passed in 40
+  s). On the server, every project's new rerun answer read there: the user's platform (a team account) one rerun a day as
+  before, the trial projects "plan", no schedule (no project is paid); through the site the login pages answer in the
+  three languages, `/health` answers and the rerun's route asks for a login. Not looked at live: the bar inside the
+  workspace, which needs a login; writing a short session for the team's test account into the live database was refused
+  by the permission check, so it waits for the user's look.
 
 - **Built, waiting for the user's look: one rule for comparing two checks, and a check that broke off resumed (6 Dec), on
   the branch `comparison-recovery`; merged, pushed and deployed the same day (the user chose "Commit, push, deploy").** The user pasted the audit's ordered backlog (`docs/`, updated by its
