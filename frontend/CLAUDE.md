@@ -1111,7 +1111,14 @@ It runs in four parts, every section numbered (`REPORT_PARTS`, `REPORT_SECTIONS`
   statements folded behind one line (on the screen only), and the section opens on every assistant's counts
   (`CheckCounts`). Section 8's research leaves out the questions section 6 researches already and names them by their
   numbers there (`Research`'s `skip`; a report where section 6 has none, as a business named somewhere in every
-  question's answers, keeps them all). Section 10,
+  question's answers, keeps them all).
+- **The summary's real story (6 Dec 2026, the user: "Summary: the real story").** When AI names businesses the client
+  doesn't track more often than every tracked brand (`helpers/untracked.ts`, `untrackedAhead`, from the data object's
+  `providers`), the headline's tag compares the client with the most named of them, "(not tracked)"; the competition
+  area reads "4th among tracked" with the sentence on who is named more often (`competitionAhead`, in the summary and
+  Hisobotlar too); the conclusion says the businesses AI names most are not the ones tracked, with their counts and the
+  tracked competitors' best; "Named by AI in your place" marks each name not tracked and says to add the ones that
+  compete in Competitors (names as the AI wrote them, unverified: spec rule 7). Otherwise the summary reads as before. Section 10,
   "Questions and answers" (`questions.tsx`, `question-list.tsx`), replaces "All questions and answers" and "Evidence":
   a card a question (the count naming the client, the question, its topic and language and answers' numbers, a ✓ / ✗ /
   — per assistant, who was named), its answers one tab per assistant (`AnswerCard`), a link to an answer opening its

@@ -30,7 +30,7 @@ export function LatestReport({ report, wave, href, share }: { report: Report; wa
   const names = scope.engines.map(({ engine }) => (isEngineKey(engine) ? engines(engine) : engine)).join(", ");
   const sentences = {
     visibility: findings.visibility.finding,
-    competition: findings.competition.finding,
+    competition: [findings.competition.finding, findings.competition.detail].filter(Boolean).join(" "),
     coverage: findings.coverage.finding,
     sources: findings.sources.finding,
     accuracy: findings.accuracy.finding,
