@@ -20,7 +20,7 @@ One business can do all of this by itself, on real data, and pay for it:
 The MVP is finished when a first client goes through steps 1–7 without us touching the database by hand.
 
 **Not in the MVP** (each exists as a design, or is planned for after it): the Telegram bot, Yandex, Google login,
-team members, automatic billing (built through Stripe on 22 Nov 2026, off until its key is set), the Seenova AI assistant, Discovery and keyword import, the agency's own
+team members, automatic billing (built through Stripe on 22 Nov 2026, live since 7 Dec 2026), the Seenova AI assistant, Discovery and keyword import, the agency's own
 branding, a full site audit.
 
 ## Where it stands (26 Nov 2026)
@@ -32,7 +32,7 @@ branding, a full site audit.
 | First check | **Real** on ChatGPT and Gemini together since 16 Nov, as "confirm, then check" (the website read, the owner confirms the business, competitors and questions, then the check): $0.84 and about five minutes on the user's own site. It also finds competitors by a web search, asks the brand questions, writes a conclusion and shows results while it runs |
 | Projects and the dashboard | **Built, deployed, waiting for the user's look**: a first check saved as a real project, every page reading and writing it |
 | Checks by plan | **Ran live twice**: 16 Nov (Standard, the user's own site: 20 answers of 20, $1.63, about seven minutes) and 22 Nov (a First Audit of 3 runs on ChatGPT alone: 30 answers of 30, $1.42). The server's timer checks paid projects on their days; none is paid since 22 Nov, when the user's own site went back to a trial |
-| Payment | **Built, waiting for its key**: Standard and Pro through Stripe's checkout and billing page (22 Nov); until `STRIPE_SECRET_KEY` is on the server, a plan is switched on by hand |
+| Payment | **Live since 7 Dec 2026, waiting for the first real payment**: Standard and Pro through Stripe's checkout and billing page (built 22 Nov), its live key on the server; Enterprise still switched on by hand |
 | Free checks | One an account, 10 a day for everyone (`FREE_CHECKS_A_DAY`, 25 Nov); past that a check waits in the queue, which the server asks every 15 minutes, and the team can approve one on the admin page (25 Nov) |
 | The report by link, as a PDF and by email | **Built, waiting for the user's look**. The PDF download (18 Nov) works on this computer; on the live site it waits for Chromium on the server (the site is public at www.seenovai.com since 23 Nov, and `FRONTEND_ORIGIN` is that address). No report email has reached a real inbox yet |
 | Fixes and wrong facts | **Built, waiting for the user's look**. Wrong facts come from the brand answers against the website (16 Nov, no model); a page's brief ran in the live check of 16 Nov; the check against the owner's own facts (Pro) has never run |
@@ -49,8 +49,8 @@ branding, a full site audit.
 | Pro (`business`) | $79.99 (was $89.99) | twice a week, Mondays and Thursdays | 50 | wrong facts included; about $35 a month (the estimate of 15 Nov, not measured); since 30 Nov one rerun a day of up to 10 questions (about $1.30 each, at most about $40 a month), since 6 Dec three a week (Monday 00:00 in Tashkent to Monday; at most about $17 a month) |
 | Enterprise (`agency`) | Custom | twice a week | 300, several projects | "contact us" |
 
-After the free check nothing more is checked until a plan is paid: through Stripe once its key is set, and until
-then, and for Enterprise, we switch plans on by hand (`python -m app.admin`). The user proposed Pro "every 2 or 3 days"; it was built as twice a week with 50
+After the free check nothing more is checked until a plan is paid: through Stripe (live since 7 Dec 2026), and
+for Enterprise we switch plans on by hand (`python -m app.admin`). The user proposed Pro "every 2 or 3 days"; it was built as twice a week with 50
 questions because every other day with 75 would cost $55–80 of the $89.99. The user confirmed that
 correction on 15 Nov ("yes agree with your questions count"). Managed GEO stays on the pages, priced by agreement.
 On 22 Nov 2026 the user set the prices to $34.99, $79.99 and "Custom" (Enterprise; Managed GEO reads "Custom" too);
@@ -131,7 +131,7 @@ The "what to do" half: the part that keeps a small business paying.
 
 - Prices and plans final, shown on the landing page; the plan's limits enforced.
 - Payment by hand at first: the client asks for a plan, we invoice, we switch the plan on. Stripe's checkout and billing
-  page are built (22 Nov 2026) and wait for `STRIPE_SECRET_KEY` on the server.
+  page are built (22 Nov 2026) and live since 7 Dec 2026 (its key on the server); no real payment yet.
 - The landing page's claims match the product (the Telegram report, "no sign-up needed"): settled by the landing page's
   rebuild of 16 Nov (Telegram "soon", the free check "sign in with your email"), waiting for the user's look.
 - The product's own domain (seenovai.com, the site on it since 23 Nov; the emails not yet); privacy policy and terms

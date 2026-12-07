@@ -54,11 +54,11 @@ something on the website.
 - **Plans (the user's decision, 15 Nov, in dollars; the soʻm plans of October are gone; the prices of 22 Nov):**
   the first check free, once an account · Standard $34.99 a month (weekly, 25 questions; was $39.99) · Pro $79.99
   (twice a week, 50 questions, wrong facts against the owner's facts; was $89.99) · Enterprise "Custom" (several
-  projects) · Managed GEO "Custom". A year costs 10 months. Standard and Pro are paid through Stripe once its key is
-  set (`backend/app/billing.py`); until then, and for Enterprise, a plan is switched on by hand (`python -m app.admin
+  projects) · Managed GEO "Custom". A year costs 10 months. Standard and Pro are paid through Stripe, live since 7 Dec
+  2026 (`backend/app/billing.py`); Enterprise, and a customer who can't pay by card, is switched on by hand (`python -m app.admin
   plan`). The table is in `PLAN.md`.
 
-## Where the project stands (5 December 2026)
+## Where the project stands (7 December 2026)
 
 Read this section first in a new session: it says what exists, how to run it, and where to go on. The entries
 under "Done" hold the detail, newest first.
@@ -86,7 +86,10 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (6 Dec), on the branch `resume-reruns-timer`, merged, pushed and deployed; its bar not looked at live:** the audit's review of the resume and its
+**The latest work (7 Dec), on the server, no code change: Stripe live** ("Done", 7 Dec): Standard and Pro can be paid
+through Stripe's checkout; no real payment has gone through yet.
+
+**The work before it (6 Dec), on the branch `resume-reruns-timer`, merged, pushed and deployed; its bar not looked at live:** the audit's review of the resume and its
 document on the next check's timer and reruns (`docs/`), checked against the code: a rerun given to `--resume` no longer
 becomes a full check, two resumes of one check no longer both send its report, a rerun left by a restart no longer
 blocks the next; Pro has 3 reruns a week; the bar's timer says what the server says the check is doing, on a phone too
@@ -204,8 +207,8 @@ Nov's first part, Harakatlar, Notoʻgʻri faktlar and Savollar made simple, the 
   gemini"; about $1.40). Pro and Enterprise may rerun up to 10 questions once a day (30 Nov, the user's choice of three;
   a full Pro check is about $6-7, so a daily full rerun would cost about $200 a month); since 6 Dec Pro three times a
   week, from Monday 00:00 in Tashkent, usable on one day (the user's "3 a week"), Enterprise still once a day.
-- The prices of 22 Nov ("What the project is", and `PLAN.md`); Standard and Pro are paid through Stripe once its key
-  is set, and until then, and for Enterprise, a plan is switched on by hand.
+- The prices of 22 Nov ("What the project is", and `PLAN.md`); Standard and Pro are paid through Stripe (live since 7
+  Dec 2026), and for Enterprise a plan is switched on by hand.
 - The pilot report "is good for now"; its polishing and sending come after the platform's flow is set up.
 - The look is "navy and paper" with our own key icons and Phosphor for the rest; the Uzbek metric names are
   Tilga olinish, Oʻrni, Baho; the name is Seenova AI and the mark two rounds (`frontend/CLAUDE.md`, "Our look").
@@ -241,6 +244,12 @@ waits for their look. The open work, in the order the user picks (ask as a short
    are built: 22–24 Nov).
 
 **Waiting on the user (ask once, don't block on it):**
+
+- (7 Dec) Stripe: the first real payment, to see the plan switch on by itself (the plan page's "Choose" → Stripe's
+  checkout → back to the plan page; the webhook sets the plan within a minute); the live key rotated, as it passed through
+  the chat (Stripe: the key's ⋯ → Rotate key, the new value into `backend/.env.server`, then the server's line replaced);
+  whether the Stripe account's public business name and logo, shown on the checkout and the card statement, should be
+  Seenova's (the account is the user's older one, used by another product).
 
 - (5 Dec) The new Vercel project `seenova-ai` serves www.seenovai.com with its three variables (Production) since
   5 Dec. Not checked: Web Analytics switched on in it. The old project, stopped by Vercel on 4 Dec, can be removed when
@@ -373,7 +382,22 @@ that is committed.
    time: a branch for the work, a commit, a merge into `main`, and a push of both. Before any commit, check
    that no key and no client's name is in it.
 
-## Done (newest first; the latest of 6 December 2026)
+## Done (newest first; the latest of 7 December 2026)
+
+- **Done on the server, waiting for the first real payment: Stripe live (7 Dec), no code change.** The user: "users cannot
+  pay into subscription need to switch on the stripe". The code of 22 Nov had never had its key: the plan page's "Choose"
+  asked for a plan by hand. Asked, the user first chose test mode first, then "no test": live at once, with a new
+  restricted key ("Full access except sensitive operations": no payouts or transfers; named Seenova AI; the account's two
+  older live keys belong to another product of the user's and Stripe never shows them again). The key came through the
+  chat, then into `backend/.env.server` and the server's `.env` (the one before kept as `.env.bak-before-stripe-live`).
+  `python -m app.billing setup` in live mode: the user's two monthly prices of 22 Nov tagged as Standard and Pro (their ids,
+  read off a screenshot then, had a small `l` where Stripe has a capital `I`; the setup refused them and listed the real
+  one), the yearly prices made ($349.90, $799.90), the billing page's settings, the webhook with its six events (its
+  secret written into the server's `.env` by the command). Nothing was running; the backend restarted. Checked: the four
+  prices found by their lookup keys with their amounts, the webhook enabled, the billing page's settings there; from
+  outside, `/health` answers and the webhook refuses a fake event as `bad_signature` (it answered 503 without the key). Not
+  done: a real payment (the user's to make, on their own project), the key's rotation, the account's public name. No
+  new variable; `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` set on the server (`ENVIRONMENT.md`).
 
 - **Built, waiting for the user's look: the resume kept to weekly checks and to one process, Pro's 3 reruns a week, and the
   bar's timer from the server (6 Dec), on the branch `resume-reruns-timer`; merged, pushed and deployed the same day (the
@@ -2618,8 +2642,8 @@ that is committed.
 
 3. **Parts that are design only:** the Seenova AI side panel answers every question with a demo reply; Yandex
    and Google's AI answers are marked "tez orada" (Gemini is real since 15 Nov). There is no Telegram bot: the
-   backend answers 501 to connecting one, and only the mocks tie a chat at once. No payment yet: Stripe's
-   checkout is built (22 Nov) and waits for its key, so a plan is switched on by hand (`python -m app.admin plan`),
+   backend answers 501 to connecting one, and only the mocks tie a chat at once. Stripe's checkout is live since 7 Dec
+   (no real payment yet); Enterprise is switched on by hand (`python -m app.admin plan`),
    and a new project is a trial with Standard's limits. The backend
    doesn't serve suggested questions, Discovery, keywords or members yet (empty answers). On sample data only:
    a past week's report shows the latest answers (the mocks keep one run), and every mock project is on Biznes.
