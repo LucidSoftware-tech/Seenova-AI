@@ -638,7 +638,14 @@ address) and Stripe's billing page (`POST /projects/{id}/billing-portal`: change
 end, invoices). Stripe's webhook (`POST /stripe/webhook`, its signature checked) reads the subscription again from
 Stripe on every event (they can come out of order) and keeps the project's plan, cycle, status (`billing_status`),
 `paid` and `paid_until`; a failed payment ("past_due", "unpaid") sets `paid` false, so the checks pause until it goes
-through (the user's choice). The weekly timer reads each Stripe subscription again before deciding. The trial (the
+through (the user's choice). The weekly timer reads each Stripe subscription again before deciding. A project that has
+just paid gets its first check at once (7 Dec 2026, the user's "First check after paying": it waited for its plan's
+next check day, up to 6 days for Standard): the webhook that finds it unpaid and leaves it paid, its row held so that
+Stripe's several events for one payment start one check, calls `weekly.first_paid_check` in a thread of the web process,
+which asks it as the timer would (`check`) when `WEEKLY_RUNS` is on, it has never had a weekly check with answers, and
+its next check day is more than 12 hours away (`FIRST_PAID_GAP`; nearer, the timer asks it). Tests:
+`tests/test_billing.py`. Live since 7 Dec 2026 (a restricted live key on the server; the user's monthly prices of 22
+Nov tagged, the yearly ones, the billing page's settings and the webhook made by the setup below). The trial (the
 user's choice): a project's first check is free, for 7 days the pages say how many are left, then that it ended; its
 report stays. Enterprise and Managed GEO stay by agreement (`app.admin plan`). Set up once, in test mode first:
 `python -m app.billing setup --webhook-url https://geo-api.shopsready.com/stripe/webhook --env-file .env` on the

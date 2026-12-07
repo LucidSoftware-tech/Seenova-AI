@@ -8,15 +8,16 @@ import hashlib
 import hmac
 import json
 import time
+from types import SimpleNamespace
 from typing import Any, Dict, Iterator, List
 
 import pytest
 import stripe
 from sqlalchemy import delete
 
-from app import billing
+from app import billing, projects, weekly
 from app.config import Settings
-from app.db import Project, User, now
+from app.db import Project, Run, User, now
 
 SECRET = "whsec_test_seenova"
 
@@ -119,6 +120,65 @@ def test_the_webhook_keeps_the_plan_and_pauses_on_a_failed_payment(db: Any, fres
     with pytest.raises(billing.BillingError) as refused:
         billing.handle(payload, "t=1,v1=00")
     assert refused.value.status == 400
+
+
+def test_the_webhook_tells_once_when_a_project_has_just_paid(db: Any, fresh: Project, keys: None, monkeypatch: Any) -> None:
+    # Stripe sends several events for one payment: only the one that finds the project unpaid starts its first check
+    told: List[str] = []
+    monkeypatch.setattr(stripe.Subscription, "retrieve", lambda found: subscription(fresh.id, "active", key="seenova_start_month"))
+    for number, kind in enumerate(("checkout.session.completed", "customer.subscription.created", "invoice.paid")):
+        thing = {"id": "cs_1", "object": "checkout.session", "client_reference_id": fresh.id, "subscription": "sub_test_1"} if kind.startswith("checkout") else subscription(fresh.id, "active", key="seenova_start_month")
+        if kind == "invoice.paid":
+            thing = {"id": "in_1", "object": "invoice", "parent": {"subscription_details": {"subscription": "sub_test_1"}}}
+        payload, signature = signed({"id": f"evt_{number}", "object": "event", "type": kind, "data": {"object": thing}})
+        done = billing.handle(payload, signature, told.append)
+        assert ("has just paid" in done) == (number == 0)
+    assert told == [fresh.id]
+    # A failed payment, then paid again: told again (`weekly.first_paid_due` decides whether that is a first check)
+    monkeypatch.setattr(stripe.Subscription, "retrieve", lambda found: subscription(fresh.id, "past_due", key="seenova_start_month"))
+    payload, signature = signed({"id": "evt_8", "object": "event", "type": "invoice.payment_failed", "data": {"object": {"id": "in_2", "object": "invoice", "parent": {"subscription_details": {"subscription": "sub_test_1"}}}}})
+    billing.handle(payload, signature, told.append)
+    monkeypatch.setattr(stripe.Subscription, "retrieve", lambda found: subscription(fresh.id, "active", key="seenova_start_month"))
+    payload, signature = signed({"id": "evt_9", "object": "event", "type": "invoice.paid", "data": {"object": {"id": "in_3", "object": "invoice", "parent": {"subscription_details": {"subscription": "sub_test_1"}}}}})
+    billing.handle(payload, signature, told.append)
+    assert told == [fresh.id, fresh.id]
+
+
+def test_a_project_that_has_just_paid_is_checked_at_once_unless_its_check_day_is_near(db: Any, fresh: Project, monkeypatch: Any) -> None:
+    server = SimpleNamespace(weekly_runs=True, engines=["chatgpt", "gemini"])
+    monkeypatch.setattr(weekly, "settings", server)
+    tuesday = datetime.datetime(2026, 12, 8, 10, 0)
+    for module in (weekly, projects):
+        monkeypatch.setattr(module, "now", lambda: tuesday)
+    fresh.paid, fresh.plan = True, "start"
+    db.commit()
+    # Paid on Tuesday for Standard: its check day is Monday, six days away: checked now
+    assert weekly.first_paid_due(db, fresh) is True
+    # Where the timer doesn't check (this computer), nothing is asked
+    server.weekly_runs = False
+    assert weekly.first_paid_due(db, fresh) is False
+    server.weekly_runs = True
+    # Paid on Sunday evening: Monday's 06:00 in Tashkent is five hours away, so the timer asks it then
+    sunday = datetime.datetime(2026, 12, 13, 20, 0)
+    for module in (weekly, projects):
+        monkeypatch.setattr(module, "now", lambda: sunday)
+    assert weekly.first_paid_due(db, fresh) is False
+    for module in (weekly, projects):
+        monkeypatch.setattr(module, "now", lambda: tuesday)
+    # Not paid, or checked by its plan before: not a first paid check
+    fresh.paid = False
+    assert weekly.first_paid_due(db, fresh) is False
+    fresh.paid = True
+    earlier = Run(project_id=fresh.id, kind="weekly", status="done", answered=20, total=20)
+    db.add(earlier)
+    db.commit()
+    assert weekly.first_paid_due(db, fresh) is False
+    # A free first check before it doesn't count: only checks by the plan do
+    earlier.kind = "first"
+    db.commit()
+    assert weekly.first_paid_due(db, fresh) is True
+    db.delete(earlier)
+    db.commit()
 
 
 def test_the_timer_reads_the_subscription_again_before_a_check(db: Any, fresh: Project, keys: None, monkeypatch: Any) -> None:

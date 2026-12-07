@@ -25,7 +25,7 @@ from __future__ import annotations
 import argparse
 import datetime
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 import stripe
 from sqlalchemy import select
@@ -242,8 +242,10 @@ def _invoice_subscription(invoice: Any) -> Optional[str]:
     return found if isinstance(found, str) else _get(found, "id")
 
 
-def handle(payload: bytes, signature: str) -> str:
-    """One webhook event from Stripe, its signature checked. Returns what was done, for the log."""
+def handle(payload: bytes, signature: str, on_paid: Optional[Callable[[str], None]] = None) -> str:
+    """One webhook event from Stripe, its signature checked. Returns what was done, for the log. `on_paid(project_id)`
+    is called once a project this event found unpaid is paid, after the commit (the web process starts its first check
+    then: `weekly.first_paid_check`)."""
     if not settings.stripe_webhook_secret:
         raise BillingError(503, "billing_unavailable")
     try:
@@ -273,9 +275,17 @@ def handle(payload: bytes, signature: str) -> str:
         project = _project_for(db, _get(subscription, "id"), project_id, customer if isinstance(customer, str) else _get(customer, "id"))
         if project is None:
             return f"{kind}: no project for subscription {_get(subscription, 'id')}"
+        # The project's row held until the commit, and read again under it: Stripe sends several events for one payment,
+        # often at the same moment, and only the one that finds the project unpaid tells `on_paid`
+        db.execute(select(Project.id).where(Project.id == project.id).with_for_update())
+        db.refresh(project)
+        was_paid = bool(project.paid)
         apply(db, project, subscription)
         db.commit()
-        return f"{kind}: project {project.id} {project.plan} {project.billing_status} paid={project.paid}"
+        became_paid = project.paid and not was_paid
+        if became_paid and on_paid is not None:
+            on_paid(project.id)
+        return f"{kind}: project {project.id} {project.plan} {project.billing_status} paid={project.paid}" + (" (has just paid)" if became_paid else "")
 
 
 def refresh(db: Db, project: Project) -> None:

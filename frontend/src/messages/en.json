@@ -3336,7 +3336,7 @@
       "canceled": "Subscription ended",
       "choose": "Choose",
       "manage": "Manage billing",
-      "checkoutDone": "Payment received. Your plan switches on within a minute; reload the page if it hasn’t.",
+      "checkoutDone": "Payment received. Your plan switches on within a minute, and your first check starts right then (or at your next check time, if that is less than 12 hours away). The bar at the top of each page shows how far it has come; reload the page if the plan hasn’t switched on.",
       "checkoutFailed": "Stripe’s page couldn’t be opened. Try again, or write to us.",
       "openBilling": "Open billing",
       "afterPayment": "After your first payment",

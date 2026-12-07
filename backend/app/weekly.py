@@ -36,6 +36,7 @@ the pages without a paid request.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import time
 from collections import Counter
@@ -156,6 +157,39 @@ def check(project_id: str, runs: Optional[int] = None) -> Optional[str]:
         db.commit()
         _after(db, project_id, run_id)
         return run_id
+
+
+# A project that has just paid gets its first check at once (7 Dec 2026, the user's "First check after paying"): it waited
+# for its plan's next check day, up to 6 days after paying for Standard with nothing new. Not when its next check is
+# nearer than this: the timer asks it then
+FIRST_PAID_GAP = datetime.timedelta(hours=12)
+
+
+def first_paid_due(db: Any, project: Project) -> bool:
+    """Whether a project that has just paid is checked now: where the timer checks paid projects (`WEEKLY_RUNS`), with an
+    assistant to ask, never checked by its plan before (no weekly check with answers, none asking or reading: this is
+    for the first paid check, not for coming back after a failed payment), and its next check day more than
+    `FIRST_PAID_GAP` away."""
+    if not (settings.weekly_runs and project.paid and settings.engines):
+        return False
+    before = db.scalar(select(func.count()).select_from(Run).where(Run.project_id == project.id, Run.kind == WEEKLY, (Run.answered > 0) | Run.status.in_(("running", "analyzing"))))
+    return not before and projects.next_check_at(project.plan) - now() > FIRST_PAID_GAP
+
+
+def first_paid_check(project_id: str) -> Optional[str]:
+    """The first check of a project that has just paid, when `first_paid_due`: asked as the timer asks it (`check`), in
+    the web process that took Stripe's webhook. Returns the run's id, or None when it isn't due. Never raises: a
+    background step."""
+    try:
+        with SessionLocal() as db:
+            project = db.get(Project, project_id)
+            if project is None or not first_paid_due(db, project):
+                return None
+        print(f"weekly: project {project_id} has just paid: its first check starts now")
+        return check(project_id)
+    except Exception as error:  # a thread of the web process: never let it die silently
+        print(f"weekly: project {project_id}: first paid check failed to start: {error!r}")
+        return None
 
 
 def _failed(db: Any, run_id: str) -> None:

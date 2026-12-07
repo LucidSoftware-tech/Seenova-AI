@@ -86,7 +86,10 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (7 Dec), on the server, no code change: Stripe live** ("Done", 7 Dec): Standard and Pro can be paid
+**The latest work (7 Dec), on the branch `first-paid-check`, not committed:** the plans and their limits checked end to end,
+and a project that has just paid checked at once ("Done", 7 Dec).
+
+**The work before it (7 Dec), on the server, no code change: Stripe live** ("Done", 7 Dec): Standard and Pro can be paid
 through Stripe's checkout; no real payment has gone through yet.
 
 **The work before it (6 Dec), on the branch `resume-reruns-timer`, merged, pushed and deployed; its bar not looked at live:** the audit's review of the resume and its
@@ -245,6 +248,8 @@ waits for their look. The open work, in the order the user picks (ask as a short
 
 **Waiting on the user (ask once, don't block on it):**
 
+- (7 Dec) Pro's cost before 1 Jan 2027 (Gemini Flash's price doubles): measured on the first Pro customers, the user's
+  "Keep, measure first"; and whether to fix the downgrade (every question still asked) and the plan page's texts.
 - (7 Dec) Stripe: the first real payment, to see the plan switch on by itself (the plan page's "Choose" → Stripe's
   checkout → back to the plan page; the webhook sets the plan within a minute); the live key rotated, as it passed through
   the chat (Stripe: the key's ⋯ → Rotate key, the new value into `backend/.env.server`, then the server's line replaced);
@@ -383,6 +388,35 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 7 December 2026)
+
+- **Built, waiting for the user's look: the plans checked, and the first check right after paying (7 Dec), on the branch
+  `first-paid-check`, not committed.** The user: "also check out the limitation, subscription plans". Checked: the limits
+  (Standard 25 questions, 5 competitors, no owner's facts, Mondays; Pro 50, 5, 20, Mondays and Thursdays; Enterprise 300, 5,
+  50) the same in the backend, the plan page and the landing page, and enforced when questions, competitors or facts are
+  added; only paid projects checked, each Stripe subscription read again first; reruns Pro 3 a week, Enterprise 1 a day,
+  paid only; checkout and the billing page only for the project's owner. A live checkout tried by the setup's key, nothing
+  charged: Standard monthly and Pro yearly sessions opened at Stripe's page ($34.99, $799.90), then expired; the account
+  takes payments and pays out (US, dollars). Found, the user's choices after: (1) Pro's cost, estimated from the 5 Dec check
+  (10 questions on the four assistants and 6 brand questions, $1.71 with the steps after it: about $0.095 a question on the
+  four): a Pro project using its 50 questions and 3 reruns a week about $61 a month against $79.99 ($66.66 a month paid
+  yearly), about $82 once Gemini Flash's price doubles on 1 Jan 2027; Standard about $14; an Enterprise project of 300
+  questions about $285, which its custom price must cover. The user: "Keep, measure first" (the first Pro customers'
+  real cost, a decision before 1 Jan). (2) Not fixed, the user didn't choose it: a downgrade keeps every tracked question
+  asked (a Pro project of 50 moved to Standard on Stripe's billing page is asked 50 a week; the limit only stops adding).
+  (3) Not fixed, the user didn't choose it: the plan page's "Unlimited users" (members aren't built) and Enterprise's
+  "Agency-branded reports" (not built; the landing page says "soon"), "Recommended actions" shown as Pro's while every
+  project gets them, the landing page's "AI answers a month" (200, 800, 4,800) counted on two assistants (four since 5
+  Dec), its FAQ naming three, the plan cards' empty "Soon" row, Enterprise's request window saying online payment isn't
+  ready. (4) Built, the user's "First check after paying": a project that paid waited for its plan's next check day, up to
+  6 days for Standard. Now the webhook that turns a project paid (its row held, so Stripe's several events for one payment
+  start one check; `billing.handle`'s `on_paid`) starts `weekly.first_paid_check` in a thread of the web process: asked as
+  the timer asks it, where `WEEKLY_RUNS` is on, for a project never checked by its plan (a weekly check with answers; the
+  free first check doesn't count), unless its next check day is under 12 hours away (`FIRST_PAID_GAP`); the bar shows it
+  as any weekly check. The plan page's note after paying says so (three languages). Tests: `pytest` 181 pass (2 new in
+  `tests/test_billing.py`: one event of a payment tells once, the rule's cases). (5) Stripe shows the account's name, the
+  user's own, on the checkout and the card statement (Settings → Business → Public details, the statement descriptor).
+  No new variable. Not tried with a real payment.
+
 
 - **Done on the server, waiting for the first real payment: Stripe live (7 Dec), no code change.** The user: "users cannot
   pay into subscription need to switch on the stripe". The code of 22 Nov had never had its key: the plan page's "Choose"
