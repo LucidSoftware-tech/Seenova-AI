@@ -86,7 +86,7 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (7 Dec), on the branch `first-paid-check`, not committed:** the plans and their limits checked end to end,
+**The latest work (7 Dec), on the branch `first-paid-check`, merged, pushed and deployed; not tried with a real payment:** the plans and their limits checked end to end,
 and a project that has just paid checked at once ("Done", 7 Dec).
 
 **The work before it (7 Dec), on the server, no code change: Stripe live** ("Done", 7 Dec): Standard and Pro can be paid
@@ -390,7 +390,8 @@ that is committed.
 ## Done (newest first; the latest of 7 December 2026)
 
 - **Built, waiting for the user's look: the plans checked, and the first check right after paying (7 Dec), on the branch
-  `first-paid-check`, not committed.** The user: "also check out the limitation, subscription plans". Checked: the limits
+  `first-paid-check`; merged, pushed and deployed the same day (the user chose "Commit, push, deploy"; the server's
+  previous `app/` kept as `app.bak-before-first-paid-check`; nothing was running).** The user: "also check out the limitation, subscription plans". Checked: the limits
   (Standard 25 questions, 5 competitors, no owner's facts, Mondays; Pro 50, 5, 20, Mondays and Thursdays; Enterprise 300, 5,
   50) the same in the backend, the plan page and the landing page, and enforced when questions, competitors or facts are
   added; only paid projects checked, each Stripe subscription read again first; reruns Pro 3 a week, Enterprise 1 a day,
@@ -415,7 +416,8 @@ that is committed.
   as any weekly check. The plan page's note after paying says so (three languages). Tests: `pytest` 181 pass (2 new in
   `tests/test_billing.py`: one event of a payment tells once, the rule's cases). (5) Stripe shows the account's name, the
   user's own, on the checkout and the card statement (Settings → Business → Public details, the statement descriptor).
-  No new variable. Not tried with a real payment.
+  No new variable. On the server, the rule read against every project: `WEEKLY_RUNS` on, the four assistants, no
+  project paid, so nothing started; `/health` answers and the webhook refuses a fake event. Not tried with a real payment.
 
 
 - **Done on the server, waiting for the first real payment: Stripe live (7 Dec), no code change.** The user: "users cannot
