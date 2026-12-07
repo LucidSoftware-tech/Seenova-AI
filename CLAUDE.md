@@ -86,7 +86,7 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (7 Dec), on the branch `admin-plans`, not committed:** a plan given to any project from the admin page,
+**The latest work (7 Dec), on the branch `admin-plans`, merged, pushed and deployed; no plan given on the live site yet:** a plan given to any project from the admin page,
 every change emailed to its owner ("Done", 7 Dec).
 
 **The work before it (7 Dec), on the branch `first-paid-check`, merged, pushed and deployed; not tried with a real payment:** the plans and their limits checked end to end,
@@ -393,7 +393,8 @@ that is committed.
 ## Done (newest first; the latest of 7 December 2026)
 
 - **Built, waiting for the user's look: a project's plan from the admin page, each change emailed to its owner (7 Dec), on
-  the branch `admin-plans`, not committed.** The user: "I need each user plan control, so I can give any plan for any user
+  the branch `admin-plans`; merged, pushed and deployed the same day (the user: "deploy push everything"; the server's
+  previous `app/` kept as `app.bak-before-admin-plans`; nothing was running).** The user: "I need each user plan control, so I can give any plan for any user
   and if I give it must send an email to each user about their plan". A plan belongs to a project (most accounts have
   one); asked, the user chose a plan lasting until it is changed again, the first check at once as after a payment, and
   an email on every change. Built: `POST /admin/projects/{id}/plan` (`superadmin.change_plan`: start, business, agency, or
@@ -412,7 +413,10 @@ that is committed.
   email off): Projects in English (Give Pro, then Standard; "Saved, but the email couldn't be sent", as email was off),
   Users in Russian at 390px (the plan taken back), the window in Uzbek; the three emails rendered (Russian given,
   English changed, Uzbek ended). Seen and fixed: with nothing to change the button read "Change to Trial (no plan)", cut
-  on a phone; it reads "Save" now. No new variable.
+  on a phone; it reads "Save" now. No new variable. On the server after the deploy: `/health` answers, the plan route asks
+  for the admin login (401 `not_admin`), the webhook refuses a fake event; the admin lists read on the live database (7
+  projects, all on trial, their emails in English 5, Russian 1, Uzbek 1, none kept by Stripe; every project on the Users
+  page with its plan). Not done: a plan given on the live site (it emails a real owner: the user's to do).
 
 - **Built, waiting for the user's look: the plans checked, and the first check right after paying (7 Dec), on the branch
   `first-paid-check`; merged, pushed and deployed the same day (the user chose "Commit, push, deploy"; the server's
