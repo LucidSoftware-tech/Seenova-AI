@@ -86,7 +86,10 @@ user: no need).**
    `backend/pilot/` from a brief (`backend/pilot/README.md`). Run for real for the first client; on hold until
    the platform's flow is set up (the user, 14 Nov).
 
-**The latest work (7 Dec), on the branch `first-paid-check`, merged, pushed and deployed; not tried with a real payment:** the plans and their limits checked end to end,
+**The latest work (7 Dec), on the branch `admin-plans`, not committed:** a plan given to any project from the admin page,
+every change emailed to its owner ("Done", 7 Dec).
+
+**The work before it (7 Dec), on the branch `first-paid-check`, merged, pushed and deployed; not tried with a real payment:** the plans and their limits checked end to end,
 and a project that has just paid checked at once ("Done", 7 Dec).
 
 **The work before it (7 Dec), on the server, no code change: Stripe live** ("Done", 7 Dec): Standard and Pro can be paid
@@ -388,6 +391,28 @@ that is committed.
    that no key and no client's name is in it.
 
 ## Done (newest first; the latest of 7 December 2026)
+
+- **Built, waiting for the user's look: a project's plan from the admin page, each change emailed to its owner (7 Dec), on
+  the branch `admin-plans`, not committed.** The user: "I need each user plan control, so I can give any plan for any user
+  and if I give it must send an email to each user about their plan". A plan belongs to a project (most accounts have
+  one); asked, the user chose a plan lasting until it is changed again, the first check at once as after a payment, and
+  an email on every change. Built: `POST /admin/projects/{id}/plan` (`superadmin.change_plan`: start, business, agency, or
+  trial to take it back; the project's row held while it changes; 409 `stripe` for a project Stripe keeps the plan of,
+  `billing.managed_by_stripe`); the owner's email (`app/plan_mail.py`): given, changed or ended, in the language of their
+  free check's page (else the report's, else English), what the plan includes counted from `PLAN_LIMITS`, `CHECK_DAYS`,
+  the assistants asked and the reruns, then "your first check has started" or the next check's date in Tashkent time, and
+  a button to the project or the plans; nothing sent for a change the owner wouldn't notice. A plan given to a project
+  never checked by its plan starts `weekly.first_paid_check`. The admin page (`PlanControl`): the plan on the Projects
+  page and beside each project on the Users page, "given by the team" or "paid through Stripe", "Change plan" opening a
+  window with the four choices, what each does, what will happen and the email's language; after saving, whether the
+  email went (or "tell the owner yourself"). Texts in the three languages; the old plan cell's texts removed. Tests:
+  `pytest` 185 pass (4 new, `tests/test_admin_plan.py`: given, changed and taken back each emailed in Russian with the
+  plan's numbers and dates, no second first check, Stripe's plans left to Stripe, Uzbek and English); type check and
+  linter clean; 12,144 messages parse. Looked at on this computer (a copy of the local database, a test admin login,
+  email off): Projects in English (Give Pro, then Standard; "Saved, but the email couldn't be sent", as email was off),
+  Users in Russian at 390px (the plan taken back), the window in Uzbek; the three emails rendered (Russian given,
+  English changed, Uzbek ended). Seen and fixed: with nothing to change the button read "Change to Trial (no plan)", cut
+  on a phone; it reads "Save" now. No new variable.
 
 - **Built, waiting for the user's look: the plans checked, and the first check right after paying (7 Dec), on the branch
   `first-paid-check`; merged, pushed and deployed the same day (the user chose "Commit, push, deploy"; the server's

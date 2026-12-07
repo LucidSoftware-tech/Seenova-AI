@@ -121,7 +121,7 @@ def test_the_lists_count_what_the_report_counts(db: Any, admin_on: List[str], ru
     owner = db.get(User, project.user_id)
     assert row["owner"] == owner.email and row["firstRunId"] == project.first_run_id and row["latestCheckAt"].endswith("+00:00")
     users = {user["id"]: user for user in superadmin.user_rows(db)}
-    assert {"id": project.id, "domain": row["domain"]} in users[owner.id]["projects"]
+    assert {"id": project.id, "domain": row["domain"]} in [{"id": each["id"], "domain": each["domain"]} for each in users[owner.id]["projects"]]
     numbers = superadmin.overview("test-admin")
     assert numbers["users"]["total"] == db.scalar(select(func.count()).select_from(User))
     assert numbers["projects"]["total"] == db.scalar(select(func.count()).select_from(Project))

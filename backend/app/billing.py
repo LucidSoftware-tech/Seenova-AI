@@ -114,6 +114,12 @@ def status(project: Project) -> str:
     return "trial" if now() < trial_ends(project) else "trial_ended"
 
 
+def managed_by_stripe(project: Project) -> bool:
+    """Whether Stripe keeps the project's plan: a subscription that hasn't ended. Its plan is changed on Stripe's side (the
+    billing page, Stripe's dashboard), never by hand: the webhook and the timer's re-read would put Stripe's back."""
+    return bool(project.stripe_subscription_id) and project.billing_status not in (None, "canceled", "incomplete_expired")
+
+
 def billing_json(project: Project) -> Dict[str, Any]:
     """The project's billing as the pages read it (`Project.billing`)."""
     return {

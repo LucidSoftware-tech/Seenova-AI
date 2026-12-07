@@ -479,7 +479,10 @@ frontend/src/
                           #   answers", Report and Snapshot by their links in a new tab), UsersTable (joined, last login,
                           #   projects opening their reports, the free check's state), WaitingTable with ApproveButton (a
                           #   second press says the cost and starts the check, past the day's limit) and RunningList (asked
-                          #   again every 10 s while a check runs). Read-only but Approve. Calls `adminApi`
+                          #   again every 10 s while a check runs). Read-only but Approve and the plans: PlanControl (7 Dec
+                          #   2026) on Projects and beside each project on Users, a project's plan and a window to give one
+                          #   (Trial, Standard, Pro, Enterprise), saying what it does and that the owner is emailed in their
+                          #   language; a project paying through Stripe shows "Pays through Stripe" instead. Calls `adminApi`
                           #   (shared/api/client.ts), always the backend, never sample data
     marketing/            # landing (components/landing/: one file per section), free check,
                           #   components/layout/: navbar + footer of all public pages; SectionLink (a link to

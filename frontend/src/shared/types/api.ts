@@ -1668,6 +1668,10 @@ export interface AdminProject {
   plan: Plan;
   paid: boolean;
   billingStatus: string | null;
+  /** Stripe keeps the plan (a subscription that hasn't ended): it is changed on Stripe's side, not here. */
+  stripe: boolean;
+  /** The language the owner's plan emails go in. */
+  language: PromptLanguage;
   country: string;
   /** Finished checks. */
   checks: number;
@@ -1687,10 +1691,26 @@ export interface AdminUser {
   createdAt: string;
   /** When the latest session began; null once the account logged out of every session. */
   lastLoginAt: string | null;
-  projects: { id: string; domain: string }[];
+  projects: { id: string; domain: string; plan: Plan; paid: boolean; stripe: boolean; language: PromptLanguage }[];
   /** Free checks the account started, and the latest one. */
   firstChecks: number;
   freeCheck: { id: string; domain: string; status: FirstRunStatus; at: string } | null;
+}
+
+/** What the admin page may give a project (7 Dec 2026): a plan until it is changed again, or "trial" to take it back. */
+export type AdminPlanChoice = Plan | "trial";
+
+/** A plan changed on the admin page: what the project has now, and what the owner was told. */
+export interface AdminPlanChange {
+  id: string;
+  plan: Plan;
+  paid: boolean;
+  /** What changed for the owner (and the email they got): null when nothing they'd notice did, and no email went. */
+  change: "given" | "changed" | "ended" | null;
+  emailed: boolean;
+  language: PromptLanguage;
+  /** The project's first check started with the plan. */
+  firstCheck: boolean;
 }
 
 export interface AdminOverview {

@@ -20,6 +20,7 @@ import datetime
 import hashlib
 import hmac
 import secrets
+import smtplib
 import threading
 import time
 from collections import defaultdict
@@ -30,7 +31,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import case, func, select
 
-from . import alerts, limits, queue
+from . import alerts, billing, cache, limits, mail, plan_mail, queue
 from .config import settings
 from .db import Answer, Brand, FirstRun, LimitHit, Mention, Project, ReadSession, Run, Session, SessionLocal, User, now
 from .projects import iso
@@ -191,6 +192,7 @@ def project_rows(db: Any, limit: Optional[int] = None) -> List[Dict[str, Any]]:
         naming = func.count(func.distinct(case((Mention.brand_id.in_(own_ids), Answer.id))))
         query = select(Answer.run_id, func.count(func.distinct(Answer.id)), naming).outerjoin(Mention, Mention.answer_id == Answer.id).where(Answer.run_id.in_([run_id for run_id, _ in latest.values()])).group_by(Answer.run_id)
         counted = {run_id: (answers, named) for run_id, answers, named in db.execute(query)}
+    drafts = _drafts(db, [project.first_run_id for project, _ in found])
     rows = []
     for project, brand in found:
         owner, last = owners.get(project.user_id), latest.get(project.id)
@@ -205,6 +207,8 @@ def project_rows(db: Any, limit: Optional[int] = None) -> List[Dict[str, Any]]:
             "plan": project.plan,
             "paid": bool(project.paid),
             "billingStatus": project.billing_status,
+            "stripe": billing.managed_by_stripe(project),
+            "language": plan_mail.language_of(project, drafts.get(project.first_run_id)),
             "country": project.country or "UZ",
             "checks": len(done.get(project.id, [])),
             "latestCheckAt": iso(last[1]) if last else None,
@@ -213,6 +217,12 @@ def project_rows(db: Any, limit: Optional[int] = None) -> List[Dict[str, Any]]:
             "firstRunId": project.first_run_id,
         })
     return rows
+
+
+def _drafts(db: Any, first_run_ids: List[Optional[str]]) -> Dict[str, Any]:
+    """The free checks' drafts, by id: the language their owner confirmed them in is the language of the plan's email."""
+    wanted = [found for found in set(first_run_ids) if found]
+    return dict(db.execute(select(FirstRun.id, FirstRun.draft).where(FirstRun.id.in_(wanted))).all()) if wanted else {}
 
 
 def user_rows(db: Any, limit: Optional[int] = None) -> List[Dict[str, Any]]:
@@ -224,8 +234,17 @@ def user_rows(db: Any, limit: Optional[int] = None) -> List[Dict[str, Any]]:
         return []
     ids = [user.id for user in found]
     owned: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
-    for project_id, user_id, domain in db.execute(select(Project.id, Project.user_id, Brand.domain).join(Brand, (Brand.project_id == Project.id) & Brand.own.is_(True)).where(Project.user_id.in_(ids)).order_by(Project.created_at)):
-        owned[user_id].append({"id": project_id, "domain": domain})
+    found_projects = db.execute(select(Project, Brand.domain).join(Brand, (Brand.project_id == Project.id) & Brand.own.is_(True)).where(Project.user_id.in_(ids)).order_by(Project.created_at)).all()
+    drafts = _drafts(db, [project.first_run_id for project, _ in found_projects])
+    for project, domain in found_projects:
+        owned[project.user_id].append({
+            "id": project.id,
+            "domain": domain,
+            "plan": project.plan,
+            "paid": bool(project.paid),
+            "stripe": billing.managed_by_stripe(project),
+            "language": plan_mail.language_of(project, drafts.get(project.first_run_id)),
+        })
     # The free checks' few columns: a row also holds the raw answers, large and not needed here
     checks: Dict[str, List[Any]] = defaultdict(list)
     for run in db.execute(select(FirstRun.id, FirstRun.user_id, FirstRun.domain, FirstRun.status, FirstRun.created_at).where(FirstRun.user_id.in_(ids)).order_by(FirstRun.created_at)):
@@ -369,3 +388,63 @@ def approve(run_id: str, admin: str = Depends(current_admin)) -> Dict[str, Any]:
         db.commit()
     threading.Thread(target=_ask, args=(run_id, claimed), daemon=True).start()
     return {"id": run_id, "status": "asking"}
+
+
+# --- a project's plan, given by the team (7 Dec 2026) ------------------------------------------------------------------
+# The user: "I need each user plan control, so I can give any plan for any user and if I give it must send an email to
+# each user about their plan". Asked, they chose: a plan lasts until it is changed again (no end date), the project's first
+# check starts at once as after a payment (`weekly.first_paid_check`), and every change is emailed to the owner (a plan
+# given, changed or taken back: `plan_mail`). A project Stripe keeps the plan of is changed on Stripe's side (409 `stripe`).
+TRIAL = "trial"
+
+
+class PlanChange(BaseModel):
+    plan: str
+
+
+def change_plan(project_id: str, plan: str, admin: str) -> Dict[str, Any]:
+    """Gives the project `plan` (start, business, agency: paid until changed again) or takes its plan back (`trial`: the
+    trial's limits, no checks), then emails the owner what changed and, for a plan given to a project never checked by
+    its plan, starts its first check. 422 `bad_plan`, 404 `not_found`, 409 `stripe`."""
+    from . import weekly
+    from .projects import DEFAULT_PLAN, PLAN_LIMITS, next_check_at
+
+    if plan != TRIAL and plan not in PLAN_LIMITS:
+        raise HTTPException(422, "bad_plan")
+    with SessionLocal() as db:
+        # The project's row held until the commit: two changes at once (two tabs) are made one after the other
+        db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
+        project = db.get(Project, project_id)
+        if project is None:
+            raise HTTPException(404, "not_found")
+        if billing.managed_by_stripe(project):
+            raise HTTPException(409, "stripe")
+        before, was_paid = project.plan, bool(project.paid)
+        after, paid = (DEFAULT_PLAN, False) if plan == TRIAL else (plan, True)
+        kind = plan_mail.kind_of(before, was_paid, after, paid)
+        project.plan, project.paid = after, paid
+        owner = db.get(User, project.user_id)
+        email = owner.email if owner is not None else None
+        language = plan_mail.language_of(project, _drafts(db, [project.first_run_id]).get(project.first_run_id))
+        site = db.scalar(select(Brand.domain).where(Brand.project_id == project.id, Brand.own.is_(True))) or ""
+        db.commit()
+        first_now = kind == "given" and weekly.first_paid_due(db, project)
+    cache.touch(project_id)
+    print(f"admin {admin}: project {project_id}: {before} {'paid' if was_paid else 'trial'} -> {after} {'paid' if paid else 'trial'}{' (first check started)' if first_now else ''}")
+    if first_now:
+        threading.Thread(target=weekly.first_paid_check, args=(project_id,), daemon=True).start()
+    emailed = False
+    if kind is not None and email:
+        made = plan_mail.message(kind, language, site, project_id, before, after, None if first_now or kind == "ended" else next_check_at(after), first_now)
+        try:
+            mail.send(email, made)
+            emailed = True
+        except (OSError, smtplib.SMTPException) as error:
+            print(f"admin: the plan email to the owner of {project_id} failed: {error!r}")
+    return {"id": project_id, "plan": after, "paid": paid, "change": kind, "emailed": emailed, "language": language, "firstCheck": first_now}
+
+
+@router.post("/projects/{project_id}/plan")
+def set_plan(project_id: str, body: PlanChange, admin: str = Depends(current_admin)) -> Dict[str, Any]:
+    """The admin page's plan control: `{plan}` one of start, business, agency, or trial to take the plan back."""
+    return change_plan(project_id, body.plan, admin)

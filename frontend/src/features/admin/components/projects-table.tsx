@@ -4,10 +4,11 @@ import { Link } from "@/i18n/navigation";
 import type { AdminProject } from "@/shared/types/api";
 import { formatDateTime } from "../helpers/format";
 import { AdminTable, Empty, TeamMark, Td, Th } from "./admin-table";
+import { PlanControl } from "./plan-control";
 
 const LINK = "inline-flex items-center gap-1 text-brand underline-offset-2 hover:underline";
 
-/** The brands registered: whose, the plan, the checks, the latest check's count, and their report and snapshot by link. */
+/** The brands registered: whose, the plan (changed here: `PlanControl`), the checks, the latest check's count, and their report and snapshot by link. */
 export function ProjectsTable({ rows }: { rows: AdminProject[] }) {
   const t = useTranslations("Admin.projects");
   const locale = useLocale();
@@ -39,8 +40,8 @@ export function ProjectsTable({ rows }: { rows: AdminProject[] }) {
             {row.team && <TeamMark label={t("team")} />}
           </Td>
           <Td className="whitespace-nowrap">{formatDateTime(row.createdAt, locale)}</Td>
-          <Td className="whitespace-nowrap">
-            {t(`plans.${row.plan}`)} · {row.paid ? t("paid") : t("trial")}
+          <Td>
+            <PlanControl projectId={row.id} site={row.domain || row.name} owner={row.owner} plan={row.plan} paid={row.paid} stripe={row.stripe} language={row.language} />
           </Td>
           <Td className="whitespace-nowrap">
             <span className="tabular-nums">{row.checks}</span>
