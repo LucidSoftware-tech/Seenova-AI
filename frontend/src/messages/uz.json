@@ -5174,14 +5174,7 @@
       "links": "Ochish",
       "report": "Hisobot",
       "snapshot": "Bepul tahlil",
-      "trial": "sinov",
-      "paid": "toʻlangan",
-      "team": "Jamoa",
-      "plans": {
-        "start": "Standard",
-        "business": "Pro",
-        "agency": "Enterprise"
-      }
+      "team": "Jamoa"
     },
     "users": {
       "title": "Foydalanuvchilar",
@@ -5205,6 +5198,50 @@
         "reading_answers": "Javoblar oʻqilmoqda",
         "done": "Tayyor",
         "failed": "Xato bilan"
+      }
+    },
+    "plan": {
+      "choices": {
+        "trial": "Sinov (tarifsiz)",
+        "start": "Standart",
+        "business": "Pro",
+        "agency": "Enterprise"
+      },
+      "viaStripe": "Stripe orqali toʻlanadi",
+      "byHand": "jamoa tomonidan berilgan",
+      "stripeLocked": "Stripe orqali toʻlaydi",
+      "stripeHint": "Bu loyiha Stripe orqali toʻlaydi va uning tarifini Stripe yuritadi: tarifni Stripe panelida oʻzgartiring yoki bekor qiling (yoki egasi buni oʻzining toʻlov sahifasida qiladi). Bu yerda qilingan oʻzgarish qaytarib qoʻyiladi.",
+      "change": "Tarifni oʻzgartirish",
+      "doneNothing": "Hech narsa oʻzgarmadi.",
+      "doneEmailed": "Saqlandi · egasiga xat yuborildi, tili: {language}.",
+      "doneNotEmailed": "Saqlandi, lekin xat yuborilmadi: egasiga oʻzingiz xabar bering.",
+      "doneFirstCheck": "Birinchi tekshiruv boshlandi.",
+      "title": "{site} uchun tarif",
+      "owner": "Egasi: {owner} · xatlar tili: {language}",
+      "noOwner": "Bu loyihaning hisobi oʻchirilgan: hech kimga xat yuborilmaydi.",
+      "cancel": "Bekor qilish",
+      "saving": "Saqlanmoqda…",
+      "confirmNone": "Saqlash",
+      "confirmEnd": "Tarifni oʻchirish",
+      "confirmGive": "{plan} berish",
+      "confirmChange": "{plan} tarifiga oʻtkazish",
+      "choiceLabel": "Tarif",
+      "current": "joriy",
+      "what": {
+        "start": "25 ta savol, har dushanba tekshiriladi.",
+        "business": "50 ta savol, har dushanba va payshanba tekshiriladi; AI aytganlari egasining faktlari bilan solishtiriladi; haftasiga 3 ta qayta tekshiruv.",
+        "agency": "300 ta savol, har dushanba va payshanba tekshiriladi; AI aytganlari egasining faktlari bilan solishtiriladi; kuniga bitta qayta tekshiruv; bir nechta loyiha."
+      },
+      "same": "Bu loyihaning hozirgi tarifi: oʻzgartiradigan narsa yoʻq.",
+      "willGive": "Loyiha shu paytdan boshlab, siz oʻzgartirguningizcha {plan} tarifida boʻladi. Agar unda hali pullik tekshiruv boʻlmagan boʻlsa, birinchisi darhol boshlanadi (har bir kuzatiladigan savolga taxminan $0,10).",
+      "willChange": "Loyiha shu paytdan {plan} tarifiga oʻtadi; keyingi tekshiruv yangi tarif kunlarida boʻladi.",
+      "willEnd": "Tarif hozir oʻchadi: tekshiruvlar toʻxtaydi, hisobotlar va maʼlumotlar qoladi, egasi yana tarif tanlashi mumkin.",
+      "willEmail": "Egasi bu haqda xat oladi, tili: {language}.",
+      "failed": "Tarifni oʻzgartirib boʻlmadi. Qayta urinib koʻring.",
+      "languages": {
+        "uz": "oʻzbekcha",
+        "ru": "ruscha",
+        "en": "inglizcha"
       }
     }
   },

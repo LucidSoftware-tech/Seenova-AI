@@ -5174,14 +5174,7 @@
       "links": "Open",
       "report": "Report",
       "snapshot": "Snapshot",
-      "trial": "trial",
-      "paid": "paid",
-      "team": "Team",
-      "plans": {
-        "start": "Standard",
-        "business": "Pro",
-        "agency": "Enterprise"
-      }
+      "team": "Team"
     },
     "users": {
       "title": "Users",
@@ -5205,6 +5198,50 @@
         "reading_answers": "Reading the answers",
         "done": "Done",
         "failed": "Failed"
+      }
+    },
+    "plan": {
+      "choices": {
+        "trial": "Trial (no plan)",
+        "start": "Standard",
+        "business": "Pro",
+        "agency": "Enterprise"
+      },
+      "viaStripe": "paid through Stripe",
+      "byHand": "given by the team",
+      "stripeLocked": "Pays through Stripe",
+      "stripeHint": "This project pays through Stripe, which keeps its plan: change or cancel it in Stripe's dashboard (or the owner does on their billing page). A change made here would be put back.",
+      "change": "Change plan",
+      "doneNothing": "Nothing changed.",
+      "doneEmailed": "Saved · the owner was emailed in {language}.",
+      "doneNotEmailed": "Saved, but the email couldn't be sent: tell the owner yourself.",
+      "doneFirstCheck": "Its first check has started.",
+      "title": "Plan for {site}",
+      "owner": "Owner: {owner} · emails in {language}",
+      "noOwner": "This project's account is gone: nobody will be emailed.",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "confirmNone": "Save",
+      "confirmEnd": "Take the plan back",
+      "confirmGive": "Give {plan}",
+      "confirmChange": "Change to {plan}",
+      "choiceLabel": "Plan",
+      "current": "current",
+      "what": {
+        "start": "25 questions, checked every Monday.",
+        "business": "50 questions, checked every Monday and Thursday; what AI says checked against the owner's facts; 3 reruns a week.",
+        "agency": "300 questions, checked every Monday and Thursday; what AI says checked against the owner's facts; a rerun a day; several projects."
+      },
+      "same": "This is the project's plan now: nothing to change.",
+      "willGive": "The project gets {plan} from now until you change it. If it has never had a paid check, its first check starts now (about $0.10 for each tracked question).",
+      "willChange": "The project moves to {plan} from now; its next check follows the new plan's days.",
+      "willEnd": "The plan ends now: the checks stop, the reports and data stay, and the owner can choose a plan again.",
+      "willEmail": "The owner gets an email about it in {language}.",
+      "failed": "Couldn't change the plan. Try again.",
+      "languages": {
+        "uz": "Uzbek",
+        "ru": "Russian",
+        "en": "English"
       }
     }
   },

@@ -4,11 +4,12 @@ import { cn } from "@/shared/helpers/utils";
 import type { AdminUser, FirstRunStatus } from "@/shared/types/api";
 import { formatDateTime } from "../helpers/format";
 import { AdminTable, Empty, TeamMark, Td, Th } from "./admin-table";
+import { PlanControl } from "./plan-control";
 
 /** A free check's state as a dot: done green, failed red, in the queue navy, the rest grey. */
 const DOT: Partial<Record<FirstRunStatus, string>> = { done: "bg-positive", failed: "bg-negative", waiting: "bg-brand", asking: "bg-brand", reading_answers: "bg-brand" };
 
-/** The accounts: when they joined and last logged in, their projects (each opens its report) and their free check. */
+/** The accounts: when they joined and last logged in, their projects (each opens its report, with its plan to change) and their free check. */
 export function UsersTable({ rows }: { rows: AdminUser[] }) {
   const t = useTranslations("Admin.users");
   const locale = useLocale();
@@ -40,12 +41,13 @@ export function UsersTable({ rows }: { rows: AdminUser[] }) {
           <Td className="whitespace-nowrap">{row.lastLoginAt ? formatDateTime(row.lastLoginAt, locale) : <span className="text-muted-foreground">{t("unknown")}</span>}</Td>
           <Td>
             {row.projects.length > 0 ? (
-              <ul className="flex flex-col gap-0.5">
+              <ul className="flex flex-col gap-3">
                 {row.projects.map((project) => (
-                  <li key={project.id}>
+                  <li key={project.id} className="flex flex-col gap-1">
                     <Link href={`/projects/${project.id}/report`} prefetch={false} target="_blank" className="text-brand underline-offset-2 hover:underline">
                       {project.domain}
                     </Link>
+                    <PlanControl projectId={project.id} site={project.domain} owner={row.email} plan={project.plan} paid={project.paid} stripe={project.stripe} language={project.language} />
                   </li>
                 ))}
               </ul>

@@ -721,7 +721,17 @@ repository.
   `POST /admin/waiting/{id}/approve`: the check starts at once, counted among the day's free checks even past their
   limit, asked as the queue asks one and emailed to its account when done; 409 when it isn't waiting any more. A
   waiting check is taken in one statement (`queue.claim`), so the 15-minute timer and Approve never both ask it.
-  Everything else on the page is read-only: the reports open by their own link.
+  Everything else on the page is read-only but the plans: the reports open by their own link. **A project's plan**
+  (7 Dec 2026, the user: "I can give any plan for any user and if I give it must send an email to each user about their
+  plan"): `POST /admin/projects/{id}/plan` `{plan}` (start, business, agency, or trial to take it back), from the plan
+  control on the Projects and Users pages. A plan lasts until it is changed again (no end date); a project Stripe keeps
+  the plan of is refused (409 `stripe`: its webhook and the timer's re-read would put Stripe's back); a plan given to a
+  project never checked by its plan starts its first check, as after a payment (`weekly.first_paid_check`); and every
+  change the owner would notice is emailed to them (`app/plan_mail.py`: given, changed or ended, in the language they
+  confirmed their free check in, with what the plan includes from its limits, the next check's date or that the first
+  has started, and a link to the project or the plans). The answer says whether the email went (`emailed`); the change
+  is logged as `admin <name>: project …`. `python -m app.admin plan` still switches a plan silently. Tests:
+  `tests/test_admin_plan.py`.
 
 ## Not built yet
 

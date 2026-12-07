@@ -64,6 +64,8 @@ import type {
   WaveResponse,
   AdminMe,
   AdminOverview,
+  AdminPlanChange,
+  AdminPlanChoice,
   AdminProject,
   AdminQueue,
   AdminUser,
@@ -368,6 +370,8 @@ export const adminApi = {
   users: () => request<AdminUser[]>("/admin/users"),
   /** Starts a waiting check now, past the day's limit; 409 when it isn't waiting any more. */
   approve: (runId: string) => send<{ id: string; status: string }>("POST", `/admin/waiting/${id(runId)}/approve`),
+  /** Gives a project a plan, or takes it back ("trial"), and emails its owner; 409 `stripe` when Stripe keeps its plan. */
+  setPlan: (projectId: string, plan: AdminPlanChoice) => send<AdminPlanChange>("POST", `/admin/projects/${id(projectId)}/plan`, { plan }),
 };
 
 /** What the mock bridge returns: server actions can't carry an ApiError's status across. */
