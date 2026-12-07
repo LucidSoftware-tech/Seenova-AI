@@ -3336,7 +3336,7 @@
       "canceled": "Obuna tugadi",
       "choose": "Tanlash",
       "manage": "Toʻlovni boshqarish",
-      "checkoutDone": "Toʻlov qabul qilindi. Tarif bir daqiqa ichida yoqiladi; yoqilmasa, sahifani yangilang.",
+      "checkoutDone": "Toʻlov qabul qilindi. Tarif bir daqiqa ichida yoqiladi va birinchi tekshiruv darhol boshlanadi (keyingi tekshiruv vaqtigacha 12 soatdan kam qolgan boʻlsa, oʻsha vaqtda). Uning borishi har bir sahifaning yuqorisidagi qatorda koʻrinadi; tarif yoqilmasa, sahifani yangilang.",
       "checkoutFailed": "Stripe sahifasini ochib boʻlmadi. Qayta urinib koʻring yoki bizga yozing.",
       "openBilling": "Toʻlovni ochish",
       "afterPayment": "Birinchi toʻlovdan keyin",

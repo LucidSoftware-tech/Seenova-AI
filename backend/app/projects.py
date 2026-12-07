@@ -779,12 +779,16 @@ def _asked(check: "_Check") -> str:
     return hashlib.sha1("\n".join(f"{key}={count}" for key, count in sorted(asked.items())).encode("utf-8")).hexdigest()[:12]
 
 
-def next_check(plan: str) -> str:
+def next_check_at(plan: str) -> datetime.datetime:
     """The plan's first check day after now, at 06:00 in Tashkent (01:00 UTC)."""
     moment = now().replace(hour=1, minute=0, second=0, microsecond=0)
     while moment <= now() or moment.weekday() not in CHECK_DAYS.get(plan, [0]):
         moment += datetime.timedelta(days=1)
-    return iso(moment)
+    return moment
+
+
+def next_check(plan: str) -> str:
+    return iso(next_check_at(plan))
 
 
 # Around a full check's time, what the bar says (the review of the next check's timer, 6 Dec 2026): the timer asks the due

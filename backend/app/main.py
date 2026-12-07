@@ -1052,8 +1052,16 @@ def open_billing_portal(project_id: str, body: Json = Body(...), user: User = De
 async def stripe_webhook(request: Request) -> Dict[str, bool]:
     """Stripe's events: a checkout completed, a subscription changed or ended, an invoice paid or failed."""
     payload = await request.body()
+
+    def first_check(project_id: str) -> None:
+        # A project that has just paid: its first check starts now, unless its plan's next check day is near
+        # (`weekly.first_paid_check`, 7 Dec 2026); in a thread, as a first run is, so Stripe gets its answer at once
+        from . import weekly
+
+        threading.Thread(target=weekly.first_paid_check, args=(project_id,), daemon=True).start()
+
     try:
-        done = await run_in_threadpool(billing.handle, payload, request.headers.get("stripe-signature") or "")
+        done = await run_in_threadpool(billing.handle, payload, request.headers.get("stripe-signature") or "", first_check)
     except billing.BillingError as error:
         raise HTTPException(error.status, error.code) from error
     print(f"stripe: {done}")
